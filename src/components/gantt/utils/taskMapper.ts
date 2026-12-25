@@ -26,6 +26,9 @@ export function toWbsTask(task: Task): WbsTask {
     yoteiStart: task.startDate,
     yoteiEnd: task.endDate,
     yoteiKosu: task.duration,
+    kijunStart: task.baselineStartDate,
+    kijunEnd: task.baselineEndDate,
+    kijunKosu: task.baselineDuration,
     progressRate: task.progressRate,
   };
 }

@@ -14,6 +14,7 @@ export interface Task {
   forecastDuration?: number; // 見通し工数（時間）
   baselineStartDate?: Date; // 基準開始日（KIJUN。基準日程からのずれの表示用）
   baselineEndDate?: Date; // 基準終了日（KIJUN）
+  baselineDuration?: number; // 基準工数（KIJUN。時間。編集モーダルで今の基準を出すため）
   color: string; // 色
   isMilestone: boolean; // マイルストーンかどうか
   progress: number; // 進捗（進捗測定方式で算出した実効値。表示用）
