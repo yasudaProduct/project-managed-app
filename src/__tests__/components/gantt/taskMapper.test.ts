@@ -57,4 +57,27 @@ describe("toWbsTask", () => {
     expect(w.yoteiEnd).toBe(end);
     expect(w.yoteiKosu).toBe(9);
   });
+
+  it("基準の開始・終了・工数をマッピングする（編集モーダルで今の基準を出すため）", () => {
+    const start = new Date("2024-02-01T00:00:00.000Z");
+    const end = new Date("2024-02-08T00:00:00.000Z");
+    const w = toWbsTask(
+      makeTask({
+        id: "1",
+        baselineStartDate: start,
+        baselineEndDate: end,
+        baselineDuration: 6,
+      }),
+    );
+    expect(w.kijunStart).toBe(start);
+    expect(w.kijunEnd).toBe(end);
+    expect(w.kijunKosu).toBe(6);
+  });
+
+  it("基準がなければ基準の値は undefined", () => {
+    const w = toWbsTask(makeTask({ id: "1" }));
+    expect(w.kijunStart).toBeUndefined();
+    expect(w.kijunEnd).toBeUndefined();
+    expect(w.kijunKosu).toBeUndefined();
+  });
 });
