@@ -2,10 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
 import { getProjectById } from "../actions";
-import {
-  getLatestWbsByProjectId,
-  getWbsBuffers,
-} from "@/app/wbs/[id]/actions/wbs-actions";
+import { getLatestWbsByProjectId } from "@/app/wbs/[id]/actions/wbs-actions";
 import { getWbsPhases } from "@/app/wbs/[id]/actions/wbs-phase-actions";
 import { getWbsAssignees } from "@/app/wbs/assignee/assignee-actions";
 import { getTaskAll } from "@/app/wbs/[id]/actions/wbs-task-actions";
@@ -96,10 +93,9 @@ export default async function ProjectPage({
   }
 
   // WBS関連のデータを取得
-  const [tasks, buffers, phases, assignees, milestones, settings, importSchedule] =
+  const [tasks, phases, assignees, milestones, settings, importSchedule] =
     await Promise.all([
       getTaskAll(latestWbs.id),
-      getWbsBuffers(latestWbs.id),
       getWbsPhases(latestWbs.id),
       getWbsAssignees(latestWbs.id),
       getMilestones(latestWbs.id),
@@ -124,7 +120,6 @@ export default async function ProjectPage({
         wbsName={latestWbs.name}
         project={project}
         tasks={tasks}
-        buffers={buffers}
         phases={phases}
         assignees={assignees}
         milestones={milestones}

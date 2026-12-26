@@ -2,7 +2,7 @@ import { getMockData } from "./mock-data";
 import { phases } from "../src/data/phases";
 import { users } from "../src/data/users";
 import prisma from "../src/lib/prisma/prisma";
-import { ProjectStatus, TaskStatus, BufferType, CompanyHolidayType } from "@prisma/client";
+import { ProjectStatus, TaskStatus, CompanyHolidayType } from "@prisma/client";
 
 async function main() {
     console.log("▶️シードデータの挿入を開始します");
@@ -248,24 +248,6 @@ async function main() {
             })
         }
 
-        for (const buffer of mock.wbsBuffer) {
-            await prisma.wbsBuffer.upsert({
-                where: { id: buffer.id },
-                update: {
-                    wbsId: buffer.wbsId,
-                    name: buffer.name,
-                    buffer: buffer.buffer,
-                    bufferType: buffer.bufferType as BufferType,
-                },
-                create: {
-                    id: buffer.id,
-                    wbsId: buffer.wbsId,
-                    name: buffer.name,
-                    buffer: buffer.buffer,
-                    bufferType: buffer.bufferType as BufferType,
-                },
-            })
-        }
 
         for (const milestone of mock.milestone) {
             const d = new Date(milestone.date);
@@ -376,7 +358,6 @@ async function main() {
         "wbs_assignee",
         "wbs_phase",
         "phase_template",
-        "wbs_buffer",
         "wbs_task",
         "task_period",
         "task_kosu",
