@@ -102,7 +102,7 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 
 | 項目 | 現状 | 改修後 |
 |---|---|---|
-| 基準（日程・工数） | 画面では入力できない（作成・編集とも予定・状態・進捗率だけ。基準の更新処理はコメントアウトされている） | 画面で入力・変更できる。確定前は自由。確定後は未着手のタスクに限り、計画変更の記録として理由を付けて変える。確定後に追加するタスクは基準が必須 |
+| 基準（日程・工数） | 画面で入力・変更できる（段階1で対応。確定後の制限はまだない） | 画面で入力・変更できる。確定前は自由。確定後は未着手のタスクに限り、計画変更の記録として理由を付けて変える。確定後に追加するタスクは基準が必須 |
 | 取り崩しで作るタスク | — | 基準工数を取り崩し量に、基準日程を入力した予定日程にして自動で作る（`docs/specs/15-buffer.md` 7.4） |
 | 実績日 | 画面では入力できない（Excel から取り込んだ値だけ） | 未決（10章） |
 
@@ -138,7 +138,7 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 
 1. **ExcelからのWBSインポートは使わない。** 手動・定期とも使わず、WBSの定期インポートの設定は無効にする
 2. **月報は手動でインポートする。** WBSの定期インポートを止めると、月報の定期取り込みも一緒に止まるため、作業実績のGeppo取り込み画面から取り込む
-3. **画面では基準（KIJUN）と実績日を入力できない。** 新しく作るタスクには基準が入らず、BACには予定工数で計上される
+3. **画面では実績日を入力できない。** 基準（KIJUN）は、段階1でタスクの作成・編集画面から入力できるようになった
 
 ### 解消した不具合
 
@@ -156,7 +156,7 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 | 6 | `KIJUN_KOSU_BUFFER` を取り込まない | `src/domains/sync/wbs-data-mapper.ts` |
 | 7 | タスクNoを再利用しない採番（**対応済み**：[#80](https://github.com/yasudaProduct/project-managed-app/pull/80)） | `src/applications/task/task-factory.ts`、`src/infrastructures/task-repository.ts` |
 | 8 | タスクNoの形式チェック（注意事項として示す） | プレビュー用の差分計算 |
-| 9 | 基準を画面で入力できるようにする | `src/applications/task/task-application-service.ts`、`src/app/wbs/[id]/actions/wbs-task-actions.ts`、タスクの作成・編集画面 |
+| 9 | 基準を画面で入力できるようにする（**対応済み**：段階1） | `src/applications/task/task-application-service.ts`、`src/app/wbs/[id]/actions/wbs-task-actions.ts`、タスクの作成・編集画面 |
 | 10 | 呼び方の変更（同期 → インポート）と、データの鮮度の表示の見直し | 画面全般、`docs/specs/10-data-freshness.md` の対象 |
 | 11 | ドキュメントの改訂 | `docs/specs/06-mysql-import.md`、`docs/specs/10-data-freshness.md`、`docs/specs/02-evm.md`（「WBS同期」の言い回し）、`docs/07-system-architecture.md`（定期実行の流れ「WBS同期 → 実績 前月・当月」） |
 

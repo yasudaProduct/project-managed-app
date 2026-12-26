@@ -291,6 +291,7 @@ function convertTask(
             actualDuration: task.jissekiKosu ?? undefined,
             baselineStartDate: task.kijunStart,
             baselineEndDate: task.kijunEnd,
+            baselineDuration: task.kijunKosu,
             color: color,
             isMilestone: false,
             progress,

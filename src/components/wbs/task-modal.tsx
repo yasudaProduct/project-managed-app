@@ -50,9 +50,26 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { formatDate } from "@/utils/date-util";
+import { formatDate, utcDateFromSlashYmd } from "@/utils/date-util";
 
-const formSchema = z
+/** 空欄、または YYYY/MM/DD の日付 */
+const slashDateOrEmpty = (label: string) =>
+  z.string().regex(/^(\d{4}\/\d{2}\/\d{2})?$/, {
+    message: `${label}は YYYY/MM/DD 形式で入力してください。`,
+  });
+
+/** 基準の3つの欄（開始日・終了日・工数）のうち、入力済みの数 */
+const kijunFilledCount = (data: {
+  kijunStartDate?: string;
+  kijunEndDate?: string;
+  kijunKosu?: number;
+}) =>
+  [!!data.kijunStartDate, !!data.kijunEndDate, data.kijunKosu !== undefined].filter(
+    Boolean
+  ).length;
+
+/** タスクモーダルのフォームのスキーマ（入力チェックのテストのために公開する） */
+export const formSchema = z
   .object({
     name: z
       .string()
@@ -94,6 +111,17 @@ const formSchema = z
         message: "工程を選択してください。",
       })
     ),
+    // 基準（KIJUN）。3つとも空なら基準を指定しない（BACには予定工数が計上される）
+    kijunStartDate: slashDateOrEmpty("基準開始日"),
+    kijunEndDate: slashDateOrEmpty("基準終了日"),
+    kijunKosu: z.preprocess(
+      (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+      z
+        .number()
+        .min(0, { message: "基準工数は0以上の数値を入力してください。" })
+        .max(1000, { message: "基準工数は1000時間以内で入力してください。" })
+        .optional()
+    ),
   })
   .refine(
     (data) => {
@@ -105,6 +133,25 @@ const formSchema = z
     {
       message: "予定終了日は予定開始日以降の日付を入力してください。",
       path: ["yoteiEndDate"],
+    }
+  )
+  .refine(
+    (data) => {
+      const filled = kijunFilledCount(data);
+      return filled === 0 || filled === 3;
+    },
+    {
+      message: "基準は開始日・終了日・工数をすべて入力するか、すべて空にしてください。",
+      path: ["kijunStartDate"],
+    }
+  )
+  .refine(
+    (data) =>
+      // YYYY/MM/DD はゼロ埋めなので文字列のまま比べられる
+      !data.kijunStartDate || !data.kijunEndDate || data.kijunStartDate <= data.kijunEndDate,
+    {
+      message: "基準終了日は基準開始日以降の日付を入力してください。",
+      path: ["kijunEndDate"],
     }
   );
 
@@ -167,6 +214,9 @@ export function TaskModal({
           status: task.status,
           progressRate: task.progressRate,
           phaseId: task.phaseId || 0,
+          kijunStartDate: formatDateForForm(task.kijunStart),
+          kijunEndDate: formatDateForForm(task.kijunEnd),
+          kijunKosu: task.kijunKosu ?? undefined,
         }
       : {
           name: "",
@@ -177,8 +227,28 @@ export function TaskModal({
           status: "NOT_STARTED",
           progressRate: undefined,
           phaseId: 0,
+          kijunStartDate: "",
+          kijunEndDate: "",
+          kijunKosu: undefined,
         },
   });
+
+  // すでに基準を持つタスクの編集では、基準を空にして保存できない
+  // （空で保存すると今の基準が残るため、外れたように見えてしまう）
+  const hasExistingKijun =
+    !!task?.kijunStart &&
+    !!task?.kijunEnd &&
+    task?.kijunKosu !== undefined &&
+    task?.kijunKosu !== null;
+  // ガントの下書き追加では基準を扱わない（作成後に編集画面で入力する）
+  const showKijunSection = !(onCreateDraft && !task);
+
+  const copyYoteiToKijun = () => {
+    const { yoteiStartDate, yoteiEndDate, yoteiKosu } = form.getValues();
+    form.setValue("kijunStartDate", yoteiStartDate, { shouldValidate: true });
+    form.setValue("kijunEndDate", yoteiEndDate, { shouldValidate: true });
+    form.setValue("kijunKosu", yoteiKosu, { shouldValidate: true });
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -218,6 +288,9 @@ export function TaskModal({
             status: task.status,
             progressRate: task.progressRate,
             phaseId: task.phaseId || 0,
+            kijunStartDate: formatDateForForm(task.kijunStart),
+            kijunEndDate: formatDateForForm(task.kijunEnd),
+            kijunKosu: task.kijunKosu ?? undefined,
           });
         }
       } catch {
@@ -235,6 +308,15 @@ export function TaskModal({
   }, [wbsId, isOpen, task, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    // try の外で判定する（finally でモーダルが閉じると、エラーを見せられないため）
+    if (task && hasExistingKijun && kijunFilledCount(values) === 0) {
+      form.setError("kijunStartDate", {
+        message: "基準は外せません。開始日・終了日・工数を入力してください。",
+      });
+      return;
+    }
+    const hasKijun = kijunFilledCount(values) === 3;
+
     try {
       setIsSubmitting(true);
       if (!task && onCreateDraft) {
@@ -257,6 +339,17 @@ export function TaskModal({
               type: "YOTEI",
               kosus: [{ kosu: values.yoteiKosu, type: "NORMAL" }],
             },
+            // 基準は、その暦日のUTC深夜0時（ISO 8601）で送る
+            ...(hasKijun
+              ? [
+                  {
+                    startDate: utcDateFromSlashYmd(values.kijunStartDate).toISOString(),
+                    endDate: utcDateFromSlashYmd(values.kijunEndDate).toISOString(),
+                    type: "KIJUN" as const,
+                    kosus: [{ kosu: values.kijunKosu!, type: "NORMAL" as const }],
+                  },
+                ]
+              : []),
           ],
           status: values.status,
           assigneeId: values.assigneeId,
@@ -287,6 +380,14 @@ export function TaskModal({
           yoteiStart: new Date(values.yoteiStartDate),
           yoteiEnd: new Date(values.yoteiEndDate),
           yoteiKosu: values.yoteiKosu,
+          // 基準を空のまま保存したときは送らない（今の基準を維持する）
+          ...(hasKijun
+            ? {
+                kijunStart: utcDateFromSlashYmd(values.kijunStartDate),
+                kijunEnd: utcDateFromSlashYmd(values.kijunEndDate),
+                kijunKosu: values.kijunKosu,
+              }
+            : {}),
           status: values.status,
           assigneeId: Number(values.assigneeId),
           phaseId: values.phaseId,
@@ -621,6 +722,97 @@ export function TaskModal({
                   </div>
                 </div>
 
+                {/* 基準（ベースライン）セクション */}
+                {showKijunSection && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-lg font-medium flex items-center gap-2">
+                        <Target className="h-4 w-4" />
+                        基準（ベースライン）
+                      </h3>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={copyYoteiToKijun}
+                        disabled={isSubmitting}
+                      >
+                        予定の値を基準にコピー
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      承認された計画の日程と工数です。EVM の BAC と PV_BASE に使います。
+                      {hasExistingKijun
+                        ? "一度入力した基準は外せません。"
+                        : "空のままにすると、予定の値で代わりに計算します。"}
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {/* 基準開始日 */}
+                      <FormField
+                        control={form.control}
+                        name="kijunStartDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                              基準開始日{hasExistingKijun && " *"}
+                            </FormLabel>
+                            <DatePicker field={field} />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* 基準終了日 */}
+                      <FormField
+                        control={form.control}
+                        name="kijunEndDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                              基準終了日{hasExistingKijun && " *"}
+                            </FormLabel>
+                            <DatePicker field={field} />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* 基準工数 */}
+                      <FormField
+                        control={form.control}
+                        name="kijunKosu"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              基準工数{hasExistingKijun && " *"}
+                            </FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                <Input
+                                  {...field}
+                                  value={field.value ?? ""}
+                                  type="number"
+                                  step="0.5"
+                                  min="0"
+                                  max="1000"
+                                  placeholder="8"
+                                  className="text-sm pr-12"
+                                />
+                                <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                                  時間
+                                </span>
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {/* ステータスセクション */}
                 <div className="space-y-4">
                   <h3 className="text-lg font-medium flex items-center gap-2">
@@ -731,6 +923,9 @@ export function TaskModal({
                         yoteiKosu: task.yoteiKosu || 0,
                         status: task.status,
                         phaseId: task.phaseId || 0,
+                        kijunStartDate: formatDateForForm(task.kijunStart),
+                        kijunEndDate: formatDateForForm(task.kijunEnd),
+                        kijunKosu: task.kijunKosu ?? undefined,
                       });
                       toast({
                         title: "フォームをリセットしました",

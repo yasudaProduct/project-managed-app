@@ -233,6 +233,26 @@ export const utcDateFromYmd = (year: number, month1to12: number, day: number): D
 }
 
 /**
+ * 画面の日付入力（YYYY/MM/DD）を、その暦日のUTC深夜0時のDateに変換する。
+ * `new Date('YYYY/MM/DD')`（ブラウザのローカルTZ解釈。JSTではUTCの前日にずれる）の置き換え用。
+ */
+export const utcDateFromSlashYmd = (value: string): Date => {
+    const match = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(value);
+    if (!match) {
+        throw new Error('日付は YYYY/MM/DD 形式で指定してください');
+    }
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = utcDateFromYmd(year, month, day);
+    // 2025/02/30 のような存在しない日付は Date.UTC が繰り上げるため、往復して一致を確かめる
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        throw new Error('存在しない日付です');
+    }
+    return date;
+}
+
+/**
  * UTC基準で月を加算する。加算先の月に同日が存在しない場合は月末にクランプする。
  * 常に基準日から計算するため、累積setMonthのようなドリフト（1/31→3/3）が起きない。
  * 時刻成分は維持する。

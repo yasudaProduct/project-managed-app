@@ -66,15 +66,22 @@ export async function createTask(
             return { success: false, error: "工程が見つかりません" };
         }
 
+        // 期間は種類で選ぶ（予定は必須。種類の指定がない古い呼び出しは先頭を予定とみなす）
+        const yotei = parsed.data.periods.find(p => p.type === 'YOTEI') ?? parsed.data.periods[0];
+        const kijun = parsed.data.periods.find(p => p.type === 'KIJUN');
+
         const result = await taskApplicationService.createTask({
             name: parsed.data.name,
             wbsId: wbsId,
             assigneeId: parsed.data.assigneeId ? Number(parsed.data.assigneeId) : undefined,
             phaseId: parsed.data.phaseId,
             status: parsed.data.status,
-            yoteiStartDate: new Date(parsed.data.periods[0].startDate),
-            yoteiEndDate: new Date(parsed.data.periods[0].endDate),
-            yoteiKosu: parsed.data.periods[0].kosus.find(k => k.type === 'NORMAL')?.kosu ?? 0,
+            yoteiStartDate: new Date(yotei.startDate),
+            yoteiEndDate: new Date(yotei.endDate),
+            yoteiKosu: yotei.kosus.find(k => k.type === 'NORMAL')?.kosu ?? 0,
+            kijunStartDate: kijun ? new Date(kijun.startDate) : undefined,
+            kijunEndDate: kijun ? new Date(kijun.endDate) : undefined,
+            kijunKosu: kijun?.kosus.find(k => k.type === 'NORMAL')?.kosu,
         });
 
         if (!result.success) {
@@ -93,6 +100,10 @@ const updateTaskSchema = z.object({
     yoteiStart: z.coerce.date().optional(),
     yoteiEnd: z.coerce.date().optional(),
     yoteiKosu: z.number().optional(),
+    // 基準（KIJUN）。開始日・終了日・工数はすべて指定するか、すべて省略する（省略時は今の値を維持）
+    kijunStart: z.coerce.date().optional(),
+    kijunEnd: z.coerce.date().optional(),
+    kijunKosu: z.number().min(0, "基準工数は0以上で入力してください。").optional(),
     status: z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "ON_HOLD"]),
     assigneeId: z.number().optional(),
     phaseId: z.number().optional(),
@@ -108,6 +119,9 @@ export async function updateTask(
         yoteiStart?: Date;
         yoteiEnd?: Date;
         yoteiKosu?: number;
+        kijunStart?: Date;
+        kijunEnd?: Date;
+        kijunKosu?: number;
         status: TaskStatus;
         assigneeId?: number;
         phaseId?: number;
