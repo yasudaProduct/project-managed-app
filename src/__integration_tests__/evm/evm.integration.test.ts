@@ -13,7 +13,6 @@ const localIds = {
   assignee1Id: 0,
   assignee2Id: 0,
   taskIds: [] as number[],
-  bufferIds: [] as number[],
   workRecordIds: [] as number[],
   settingsCreated: false,
 };
@@ -153,17 +152,6 @@ describe('EVM Integration Tests', () => {
     });
     localIds.taskIds.push(task3.id);
 
-    // バッファ作成
-    const buffer = await global.prisma.wbsBuffer.create({
-      data: {
-        wbsId: testIds.wbsId,
-        name: 'マネジメントバッファ',
-        buffer: 20,
-        bufferType: 'OTHER',
-      },
-    });
-    localIds.bufferIds.push(buffer.id);
-
     // 作業記録作成（AC計算用）
     const wr1 = await global.prisma.workRecord.create({
       data: {
@@ -197,11 +185,6 @@ describe('EVM Integration Tests', () => {
     if (localIds.workRecordIds.length > 0) {
       await global.prisma.workRecord.deleteMany({
         where: { id: { in: localIds.workRecordIds } },
-      });
-    }
-    if (localIds.bufferIds.length > 0) {
-      await global.prisma.wbsBuffer.deleteMany({
-        where: { id: { in: localIds.bufferIds } },
       });
     }
     if (localIds.settingsCreated) {
@@ -251,15 +234,6 @@ describe('EVM Integration Tests', () => {
       expect(task2!.plannedManHours).toBe(100);
       expect(task2!.baseManHours).toBe(80);
       expect(task2!.costPerHour).toBe(8000);
-    });
-
-    it('getBuffers でバッファ情報を取得できる', async () => {
-      const buffers = await wbsEvmRepository.getBuffers(testIds.wbsId);
-
-      expect(buffers.length).toBeGreaterThanOrEqual(1);
-      const buffer = buffers.find(b => b.name === 'マネジメントバッファ');
-      expect(buffer).toBeDefined();
-      expect(buffer!.bufferHours).toBe(20);
     });
 
     it('getActualCostByDate で工数ベースの実績コストを取得できる', async () => {
@@ -479,7 +453,7 @@ describe('EVM Integration Tests', () => {
       expect(result.pv).toBeGreaterThan(0);
       expect(result.ev).toBeGreaterThan(0);
       expect(result.ac).toBeGreaterThan(0);
-      expect(result.bac).toBeGreaterThanOrEqual(200); // 40+100+60+20(buffer)
+      expect(result.bac).toBe(180); // 基準工数 40+80+60（バッファは BAC に含めない）
 
       // 完了タスクのEVが含まれている
       // EVM-001: 完了 → EV = 40 (SELF_REPORTED: 100%)
@@ -497,11 +471,9 @@ describe('EVM Integration Tests', () => {
       expect(result.calculationMode).toBe('cost');
       expect(result.bac).toBeGreaterThan(0);
 
-      // BAC (cost) はベース工数(kijun)で計算する。
-      // バッファ(20h)は金額換算方式（未設定時の既定=AVERAGE_RATE）で WBS平均単価 × 時間 に換算する。
-      // 平均単価 = (5000 + 8000) / 2 = 6500 → バッファ = 20 * 6500 = 130000
-      // 40*5000 + 80*8000 + 60*5000 + 130000 = 200000 + 640000 + 300000 + 130000 = 1270000
-      expect(result.bac).toBeCloseTo(1270000, -2);
+      // BAC (cost) はベース工数(kijun)×単価で計算する（バッファは BAC に含めない）。
+      // 40*5000 + 80*8000 + 60*5000 = 200000 + 640000 + 300000 = 1140000
+      expect(result.bac).toBeCloseTo(1140000, -2);
     });
 
     it('calculateCurrentEvmMetrics で進捗率測定方法を指定できる', async () => {

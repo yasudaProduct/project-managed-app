@@ -9,7 +9,6 @@ import { TaskStatus } from '@/types/wbs';
 
 /**
  * プロジェクト設定に基づくEVM計算の検証:
- * - バッファ金額換算方式（evmBufferCostMethod）
  * - ヘルス判定しきい値（evmHealthyThresholdPct / evmWarningThresholdPct）
  * - 営業日ベースPV按分（evmPvDistribution = BUSINESS_DAYS）
  */
@@ -60,9 +59,7 @@ describe('EvmService: プロジェクト設定連動', () => {
     totalPlannedManHours: 100,
     totalBaseManHours: 100,
     tasks: [makeTask()],
-    buffers: [],
     settings: makeSettings(),
-    averageCostPerHour: null,
     ...overrides,
   });
 
@@ -72,7 +69,6 @@ describe('EvmService: プロジェクト設定連動', () => {
       getTasksEvmData: jest.fn(),
       getActualCostByDate: jest.fn().mockResolvedValue(new Map()),
       getActualCostByTask: jest.fn().mockResolvedValue(new Map()),
-      getBuffers: jest.fn(),
       getProjectSettings: jest.fn(),
       getProgressSnapshots: jest.fn().mockResolvedValue([]),
       getEditableProgressSnapshots: jest.fn().mockResolvedValue([]),
@@ -81,92 +77,6 @@ describe('EvmService: プロジェクト設定連動', () => {
     } as unknown as jest.Mocked<IWbsEvmRepository>;
 
     evmService = new EvmService(mockRepository);
-  });
-
-  describe('バッファの金額換算（evmBufferCostMethod）', () => {
-    const buffer = { id: 1, name: 'リスクバッファ', bufferHours: 20, bufferType: 'RISK' };
-
-    it('AVERAGE_RATE: WBS平均単価で換算する', async () => {
-      mockRepository.getWbsEvmData.mockResolvedValue(
-        makeWbsData({
-          buffers: [buffer],
-          averageCostPerHour: 6000,
-          settings: makeSettings({ evmBufferCostMethod: 'AVERAGE_RATE' }),
-        })
-      );
-
-      const result = await evmService.calculateCurrentEvmMetrics(
-        1, new Date('2025-01-15'), 'cost'
-      );
-
-      // タスク: 100h × 5000 = 500,000 + バッファ: 20h × 6000 = 120,000
-      expect(result.bac).toBe(620000);
-    });
-
-    it('AVERAGE_RATE: 平均単価が算出不能（担当者なし）ならデフォルト単価で換算する', async () => {
-      mockRepository.getWbsEvmData.mockResolvedValue(
-        makeWbsData({
-          buffers: [buffer],
-          averageCostPerHour: null,
-          settings: makeSettings({ evmBufferCostMethod: 'AVERAGE_RATE' }),
-        })
-      );
-
-      const result = await evmService.calculateCurrentEvmMetrics(
-        1, new Date('2025-01-15'), 'cost'
-      );
-
-      // 500,000 + 20h × 5000（デフォルト） = 600,000
-      expect(result.bac).toBe(600000);
-    });
-
-    it('DEFAULT_RATE: デフォルト単価（¥5,000）で換算する', async () => {
-      mockRepository.getWbsEvmData.mockResolvedValue(
-        makeWbsData({
-          buffers: [buffer],
-          averageCostPerHour: 6000,
-          settings: makeSettings({ evmBufferCostMethod: 'DEFAULT_RATE' }),
-        })
-      );
-
-      const result = await evmService.calculateCurrentEvmMetrics(
-        1, new Date('2025-01-15'), 'cost'
-      );
-
-      expect(result.bac).toBe(600000);
-    });
-
-    it('EXCLUDE: 金額モードのBACにバッファを含めない', async () => {
-      mockRepository.getWbsEvmData.mockResolvedValue(
-        makeWbsData({
-          buffers: [buffer],
-          averageCostPerHour: 6000,
-          settings: makeSettings({ evmBufferCostMethod: 'EXCLUDE' }),
-        })
-      );
-
-      const result = await evmService.calculateCurrentEvmMetrics(
-        1, new Date('2025-01-15'), 'cost'
-      );
-
-      expect(result.bac).toBe(500000);
-    });
-
-    it('工数モードでは換算方式に関わらず時間のまま加算する', async () => {
-      mockRepository.getWbsEvmData.mockResolvedValue(
-        makeWbsData({
-          buffers: [buffer],
-          averageCostPerHour: 6000,
-          settings: makeSettings({ evmBufferCostMethod: 'AVERAGE_RATE' }),
-        })
-      );
-
-      const result = await evmService.calculateCurrentEvmMetrics(
-        1, new Date('2025-01-15'), 'hours'
-      );
-
-      expect(result.bac).toBe(120); // 100h + 20h
-    });
   });
 
   describe('ヘルス判定しきい値（evmHealthyThresholdPct / evmWarningThresholdPct）', () => {
