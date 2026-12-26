@@ -73,7 +73,6 @@ model Wbs {
   tasks     WbsTask[]
   assignees WbsAssignee[]
   kosus     TaskKosu[]
-  buffers   WbsBuffer[]
   milestones Milestone[]
   taskDependencies TaskDependency[]
   importJobs ImportJob[]
@@ -140,19 +139,6 @@ model PhaseTemplate {
   wbsPhases WbsPhase[]
 
   @@map("phase_template")
-}
-
-model WbsBuffer {
-  id         Int        @id @default(autoincrement())
-  wbsId      Int
-  name       String
-  buffer     Int
-  bufferType BufferType @default(OTHER)
-  wbs        Wbs        @relation(fields: [wbsId], references: [id])
-  createdAt  DateTime   @default(now()) @db.Timestamptz
-  updatedAt  DateTime   @updatedAt @db.Timestamptz
-
-  @@map("wbs_buffer")
 }
 
 model WbsTask {
@@ -344,11 +330,6 @@ model SteadyWorkPlan {
   @@map("steady_work_plan")
 }
 
-enum BufferType {
-  RISK
-  OTHER
-}
-
 enum PeriodType {
   KIJUN
   YOTEI
@@ -466,10 +447,10 @@ enum EvmForecastMethod {
   PLANNED   // EAC = AC + (BAC - EV)：残作業は計画通りのコストで完了
 }
 
+// バッファの金額換算に使う単価の決め方（バッファ計画の確定時に固定する。docs/specs/15-buffer.md 10章）
 enum EvmBufferCostMethod {
-  AVERAGE_RATE // WBS担当者の平均単価でバッファ工数を金額換算
-  DEFAULT_RATE // デフォルト単価（5,000円/h）で金額換算
-  EXCLUDE      // 金額モードのBACにバッファを含めない
+  AVERAGE_RATE // WBS担当者の平均単価
+  DEFAULT_RATE // デフォルト単価（5,000円/h）
 }
 
 enum EvmPvDistribution {
@@ -489,7 +470,7 @@ model ProjectSettings {
   progressMeasurementMethod ProgressMeasurementMethod  @default(SELF_REPORTED)
   forecastCalculationMethod ForecastCalculationMethod  @default(REALISTIC)
   evmForecastMethod         EvmForecastMethod          @default(CPI_ONLY)  // EVM予測計算方式
-  evmBufferCostMethod       EvmBufferCostMethod        @default(AVERAGE_RATE) // バッファの金額換算方式
+  evmBufferCostMethod       EvmBufferCostMethod        @default(AVERAGE_RATE) // バッファの換算単価の決め方
   evmPvDistribution         EvmPvDistribution          @default(CALENDAR)     // PV按分方式（暦日/営業日）
   evmHealthyThresholdPct    Int                        @default(90)   // ヘルス判定healthyしきい値(%)
   evmWarningThresholdPct    Int                        @default(80)   // ヘルス判定warningしきい値(%)

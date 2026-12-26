@@ -9,9 +9,6 @@ jest.mock('@/lib/prisma/prisma', () => ({
     wbs: {
       findUnique: jest.fn(),
     },
-    wbsBuffer: {
-      findMany: jest.fn(),
-    },
     projectSettings: {
       findUnique: jest.fn(),
     },
@@ -76,7 +73,6 @@ describe('WbsEvmRepository', () => {
       project: { name: 'テストプロジェクト' },
       assignees: [],
     });
-    (prismaMock.wbsBuffer.findMany as jest.Mock).mockResolvedValue([]);
     (prismaMock.projectSettings.findUnique as jest.Mock).mockResolvedValue(null);
   });
 

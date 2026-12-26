@@ -75,9 +75,7 @@ describe('EvmService: フェーズ別・担当者別内訳', () => {
         assigneeName: '佐藤',
       }),
     ],
-    buffers: [],
     settings: null,
-    averageCostPerHour: null,
   };
 
   beforeEach(() => {
@@ -109,7 +107,6 @@ describe('EvmService: フェーズ別・担当者別内訳', () => {
           [null, 5],
         ])
       ),
-      getBuffers: jest.fn(),
       getProjectSettings: jest.fn(),
       getProgressSnapshots: jest.fn().mockResolvedValue([]),
       getEditableProgressSnapshots: jest.fn().mockResolvedValue([]),

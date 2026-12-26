@@ -93,7 +93,7 @@ export async function updateDashboardSettings(
 
 const updateEvmSettingsSchema = z.object({
     projectId: z.string().min(1),
-    evmBufferCostMethod: z.enum(["AVERAGE_RATE", "DEFAULT_RATE", "EXCLUDE"]).optional(),
+    evmBufferCostMethod: z.enum(["AVERAGE_RATE", "DEFAULT_RATE"]).optional(),
     evmPvDistribution: z.enum(["CALENDAR", "BUSINESS_DAYS"]).optional(),
     evmHealthyThresholdPct: z.number().int().min(0).max(200).optional(),
     evmWarningThresholdPct: z.number().int().min(0).max(200).optional(),

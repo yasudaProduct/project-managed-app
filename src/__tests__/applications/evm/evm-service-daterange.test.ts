@@ -17,9 +17,7 @@ describe('EvmService: 時系列日付レンジ', () => {
     totalPlannedManHours: 0,
     totalBaseManHours: 0,
     tasks: [],
-    buffers: [],
     settings: null,
-    averageCostPerHour: null,
   };
 
   beforeEach(() => {
@@ -28,7 +26,6 @@ describe('EvmService: 時系列日付レンジ', () => {
       getTasksEvmData: jest.fn(),
       getActualCostByDate: jest.fn().mockResolvedValue(new Map()),
       getActualCostByTask: jest.fn().mockResolvedValue(new Map()),
-      getBuffers: jest.fn(),
       getProjectSettings: jest.fn(),
       getProgressSnapshots: jest.fn().mockResolvedValue([]),
       getEditableProgressSnapshots: jest.fn().mockResolvedValue([]),

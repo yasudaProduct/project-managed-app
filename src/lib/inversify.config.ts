@@ -9,7 +9,6 @@ import { ITaskApplicationService, TaskApplicationService } from "@/applications/
 import { TaskFactory } from "@/applications/task/task-factory";
 import { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
 import { IWbsRepository } from "@/applications/wbs/iwbs-repository";
-import type { IWbsBufferRepository } from "@/applications/wbs/iwbs-buffer-repository";
 import { IWbsApplicationService, WbsApplicationService } from "@/applications/wbs/wbs-application-service";
 import { IDashboardApplicationService, DashboardApplicationService } from "@/applications/dashboard/dashboard-application-service";
 import { ITaskFactory } from "@/domains/task/interfaces/task-factory";
@@ -18,7 +17,6 @@ import { ProjectRepository } from "@/infrastructures/project-repository";
 import { TaskRepository } from "@/infrastructures/task-repository";
 import { WbsAssigneeRepository } from "@/infrastructures/wbs-assignee-repository";
 import { WbsRepository } from "@/infrastructures/wbs-repository";
-import { WbsBufferRepository } from "@/infrastructures/wbs-buffer-repository";
 import { SYMBOL } from "@/types/symbol";
 import { Container } from "inversify";
 import { IPhaseApplicationService, PhaseApplicationService } from "@/applications/phase/phase-application-service";
@@ -235,7 +233,6 @@ container.bind<IWbsRepository>(SYMBOL.IWbsRepository).to(WbsRepository).inSingle
 container.bind<IPhaseRepository>(SYMBOL.IPhaseRepository).to(PhaseRepository).inSingletonScope();
 container.bind<ITaskRepository>(SYMBOL.ITaskRepository).to(TaskRepository).inSingletonScope();
 container.bind<IWbsAssigneeRepository>(SYMBOL.IWbsAssigneeRepository).to(WbsAssigneeRepository).inSingletonScope();
-container.bind<IWbsBufferRepository>(SYMBOL.IWbsBufferRepository).to(WbsBufferRepository).inSingletonScope();
 container.bind<IDashboardQueryRepository>(SYMBOL.IDashboardQueryRepository).to(DashboardQueryRepository).inSingletonScope();
 container.bind<IAuthRepository>(SYMBOL.IAuthRepository).to(AuthRepository).inSingletonScope();
 container.bind<IWbsQueryRepository>(SYMBOL.IWbsQueryRepository).to(WbsQueryRepository).inSingletonScope();
