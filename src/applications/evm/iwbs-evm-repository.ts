@@ -1,7 +1,6 @@
 import type { ProgressMeasurementMethod } from '@/types/progress-measurement';
 import type { ForecastCalculationMethod } from '@/types/forecast-calculation-method';
 import type { EvmForecastMethod } from '@/types/evm-forecast-method';
-import type { EvmBufferCostMethod } from '@/types/evm-buffer-cost-method';
 import type { EvmPvDistribution } from '@/types/evm-pv-distribution';
 import type { TaskStatus } from '@/types/wbs';
 import { TaskEvmData } from '@/domains/evm/task-evm-data';
@@ -30,9 +29,6 @@ export interface IWbsEvmRepository {
     endDate: Date,
     calculationMode?: EvmCalculationMode
   ): Promise<Map<number | null, number>>;
-
-  // バッファ情報の取得
-  getBuffers(wbsId: number): Promise<BufferData[]>;
 
   // プロジェクト設定の取得
   getProjectSettings(projectId: string): Promise<ProjectSettingsData | null>;
@@ -94,17 +90,7 @@ export interface WbsEvmData {
   totalPlannedManHours: number;
   totalBaseManHours: number;
   tasks: TaskEvmData[];
-  buffers: BufferData[];
   settings: ProjectSettingsData | null;
-  /** WBS担当者の平均単価（円/h）。担当者未登録時はnull。バッファの金額換算に使用 */
-  averageCostPerHour?: number | null;
-}
-
-export interface BufferData {
-  id: number;
-  name: string;
-  bufferHours: number;
-  bufferType: string;
 }
 
 export interface ProjectSettingsData {
@@ -112,7 +98,6 @@ export interface ProjectSettingsData {
   progressMeasurementMethod: ProgressMeasurementMethod;
   forecastCalculationMethod: ForecastCalculationMethod;
   evmForecastMethod: EvmForecastMethod;
-  evmBufferCostMethod?: EvmBufferCostMethod;
   evmPvDistribution?: EvmPvDistribution;
   evmHealthyThresholdPct?: number;
   evmWarningThresholdPct?: number;

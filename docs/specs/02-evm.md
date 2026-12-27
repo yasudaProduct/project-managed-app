@@ -33,7 +33,7 @@ EVM（Earned Value Management）は、プロジェクトの進捗をスケジュ
 | PV_BASE | Planned Value (Base) | 基準計画価値 | 基準スケジュール（KIJUN期間）に基づいて計算したPV。変更前の当初計画値 |
 | EV | Earned Value | 出来高 | 評価日時点で実際に完了した作業量を、計画単価で換算した値 |
 | AC | Actual Cost | 実績コスト | 評価日時点までに実際に投入した工数またはコストの累計値 |
-| BAC | Budget At Completion | 完了時予算 | プロジェクト全体の基準総工数またはコスト（バッファを含む）。基準（KIJUN）未設定タスクは予定工数にフォールバックする（改訂予定：[15-buffer](./15-buffer.md) ではバッファを含めない） |
+| BAC | Budget At Completion | 完了時予算 | プロジェクト全体の基準総工数またはコスト。バッファは含めない（9章）。基準（KIJUN）未設定タスクは予定工数にフォールバックする |
 | SV | Schedule Variance | スケジュール差異 | EV - PV。正の値はスケジュール前倒し、負の値は遅延を示す |
 | CV | Cost Variance | コスト差異 | EV - AC。正の値はコスト節約、負の値はコスト超過を示す |
 | SPI | Schedule Performance Index | スケジュール効率指標 | EV / PV。1.0が計画通り、1.0超が前倒し、1.0未満が遅延 |
@@ -60,7 +60,7 @@ EVM（Earned Value Management）は、プロジェクトの進捗をスケジュ
 - 全指標の単位は「円（¥）」
 - PV/EV は `plannedManHours × costPerHour × 進捗率` で算出する
 - AC は実際の作業記録の `hours_worked × costPerHour` の累計で算出する
-- BAC は `baseManHours × costPerHour` の合計（バッファを加算）で算出する
+- BAC は `baseManHours × costPerHour` の合計で算出する（バッファは含めない）
 - 表示フォーマット: `¥{値.toLocaleString()}`（例: `¥500,000`、`¥1,000,000`）
 
 ### デフォルト値
@@ -334,64 +334,32 @@ SPIt = ES / AT（時間ベースのスケジュール効率）
 
 ## 9. バッファの取り扱い
 
-> **改訂予定**：バッファの扱いは再設計した（[15-buffer](./15-buffer.md)、未実装）。新しい仕様では、バッファを BAC に含めず、確定・取り崩し・解放などを台帳で管理する。この章は現行の実装の説明であり、バッファ機能の実装時に改訂する（改訂の内容は 15-buffer の16章）。
+BAC は **タスクだけ** で構成し、バッファを含めない。バッファの定義と取り扱い（大きさの決め方、確定、取り崩し・解放、消化の監視）は [15-buffer](./15-buffer.md) に定める。
 
-WBSに設定されたバッファ（`WbsBuffer`）の工数は、BAC計算時に追加される。
+> **実装の状況**：旧方式のバッファ（`wbs_buffer` を BAC に加算する方式と、それを前提にした「バッファ消化」カード）は撤去した（`docs/plans/buffer-implementation-roadmap.md` の段階3）。新しいバッファ計画は段階4以降で実装し、そのときにこの章へ EVM との接点（消化率・出来高率・判定・着地見込み、未確定とフェーズ指定のときは表示しないこと）を追記する。
 
-BACのタスク側の値は **基準工数（`baseManHours`、KIJUN）** を用いる。基準（KIJUN）が未設定のタスク（画面からの作成等）は、**予定工数（`plannedManHours`、YOTEI）にフォールバック**してBACに計上する（基準日付も同様に予定日付へフォールバック）。KIJUN期間が存在して工数が0の場合はフォールバックせず、明示的な基準0として扱う。
+BACのタスク側の値は **基準工数（`baseManHours`、KIJUN）** を用いる。基準（KIJUN）が未設定のタスクは、**予定工数（`plannedManHours`、YOTEI）にフォールバック**してBACに計上する（基準日付も同様に予定日付へフォールバック）。KIJUN期間が存在して工数が0の場合はフォールバックせず、明示的な基準0として扱う。
 
 ### 工数モード（hours）
 
 ```
-BAC = Σ(task.baseManHours) + Σ(buffer.bufferHours)
+BAC = Σ(task.baseManHours)
 ```
 
 ### コストモード（cost）
 
 ```
-BAC = Σ(task.baseManHours × task.costPerHour) + バッファの金額換算
+BAC = Σ(task.baseManHours × task.costPerHour)
 ```
-
-バッファの金額換算はプロジェクト設定（`evmBufferCostMethod`）で選択する。
-
-| 方式 | 定数値 | 換算 |
-|------|--------|------|
-| WBS平均単価（デフォルト） | `AVERAGE_RATE` | WBS担当者の単価平均 × バッファ時間（担当者未登録時はデフォルト単価¥5,000） |
-| デフォルト単価 | `DEFAULT_RATE` | ¥5,000 × バッファ時間 |
-| 含めない | `EXCLUDE` | 0（金額モードのBACにバッファを算入しない） |
-
-### バッファ消化
-
-EVMダッシュボードに「バッファ消化」カードを表示し、バッファの減り方が作業の進み方より速くないかを示す（CCPM のフィーバーチャートの考え方。`src/domains/evm/buffer-consumption.ts`、`src/components/evm/evm-buffer-card.tsx`）。
-
-```
-バッファ量   = BAC に加算したバッファ（計算モードの単位。金額モードは evmBufferCostMethod で換算）
-消化量       = max(0, AC − EV)            … これまでの超過
-消化率       = 消化量 / バッファ量 × 100
-出来高率     = EV / (BAC − バッファ量) × 100   … バッファを除いたタスクの完了率
-残り         = max(0, バッファ量 − 消化量)
-```
-
-| 判定 | 条件 |
-|---|---|
-| 健全 | 消化率 ≦ 出来高率 |
-| 注意 | 消化率 ≦ 出来高率 + 20pt |
-| 危険 | 上記を超える、または消化率 ≧ 100% |
-
-- 前回の確認日を渡した場合は、前回時点（as-of 再構築したメトリクス）の消化率・出来高率も表示する
-- バッファがない場合（金額モードで `EXCLUDE` を含む）とフェーズ指定時は表示しない
 
 ### 具体例
 
 - タスク: baseManHours=100h、costPerHour=5000円/h
-- バッファ: bufferHours=20h、WBS平均単価=6000円/h
 
-| モード | 方式 | BAC計算 | 結果 |
-|--------|------|---------|------|
-| hours | -（常に時間加算） | 100 + 20 | 120h |
-| cost | AVERAGE_RATE | (100 × 5000) + (20 × 6000) | 620,000円 |
-| cost | DEFAULT_RATE | (100 × 5000) + (20 × 5000) | 600,000円 |
-| cost | EXCLUDE | (100 × 5000) | 500,000円 |
+| モード | BAC計算 | 結果 |
+|--------|---------|------|
+| hours | 100 | 100h |
+| cost | 100 × 5000 | 500,000円 |
 
 ---
 
@@ -547,17 +515,17 @@ AC: 120h
 BAC: 300h（バッファなし）
 ```
 
-### 11.6 BAC計算例（バッファあり）
+### 11.6 BAC計算例
+
+バッファは BAC に含めない（9章）。
 
 **工数モード:**
 - totalBaseManHours = 100h
-- buffers: [20h, 30h]
-- BAC = 100 + 20 + 30 = 150h
+- BAC = 100h
 
 **コストモード:**
 - タスク: baseManHours=100、costPerHour=5000
-- buffers: [20h]
-- BAC = (100 × 5000) + 20 = 500,020円
+- BAC = 100 × 5000 = 500,000円
 
 ### 11.7 AC計算例（統合テストより）
 
@@ -679,7 +647,7 @@ EVMダッシュボードの「内訳」タブで、現在時点のPV/EV/AC/BAC/S
 - 担当者軸は **タスクの現担当者**（作業実績の記録者ではない）
 - グルーピングキーはID（同名フェーズ・同姓同名の衝突回避）。フェーズ未設定は「未分類」、担当者未設定は「未割当」
 - タスク未紐付け実績（taskId=null）とライブタスクに存在しないtaskId（削除済み）のACは「未紐付け・削除済み」行へ合算し、**内訳のAC合計 = 全体AC** を維持する（この行のSPI/CPIはnull）
-- バッファはグループBACに含めない（カードのBACとは一致しない。UIに注記あり）
+- 内訳の BAC の合計は、カードの BAC と一致する（BAC はタスクだけで構成するため）
 - 未紐付け・削除済み行の SV は 0、CV は -AC
 - フェーズ別の行には、そのフェーズのタスクだけで求めた **予定終了日・予測完了日（Earned Schedule）・遅れ日数** を付ける（担当者別には付けない）
 - 比率（SPI/CPI）だけでは影響の大きさが分からないため、表ごとに並び順を「既定の順／遅れの大きい順（SV の小さい順）／超過の大きい順（CV の小さい順）」から選べる。未紐付け・削除済み行は常に末尾（`src/utils/evm-breakdown.ts`）
@@ -695,7 +663,6 @@ EVMダッシュボードの「対象」でフェーズを選ぶと、カード�
 | 現在値の PV / EV / BAC | タスクの**現在の**フェーズで絞る |
 | 過去時点の PV / EV / BAC | その時点で有効なスナップショットに記録した**その時点のフェーズ**で絞る。フェーズ記録の導入前（`phaseId` が null）のスナップショットはタスクの現在のフェーズで代用し、現在のフェーズも分からない削除済みタスクは含めない |
 | AC | そのフェーズのタスクに紐付く実績（タスクの**現在の**フェーズで振り分け。実績はフェーズを持たないため）。タスクに紐付かない実績は含めない |
-| BAC のバッファ | 含めない（バッファはフェーズに属さない） |
 | 内訳の「未紐付け・削除済み」行 | 出さない（他フェーズの実績が混ざるため） |
 
 - スナップショットは記録時点のタスクのフェーズ（`TaskProgressSnapshot.phaseId`）を持つ。WBS同期・手動編集の両方で記録する。tombstone は null
@@ -735,7 +702,7 @@ EVMダッシュボードのメトリクスカードの下に、前回の確認�
 |------|------------|------|
 | `progressMeasurementMethod` | enum / SELF_REPORTED | 進捗測定方式（4章） |
 | `evmForecastMethod` | enum / CPI_ONLY | EAC/ETC予測方式（6章） |
-| `evmBufferCostMethod` | enum / AVERAGE_RATE | バッファの金額換算方式（9章）（改訂予定：換算単価の決め方に変わり、EXCLUDE は廃止。[15-buffer](./15-buffer.md) 10章） |
+| `evmBufferCostMethod` | enum / AVERAGE_RATE | バッファの換算単価の決め方（`AVERAGE_RATE`／`DEFAULT_RATE`）。EVM の計算には使わない。バッファ計画の確定時に使い、画面での設定は段階4で出す（[15-buffer](./15-buffer.md) 10章）。旧方式の `EXCLUDE` は廃止し、`AVERAGE_RATE` に読み替えた |
 | `evmPvDistribution` | enum / CALENDAR | PV按分方式（暦日/営業日、4.4） |
 | `evmHealthyThresholdPct` | Int / 90 | ヘルス判定healthyしきい値（8章） |
 | `evmWarningThresholdPct` | Int / 80 | ヘルス判定warningしきい値（8章） |

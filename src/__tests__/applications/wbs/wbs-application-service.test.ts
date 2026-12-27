@@ -1,7 +1,6 @@
 import { WbsApplicationService } from "@/applications/wbs/wbs-application-service";
 import type { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import type { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
-import type { IWbsBufferRepository } from "@/applications/wbs/iwbs-buffer-repository";
 import type { IPhaseRepository } from "@/applications/task/iphase-repository";
 import { WbsAssignee } from "@/domains/wbs/wbs-assignee";
 import { Wbs } from "@/domains/wbs/wbs";
@@ -12,7 +11,6 @@ describe("WbsApplicationService", () => {
   let wbsRepository: jest.Mocked<IWbsRepository>;
   let wbsAssigneeRepository: jest.Mocked<IWbsAssigneeRepository>;
   let phaseRepository: jest.Mocked<IPhaseRepository>;
-  let wbsBufferRepository: jest.Mocked<IWbsBufferRepository>;
   let service: WbsApplicationService;
 
   beforeEach(() => {
@@ -51,15 +49,10 @@ describe("WbsApplicationService", () => {
       delete: jest.fn(),
     };
 
-    wbsBufferRepository = {
-      findByWbsId: jest.fn(),
-    };
-
     service = new WbsApplicationService(
       wbsRepository,
       wbsAssigneeRepository,
-      phaseRepository,
-      wbsBufferRepository
+      phaseRepository
     );
   });
 
@@ -261,21 +254,6 @@ describe("WbsApplicationService", () => {
 
       expect(wbsAssigneeRepository.update).not.toHaveBeenCalled();
       expect(result.success).toBe(false);
-    });
-  });
-
-  describe("getBuffers", () => {
-    it("WBSに紐づくバッファ一覧を返すこと", async () => {
-      wbsBufferRepository.findByWbsId.mockResolvedValue([
-        { id: 1, wbsId: 10, name: "リスクバッファ", buffer: 5, bufferType: "RISK" },
-      ]);
-
-      const result = await service.getBuffers(10);
-
-      expect(wbsBufferRepository.findByWbsId).toHaveBeenCalledWith(10);
-      expect(result).toEqual([
-        { id: 1, wbsId: 10, name: "リスクバッファ", buffer: 5, bufferType: "RISK" },
-      ]);
     });
   });
 });

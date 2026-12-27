@@ -55,13 +55,14 @@
 - 呼び方の変更と、データの鮮度の表示の見直し（改修項目10）
 - ドキュメントの改訂（改修項目11）：`docs/specs/06-mysql-import.md`、`docs/specs/10-data-freshness.md`、`docs/07-system-architecture.md`、`docs/specs/02-evm.md` の「WBS同期」の言い回し
 
-### 段階3：旧バッファの撤去
+### 段階3：旧バッファの撤去（対応済み）
 
 - `wbs_buffer` テーブルと `BufferType`、関連するコード（`WbsBufferRepository`、`IWbsBufferRepository`、`getWbsBuffers`、`WbsEvmRepository.getBuffers` など）を削除する
 - BAC からバッファを外す（`EvmService.bufferBacContribution` を削除する）。旧方式のバッファ消化（`src/domains/evm/buffer-consumption.ts`、`src/components/evm/evm-buffer-card.tsx`）は外し、段階4・6で新しい方式に作り直す
 - プロジェクト設定 `evmBufferCostMethod` の EXCLUDE を「WBS平均単価」に読み替える
 - 開発用のシード（`prisma/mock-data.ts`、`prisma/seed.ts`）から旧バッファを外す
 - ドキュメントの改訂：`docs/specs/02-evm.md` の BAC に関わる箇所（2章・3章・11.6・付録の内訳／フェーズ別EVM／設定一覧）、`docs/05-domain-model.md` の `wbs_buffer` と `BufferType`、`docs/09-refactoring-backlog.md` の1番
+- 対応の内容：上記に加えて、旧方式のバッファ消化を前提にした `02-evm.md` の9章を「BAC はタスクだけ」の説明に書き換えた。プロジェクト設定の「バッファの金額換算方式」は EVM の計算に効かなくなったため画面から外し（段階4で「換算単価の決め方」として出し直す）、DB の列は残して EXCLUDE を廃止した（マイグレーション `20261226000000_remove_legacy_wbs_buffer`）。EVM 画面の「BAC にバッファは含めません」の注記も外した
 
 ### 段階4：バッファ計画（確定まで）
 

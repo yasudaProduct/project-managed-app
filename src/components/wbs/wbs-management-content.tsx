@@ -59,11 +59,6 @@ type WbsManagementContentProps = {
     category?: StandingCategory;
   };
   tasks: WbsTask[];
-  buffers: Array<{
-    bufferType: string;
-    buffer: number;
-    name: string;
-  }>;
   phases: Array<{ id: number; seq: number; name: string; code: string }>;
   assignees: Array<{ assignee: { id?: number; displayName: string } | null }> | null;
   milestones: Milestone[];
@@ -95,7 +90,6 @@ export function WbsManagementContent({
   wbsName,
   project,
   tasks,
-  buffers,
   phases,
   assignees,
   milestones,
@@ -233,7 +227,6 @@ export function WbsManagementContent({
                 }}
                 phases={phases}
                 assignees={assignees || []}
-                buffers={buffers}
                 tasks={tasks}
                 milestones={milestones}
                 taskDelays={taskDelays}

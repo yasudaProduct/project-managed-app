@@ -4,7 +4,6 @@ import prisma from '@/lib/prisma/prisma';
 import {
   IWbsEvmRepository,
   WbsEvmData,
-  BufferData,
   ProjectSettingsData,
   TaskProgressSnapshotRecord,
   EditableProgressSnapshot,
@@ -91,9 +90,6 @@ export class WbsEvmRepository implements IWbsEvmRepository {
       );
     });
 
-    // バッファ情報の取得
-    const buffers = await this.getBuffers(wbsId);
-
     // プロジェクト設定の取得
     const settings = await this.getProjectSettings(wbs.projectId);
 
@@ -107,13 +103,6 @@ export class WbsEvmRepository implements IWbsEvmRepository {
       0
     );
 
-    // バッファ金額換算用のWBS平均単価（担当者未登録時はnull）
-    const averageCostPerHour =
-      wbs.assignees.length > 0
-        ? wbs.assignees.reduce((sum, a) => sum + a.costPerHour, 0) /
-          wbs.assignees.length
-        : null;
-
     return {
       wbsId: wbs.id,
       projectId: wbs.projectId,
@@ -121,23 +110,8 @@ export class WbsEvmRepository implements IWbsEvmRepository {
       totalPlannedManHours,
       totalBaseManHours,
       tasks,
-      buffers,
       settings,
-      averageCostPerHour,
     };
-  }
-
-  async getBuffers(wbsId: number): Promise<BufferData[]> {
-    const buffers = await prisma.wbsBuffer.findMany({
-      where: { wbsId },
-    });
-
-    return buffers.map((buffer) => ({
-      id: buffer.id,
-      name: buffer.name,
-      bufferHours: buffer.buffer,
-      bufferType: buffer.bufferType,
-    }));
   }
 
   async getProjectSettings(projectId: string): Promise<ProjectSettingsData | null> {
@@ -152,7 +126,6 @@ export class WbsEvmRepository implements IWbsEvmRepository {
       progressMeasurementMethod: settings.progressMeasurementMethod,
       forecastCalculationMethod: settings.forecastCalculationMethod,
       evmForecastMethod: settings.evmForecastMethod,
-      evmBufferCostMethod: settings.evmBufferCostMethod,
       evmPvDistribution: settings.evmPvDistribution,
       evmHealthyThresholdPct: settings.evmHealthyThresholdPct,
       evmWarningThresholdPct: settings.evmWarningThresholdPct,

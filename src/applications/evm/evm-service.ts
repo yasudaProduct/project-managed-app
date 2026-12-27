@@ -2,12 +2,7 @@ import { injectable, inject } from 'inversify';
 import { SYMBOL } from '@/types/symbol';
 import type { IWbsEvmRepository, WbsEvmData, TaskProgressSnapshotRecord, EditableProgressSnapshot, ProjectSettingsData } from './iwbs-evm-repository';
 import { EvmMetrics, type EvmHealthStatus } from '@/domains/evm/evm-metrics';
-import {
-  evaluateBufferConsumption,
-  type BufferConsumption,
-} from '@/domains/evm/buffer-consumption';
 import { TaskEvmData, type BusinessDayCounter } from '@/domains/evm/task-evm-data';
-import { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
 import { CompanyCalendar } from '@/domains/calendar/company-calendar';
 import { utcNextDayStartMs, addUtcMonthsClamped } from '@/utils/date-util';
 import type { ProgressMeasurementMethod } from '@/types/progress-measurement';
@@ -56,7 +51,6 @@ export type ScheduleForecast = {
 
 /**
  * フェーズ別・担当者別のEVM内訳1行。
- * バッファはグループBACに含めない（合計はカードBACと一致しない。UI側で注記）。
  */
 export type EvmBreakdownRow = {
   key: string;
@@ -91,7 +85,7 @@ type EvmDashboardOptions = {
   showPrediction?: boolean;
   /** 前回からの変化の比較日（前回の確認日）。渡すとその日時点のメトリクスを comparison に返す */
   comparisonDate?: Date;
-  /** 対象フェーズ。渡すとそのフェーズのタスクだけで集計する（バッファは含めない） */
+  /** 対象フェーズ。渡すとそのフェーズのタスクだけで集計する */
   phaseId?: number;
 };
 
@@ -110,12 +104,6 @@ export type EvmSummary = {
 /** 前回からの変化（前回の確認日時点のメトリクス） */
 export type EvmComparison = {
   previousMetrics: EvmMetrics;
-};
-
-/** バッファ消化（現在と、前回の確認日時点） */
-export type EvmBufferConsumption = {
-  current: BufferConsumption;
-  previous: BufferConsumption | null;
 };
 
 export interface IEvmService {
@@ -150,7 +138,6 @@ export interface IEvmService {
     phaseBreakdown: EvmBreakdownRow[];
     assigneeBreakdown: EvmBreakdownRow[];
     comparison: EvmComparison | null;
-    bufferConsumption: EvmBufferConsumption | null;
   }>;
   getEvmDashboardDataSerialized(
     wbsId: number,
@@ -323,7 +310,6 @@ export class EvmService implements IEvmService {
     phaseBreakdown: EvmBreakdownRow[];
     assigneeBreakdown: EvmBreakdownRow[];
     comparison: EvmComparison | null;
-    bufferConsumption: EvmBufferConsumption | null;
   }> {
     const {
       calculationMode = 'hours',
@@ -450,32 +436,7 @@ export class EvmService implements IEvmService {
       phaseBreakdown,
       assigneeBreakdown,
       comparison,
-      bufferConsumption: this.computeBufferConsumption(
-        wbsData, currentMetrics, comparison?.previousMetrics ?? null, calculationMode
-      ),
     };
-  }
-
-  /**
-   * バッファ消化（2-2）。バッファはWBS全体に属するため、フェーズ指定時（buffers=[]）は null になる。
-   */
-  private computeBufferConsumption(
-    wbsData: WbsEvmData,
-    currentMetrics: EvmMetrics,
-    previousMetrics: EvmMetrics | null,
-    calculationMode: EvmCalculationMode
-  ): EvmBufferConsumption | null {
-    const bufferAmount = this.bufferBacContribution(wbsData, calculationMode);
-    const evaluate = (metrics: EvmMetrics) =>
-      evaluateBufferConsumption({
-        bufferAmount,
-        ev: metrics.ev,
-        ac: metrics.ac,
-        taskBac: metrics.bac - bufferAmount,
-      });
-    const current = evaluate(currentMetrics);
-    if (!current) return null;
-    return { current, previous: previousMetrics ? evaluate(previousMetrics) : null };
   }
 
   async getPhaseForecastDates(
@@ -761,14 +722,14 @@ export class EvmService implements IEvmService {
       return sum + task.getEarnedValue(evaluationDate, calculationMode, progressMethod, referenceDate);
     }, 0);
 
-    const taskBac =
+    // BAC はタスクだけで構成する（バッファは含めない。docs/specs/15-buffer.md）
+    const bac =
       calculationMode === 'cost'
         ? wbsData.tasks.reduce(
           (sum, task) => sum + task.baseManHours * task.costPerHour,
           0
         )
         : wbsData.totalBaseManHours;
-    const bac = taskBac + this.bufferBacContribution(wbsData, calculationMode);
 
     return EvmMetrics.create({
       date: evaluationDate,
@@ -796,30 +757,6 @@ export class EvmService implements IEvmService {
       healthyThreshold: (settings?.evmHealthyThresholdPct ?? 90) / 100,
       warningThreshold: (settings?.evmWarningThresholdPct ?? 80) / 100,
     };
-  }
-
-  /**
-   * バッファのBAC寄与を算出する。
-   * 工数モードは時間のまま加算。金額モードは設定（evmBufferCostMethod）に応じて
-   * WBS平均単価/デフォルト単価で金額換算、またはBACから除外する。
-   */
-  private bufferBacContribution(
-    wbsData: WbsEvmData,
-    calculationMode: EvmCalculationMode
-  ): number {
-    const totalHours = wbsData.buffers.reduce((sum, b) => sum + b.bufferHours, 0);
-    if (calculationMode !== 'cost') return totalHours;
-
-    const method = wbsData.settings?.evmBufferCostMethod ?? 'AVERAGE_RATE';
-    switch (method) {
-      case 'EXCLUDE':
-        return 0;
-      case 'DEFAULT_RATE':
-        return totalHours * DEFAULT_COST_PER_HOUR;
-      case 'AVERAGE_RATE':
-      default:
-        return totalHours * (wbsData.averageCostPerHour ?? DEFAULT_COST_PER_HOUR);
-    }
   }
 
   /**
@@ -989,7 +926,7 @@ export class EvmService implements IEvmService {
     const phaseBreakdown = toRows(phaseMap).map((row) => {
       const tasks = tasksByPhaseKey.get(row.key);
       if (!tasks) return row;
-      const phaseData: WbsEvmData = { ...wbsData, tasks, buffers: [] };
+      const phaseData: WbsEvmData = { ...wbsData, tasks };
       const forecast = this.computeScheduleForecast(
         phaseData, row.ev, this.computeDateRange(phaseData, now), now, calculationMode, method, businessDayCounter
       );
@@ -1009,14 +946,12 @@ export class EvmService implements IEvmService {
 
   /**
    * フェーズ別EVM用に、WBSデータをそのフェーズの（現在の）タスクだけに絞る。
-   * バッファはフェーズに属さないため含めない（フェーズ別内訳と同じ扱い）。
    */
   private scopeToPhase(wbsData: WbsEvmData, phaseId: number): WbsEvmData {
     const tasks = wbsData.tasks.filter((task) => task.meta?.phaseId === phaseId);
     return {
       ...wbsData,
       tasks,
-      buffers: [],
       totalPlannedManHours: tasks.reduce((sum, task) => sum + task.plannedManHours, 0),
       totalBaseManHours: tasks.reduce((sum, task) => sum + task.baseManHours, 0),
     };
@@ -1222,7 +1157,6 @@ export class EvmService implements IEvmService {
     for (const t of wbsData.tasks) liveById.set(t.taskId, t);
 
     const allTaskIds = new Set<number>([...liveById.keys(), ...snapshotsByTask.keys()]);
-    const bufferTotal = this.bufferBacContribution(wbsData, calculationMode);
     const thresholds = this.resolveThresholds(wbsData.settings);
 
     return (evalDate: Date, ac: number): EvmMetrics => {
@@ -1280,7 +1214,7 @@ export class EvmService implements IEvmService {
         pv,
         ev,
         ac,
-        bac: bac + bufferTotal,
+        bac,
         calculationMode,
         progressMethod: method,
         forecastMethod: fMethod,

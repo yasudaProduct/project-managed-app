@@ -15,7 +15,6 @@ export const SYMBOL = {
     IProjectRepository: Symbol.for('IProjectRepository'),
     IWbsRepository: Symbol.for('IWbsRepository'),
     IWbsAssigneeRepository: Symbol.for('IWbsAssigneeRepository'),
-    IWbsBufferRepository: Symbol.for('IWbsBufferRepository'),
     IPhaseRepository: Symbol.for('IPhaseRepository'),
     ITaskRepository: Symbol.for('ITaskRepository'),
     IDashboardQueryRepository: Symbol.for('IDashboardQueryRepository'),

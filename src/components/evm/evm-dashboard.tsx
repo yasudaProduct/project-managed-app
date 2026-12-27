@@ -13,10 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EvmChart } from "./evm-chart";
 import { EvmMetricsCard } from "./evm-metrics-card";
 import { EvmComparisonCard } from "./evm-comparison-card";
-import { EvmBufferCard } from "./evm-buffer-card";
 import { EvmTrendAlert } from "./evm-trend-alert";
 import type { EvmTrendDto } from "@/applications/trend/evm-trend-application-service";
-import type { EvmBufferConsumption } from "@/applications/evm/evm-service";
 import { TaskEvmTable } from "./task-evm-table";
 import { EvmTimeSeriesTable } from "./evm-timeseries-table";
 import { EvmBreakdownTable } from "./evm-breakdown-table";
@@ -96,8 +94,6 @@ export function EvmDashboard({
   const [previousMetrics, setPreviousMetrics] = useState<EvmMetricsData | null>(
     null
   );
-  const [bufferConsumption, setBufferConsumption] =
-    useState<EvmBufferConsumption | null>(null);
   const [assigneeBreakdown, setAssigneeBreakdown] = useState<EvmBreakdownRow[]>(
     []
   );
@@ -188,7 +184,6 @@ export function EvmDashboard({
       setPhaseBreakdown(result.data.phaseBreakdown ?? []);
       setAssigneeBreakdown(result.data.assigneeBreakdown ?? []);
       setPreviousMetrics(result.data.comparison?.previousMetrics ?? null);
-      setBufferConsumption(result.data.bufferConsumption ?? null);
       setLastLoadedAt(new Date());
     } catch (err) {
       console.error("Failed to load EVM data:", err);
@@ -531,7 +526,7 @@ export function EvmDashboard({
 
       {selectedPhaseId !== undefined && (
         <p className="text-xs text-muted-foreground">
-          フェーズ「{phases.find((phase) => phase.id === selectedPhaseId)?.name}」のタスクだけで集計しています。BACにバッファは含めません。過去時点はその時点のフェーズで集計します（実績はタスクの現在のフェーズで振り分けます）。
+          フェーズ「{phases.find((phase) => phase.id === selectedPhaseId)?.name}」のタスクだけで集計しています。過去時点はその時点のフェーズで集計します（実績はタスクの現在のフェーズで振り分けます）。
         </p>
       )}
 
@@ -548,15 +543,6 @@ export function EvmDashboard({
       {/* 前回の確認時点からの変化（進捗会議で最初に見る差分） */}
       {previousMetrics && (
         <EvmComparisonCard current={currentMetrics} previous={previousMetrics} />
-      )}
-
-      {/* バッファ消化（バッファがない・フェーズ指定時は表示しない） */}
-      {bufferConsumption && (
-        <EvmBufferCard
-          bufferConsumption={bufferConsumption}
-          calculationMode={calculationMode}
-          previousDate={previousMetrics?.date ?? null}
-        />
       )}
 
       {/* タブ */}
@@ -593,14 +579,14 @@ export function EvmDashboard({
             rows={phaseBreakdown}
             calculationMode={calculationMode}
             thresholds={breakdownThresholds}
-            note="現在時点のライブタスクによる集計です。BACにバッファは含まれません。「未紐付け・削除済み」はタスクに紐付かない実績と削除済みタスクの実績です。"
+            note="現在時点のライブタスクによる集計です。「未紐付け・削除済み」はタスクに紐付かない実績と削除済みタスクの実績です。"
           />
           <EvmBreakdownTable
             title="担当者別内訳"
             rows={assigneeBreakdown}
             calculationMode={calculationMode}
             thresholds={breakdownThresholds}
-            note="担当者軸はタスクの現担当者です（作業実績の記録者ではありません）。BACにバッファは含まれません。"
+            note="担当者軸はタスクの現担当者です（作業実績の記録者ではありません）。"
           />
         </TabsContent>
       </Tabs>

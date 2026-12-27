@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { getWbsBuffers, getWbsById } from "@/app/wbs/[id]/actions/wbs-actions";
+import { getWbsById } from "@/app/wbs/[id]/actions/wbs-actions";
 import { getProjectById } from "@/app/projects/actions";
 import { getWbsPhases } from "./actions/wbs-phase-actions";
 import { getWbsAssignees } from "../assignee/assignee-actions";
@@ -36,10 +36,9 @@ export default async function WbsManagementPage({
     notFound();
   }
 
-  const [tasks, buffers, phases, assignees, milestones, settings, importSchedule] =
+  const [tasks, phases, assignees, milestones, settings, importSchedule] =
     await Promise.all([
       getTaskAll(wbs.id),
-      getWbsBuffers(wbs.id),
       getWbsPhases(wbs.id),
       getWbsAssignees(wbs.id),
       getMilestones(wbs.id),
@@ -64,7 +63,6 @@ export default async function WbsManagementPage({
         wbsName={wbs.name}
         project={project}
         tasks={tasks}
-        buffers={buffers}
         phases={phases}
         assignees={assignees}
         milestones={milestones}

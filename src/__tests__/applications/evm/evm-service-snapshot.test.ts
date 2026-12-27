@@ -21,7 +21,6 @@ describe('EvmService - スナップショットas-of時系列（2B）', () => {
       getTasksEvmData: jest.fn(),
       getActualCostByDate: jest.fn().mockResolvedValue(new Map()),
       getActualCostByTask: jest.fn().mockResolvedValue(new Map()),
-      getBuffers: jest.fn(),
       getProjectSettings: jest.fn(),
       getProgressSnapshots: jest.fn().mockResolvedValue([]),
       getEditableProgressSnapshots: jest.fn().mockResolvedValue([]),
@@ -49,7 +48,6 @@ describe('EvmService - スナップショットas-of時系列（2B）', () => {
     totalPlannedManHours: 100,
     totalBaseManHours: 100,
     tasks: [liveTask],
-    buffers: [],
     settings: null,
   };
 

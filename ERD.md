@@ -77,15 +77,6 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
-"wbs_buffer" {
-  Int id PK
-  Int wbsId FK
-  String name
-  Int buffer
-  BufferType bufferType
-  DateTime createdAt
-  DateTime updatedAt
-}
 "wbs_task" {
   Int id PK
   String taskNo
@@ -345,7 +336,6 @@ erDiagram
 "wbs_assignee" }o--|| "users" : assignee
 "wbs_phase" }o--|| "wbs" : wbs
 "wbs_phase" }o--o| "phase_template" : template
-"wbs_buffer" }o--|| "wbs" : wbs
 "wbs_task" }o--|| "wbs" : wbs
 "wbs_task" }o--o| "wbs_phase" : phase
 "wbs_task" }o--o| "wbs_assignee" : assignee
@@ -461,17 +451,6 @@ erDiagram
   - `name`: 
   - `code`: 
   - `seq`: 
-  - `createdAt`: 
-  - `updatedAt`: 
-
-### `wbs_buffer`
-
-**Properties**
-  - `id`: 
-  - `wbsId`: 
-  - `name`: 
-  - `buffer`: 
-  - `bufferType`: 
   - `createdAt`: 
   - `updatedAt`: 
 
