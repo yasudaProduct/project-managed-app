@@ -16,7 +16,7 @@ import { NotificationType } from '@/types/notification'
  * - インポートジョブは作成順に1件ずつ実行する（WBS洗い替えと実績取込の並行実行や、同じ対象の二重取込で
  *   データが壊れるため）。作成したジョブは実行中のジョブがなければ直ちに開始し、あれば完了後に順番に開始する。
  * - アプリの再起動などで RUNNING のまま止まったジョブはタイムアウトとして失敗にし、待ち行列を詰まらせない。
- * - 通知: WBS同期の失敗時に「完了」通知を送らない。wbsId を持たないジョブで全WBSの担当者へ通知しない。
+ * - 通知: WBSのインポートの失敗時に「完了」通知を送らない。wbsId を持たないジョブで全WBSの担当者へ通知しない。
  */
 
 /** findById が返すインスタンスを呼び出し側で変更しても保存値が変わらないよう複製する */
@@ -33,6 +33,7 @@ const successfulSync: SyncResult = {
   addedCount: 1,
   updatedCount: 0,
   deletedCount: 0,
+  summary: { addedCount: 1, changedCount: 0, unchangedCount: 0, deletedCount: 0 },
 }
 
 /** 外部から解決できる Promise（実行中のインポートを任意のタイミングで終わらせる） */
@@ -131,7 +132,8 @@ describe('ImportJobApplicationService', () => {
     } as unknown as jest.Mocked<IGeppoImportApplicationService>
 
     wbsSyncService = {
-      replaceAll: jest.fn(),
+      previewImport: jest.fn(),
+      replaceAll: jest.fn().mockResolvedValue(successfulSync),
       syncDiff: jest.fn().mockResolvedValue(successfulSync),
     }
 
@@ -225,7 +227,7 @@ describe('ImportJobApplicationService', () => {
       await flushBackground()
 
       expect(statusOf(job.id)).toBe(ImportJobStatuses.COMPLETED)
-      expect(wbsSyncService.syncDiff).toHaveBeenCalledWith(10)
+      expect(wbsSyncService.syncDiff).toHaveBeenCalledWith(10, { confirmedDeletedTaskNos: [] })
     })
 
     it('他のジョブが実行中なら PENDING のまま待ち、実行中のジョブが終わると作成順に1件ずつ実行する', async () => {
@@ -310,7 +312,42 @@ describe('ImportJobApplicationService', () => {
   })
 
   describe('executeJobAsync - WBS', () => {
-    it('WBS同期が成功した場合はジョブを完了にし、完了通知を送る', async () => {
+    it.each(['diff', 'replace'] as const)(
+      'プレビューで確認した削除を渡して実行し、内容の要約を記録する（%s）',
+      async (syncMode) => {
+        const summary = { addedCount: 2, changedCount: 1, unchangedCount: 3, deletedCount: 1 }
+        const execute = syncMode === 'replace' ? wbsSyncService.replaceAll : wbsSyncService.syncDiff
+        const other = syncMode === 'replace' ? wbsSyncService.syncDiff : wbsSyncService.replaceAll
+        execute.mockResolvedValueOnce({ ...successfulSync, recordCount: 6, summary })
+        const job = seedJob({ wbsId: 10, options: { syncMode, confirmedDeletedTaskNos: ['D1-0009'] } })
+        await service.startJob(job.id)
+
+        service.executeJobAsync(job.id)
+        await flushBackground()
+
+        expect(execute).toHaveBeenCalledWith(10, { confirmedDeletedTaskNos: ['D1-0009'] })
+        expect(other).not.toHaveBeenCalled()
+        expect(store.get(job.id)?.result).toEqual({ recordCount: 6, ...summary })
+      }
+    )
+
+    it('取り込めなかった理由があれば、ジョブのエラーとして残す', async () => {
+      const errorDetails = {
+        message: 'プレビューで確認していない削除があるため、取り込みを中止しました',
+        unconfirmedDeletedTaskNos: ['D1-0009'],
+      }
+      wbsSyncService.syncDiff.mockResolvedValueOnce({ ...successfulSync, success: false, summary: undefined, errorDetails })
+      const job = seedJob({ wbsId: 10 })
+      await service.startJob(job.id)
+
+      service.executeJobAsync(job.id)
+      await flushBackground()
+
+      expect(statusOf(job.id)).toBe(ImportJobStatuses.FAILED)
+      expect(store.get(job.id)?.errorDetails).toEqual({ message: errorDetails.message, error: errorDetails })
+    })
+
+    it('WBSのインポートが成功した場合はジョブを完了にし、完了通知を送る', async () => {
       const job = seedJob({ wbsId: 10, createdBy: 'user-1' })
       await service.startJob(job.id)
 
@@ -324,7 +361,7 @@ describe('ImportJobApplicationService', () => {
       )
     })
 
-    it('WBS同期が失敗した場合はジョブを失敗にし、完了ではなく失敗通知を送る', async () => {
+    it('WBSのインポートが失敗した場合はジョブを失敗にし、完了ではなく失敗通知を送る', async () => {
       const job = seedJob({ wbsId: 10, createdBy: 'user-1' })
       wbsSyncService.syncDiff.mockResolvedValueOnce({
         success: false,
