@@ -28,7 +28,7 @@ export interface IImportScheduleApplicationService {
 }
 
 /**
- * WBSごとの定期インポート
+ * WBSごとの定期インポート（月報の実績だけ。WBSは画面でプレビューを確認してから取り込む）
  * 期限が来た予定をインポートジョブとして登録するところまでを担い、実行はインポートジョブ側に任せる
  * （インポートジョブ側はこのサービスに依存しないため、API から直接ジョブを作成しても同じように実行される）
  */
@@ -137,32 +137,22 @@ export class ImportScheduleApplicationService implements IImportScheduleApplicat
   }
 
   /**
-   * WBS同期 →（設定により）そのWBSの前月・当月の実績取込 の順にジョブを作成する
-   * ジョブは作成順に1件ずつ実行されるため、実績はWBS同期の後に取り込まれる
+   * そのWBSの月報（Geppo）の前月・当月分を取り込むジョブを、古い月から順に作成する
    */
   private async createScheduledJobs(schedule: WbsImportSchedule, now: Date): Promise<string[]> {
     const wbs = await this.wbsRepository.findById(schedule.wbsId)
     if (!wbs) return []
 
     const jobIds: string[] = []
-    const wbsJob = await this.importJobService.createJob({
-      type: 'WBS',
-      wbsId: schedule.wbsId,
-      options: { syncMode: schedule.syncMode },
-    })
-    jobIds.push(wbsJob.id)
-
-    if (schedule.includeActuals) {
-      for (const targetMonth of schedule.actualsTargetMonths(now)) {
-        const geppoJob = await this.importJobService.createJob({
-          type: 'GEPPO',
-          wbsId: schedule.wbsId,
-          targetMonth,
-          targetProjectIds: [wbs.name],
-          options: {},
-        })
-        jobIds.push(geppoJob.id)
-      }
+    for (const targetMonth of schedule.actualsTargetMonths(now)) {
+      const job = await this.importJobService.createJob({
+        type: 'GEPPO',
+        wbsId: schedule.wbsId,
+        targetMonth,
+        targetProjectIds: [wbs.name],
+        options: {},
+      })
+      jobIds.push(job.id)
     }
 
     return jobIds
@@ -174,8 +164,6 @@ export class ImportScheduleApplicationService implements IImportScheduleApplicat
       isEnabled: schedule.isEnabled,
       cronExpression: schedule.cronExpression,
       timezone: schedule.timezone,
-      syncMode: schedule.syncMode,
-      includeActuals: schedule.includeActuals,
       nextRunAt: schedule.nextRunAt?.toISOString() ?? null,
       lastRunAt: schedule.lastRunAt?.toISOString() ?? null,
     }

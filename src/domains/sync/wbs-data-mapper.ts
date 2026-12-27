@@ -64,12 +64,8 @@ export class WbsDataMapper {
           type: new ManHourType({ type: 'NORMAL' })
         }));
       }
-      if (excelWbs.KIJUN_KOSU_BUFFER !== null) {
-        kijunManHours.push(ManHour.create({
-          kosu: excelWbs.KIJUN_KOSU_BUFFER,
-          type: new ManHourType({ type: 'RISK' })
-        }));
-      }
+      // KIJUN_KOSU_BUFFER（タスク単位のバッファ工数）は取り込まない。
+      // バッファはWBS単位のバッファ計画で扱う（docs/specs/15-buffer.md）
 
       periods.push(Period.create({
         startDate: excelWbs.KIJUN_START_DATE,

@@ -646,8 +646,6 @@ model WbsImportSchedule {
   isEnabled      Boolean   @default(false)
   cronExpression String    // 実行タイミング（cron式「分 時 日 月 曜日」。画面ではプリセットから選択）
   timezone       String    @default("Asia/Tokyo") // cron式を解釈するタイムゾーン
-  syncMode       String    @default("diff") // WBS同期モード（diff: 差分 / replace: 洗い替え）
-  includeActuals Boolean   @default(false) // WBS同期の後に実績（Geppo）の前月・当月分も取り込む
   // 次回実行日時（無効の場合は NULL）。次回実行日時の一致で二重起動を防ぐため、JS の Date と同じミリ秒精度で持つ
   nextRunAt      DateTime? @db.Timestamptz(3)
   lastRunAt      DateTime? @db.Timestamptz(3) // 前回実行日時
