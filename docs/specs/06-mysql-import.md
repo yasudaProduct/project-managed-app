@@ -7,16 +7,25 @@
 | インポート種別        | データソース（MySQL）                     | インポート先（PostgreSQL） | 実行サービス                    |
 | --------------------- | ----------------------------------------- | -------------------------- | ------------------------------- |
 | **GEPPO**（月報実績） | `geppo` テーブル（日別工数 DAY01〜DAY31） | `WorkRecord`（作業記録）   | `GeppoImportApplicationService` |
-| **WBS**（WBSマスタ）  | `wbs` テーブル（Excel取り込み済みWBS）    | `WbsTask`（タスク）        | `WbsSyncApplicationService`     |
+| **WBS**（ExcelのWBS） | `wbs` テーブル（Excel取り込み済みWBS）    | `WbsTask`（タスク）        | `WbsSyncApplicationService`     |
+
+データの正は、種別によって違う。
+
+| データ             | 正       | 取り込み方                                                                                     |
+| ------------------ | -------- | ---------------------------------------------------------------------------------------------- |
+| 月報（実績工数）   | Excel    | 定期インポート、または画面・API から取り込む                                                   |
+| タスク（WBS）      | システム | 初回作成などの入力補助として、画面でプレビューを確認してから取り込む。定期・API では取り込まない |
+
+WBSの扱いを決めた経緯と、バッファ計画の確定後のルール（未実装）は [計画書](../plans/excel-wbs-import-as-input-aid.md) を参照。
 
 いずれも非同期の **インポートジョブ（`ImportJob`）** として登録・実行され、進捗・結果が永続化される。インポート元の MySQL は本アプリの主データベース（PostgreSQL）とは独立した接続として扱われる。
 
 ### このインポートが解決すること
 
 - 別システム（Geppo月報）で記録された日別の作業実績工数を、本システムのWBSタスクに紐づけて取り込む
-- Excelから月報MySQLに取り込まれたWBS構造（タスク・期間・工数・担当者）を、本システムのタスクとして同期する
+- Excelから月報MySQLに取り込まれたWBS構造（タスク・期間・工数・担当者）を、本システムのタスクとして取り込み、入力の手間を省く
 - 取り込み前のマッピング検証（ユーザー・プロジェクト・タスク）により、対応関係が成立しないデータを事前に検出する
-- ジョブとして実行状況を追跡し、完了/失敗を担当者へ通知する
+- ジョブとして実行状況と実行の記録（実行者・モード・件数）を残し、完了/失敗を通知する
 
 ---
 
@@ -29,7 +38,8 @@
 | **バリデーション（事前検証）**    | 実際の書き込み前に、マッピング成立率・データ整合性を検証する処理。失敗時は書き込みを行わない                   |
 | **ドライラン（dryRun）**          | DBを変更せず、変換結果・件数のみを返す試験実行モード                                                           |
 | **更新モード（updateMode）**      | GEPPOインポートの書き込み方式。`merge`（upsert）/ `replace`（対象範囲を削除して再作成）                        |
-| **同期モード（SyncMode）**        | WBS同期の書き込み方式。`diff`（差分）/ `replace`（洗い替え）                                                   |
+| **WBSのインポートのモード（syncMode）** | WBSの書き込み方式。`diff`（差分）/ `replace`（洗い替え）                                                 |
+| **プレビュー**                    | WBSを取り込む前に、何が変わるか・何が失われるかを示すこと。DBは変更しない                                      |
 | **日次展開**                      | 月報の `DAY01`〜`DAY31` を、`GEPPO_YYYYMM` と組み合わせて日付つきの作業記録に分解する処理                      |
 
 ---
@@ -43,7 +53,7 @@
 | 種別（`ImportJobType`） | 説明                 |
 | ----------------------- | -------------------- |
 | `GEPPO`                 | 月報実績のインポート |
-| `WBS`                   | WBSマスタの同期      |
+| `WBS`                   | ExcelのWBSのインポート |
 
 | ステータス（`ImportJobStatus`） | 説明               |
 | ------------------------------- | ------------------ |
@@ -53,35 +63,36 @@
 | `FAILED`                        | 失敗               |
 | `CANCELLED`                     | キャンセル         |
 
-### 4.2 APIエンドポイント
+### 3.2 APIエンドポイント
 
 | メソッド・パス                       | 役割                                                                 |
 | ------------------------------------ | -------------------------------------------------------------------- |
 | `GET /api/import-jobs`               | ジョブ一覧取得（`userId` / `status` でフィルタ可能）                 |
-| `POST /api/import-jobs`              | ジョブ作成（`type` 必須。`WBS`/`GEPPO` 以外は 400）                  |
-| `POST /api/import-jobs/[id]/execute` | ジョブ実行開始（`PENDING` 以外は 400）。バックグラウンドで非同期実行 |
+| `POST /api/import-jobs`              | 月報のジョブ作成（`type` は `GEPPO` だけ。`WBS` は 400）             |
+| `POST /api/import-jobs/[id]/execute` | 実行待ちのジョブを今すぐ開始する（通常は不要。`PENDING` 以外は 409） |
 | `GET /api/import-jobs/[id]/stream`   | SSEによる進捗のストリーミング配信                                    |
+
+`POST /api/import-jobs` が WBS を受け付けないのは、プレビューを通らずにタスクを書き換えられてしまうためである。WBSのジョブは、画面のサーバーアクション（`createImportJob`）だけが作る。APIの詳細は [IMPORT_API_DOCS.md](../../IMPORT_API_DOCS.md) を参照。
 
 実装: [`src/app/api/import-jobs/route.ts`](../../src/app/api/import-jobs/route.ts)、[`src/app/api/import-jobs/[id]/execute/route.ts`](../../src/app/api/import-jobs/[id]/execute/route.ts)
 
 ### 3.3 ジョブ実行の全体フロー
 
 ```
-POST /api/import-jobs            … ジョブ作成（status=PENDING）
-        │
-POST /api/import-jobs/[id]/execute
-        │  startJob() で status=RUNNING に変更
-        │  executeImportInBackground(id) を await せず起動（即座に 200 応答）
+createJob()                      … ジョブ作成（status=PENDING）
+        │  dispatchPendingJobs()：実行中のジョブがなければ、作成順に1件だけ開始
         ▼
-executeImportInBackground(jobId)
+startJob() で status=RUNNING → executeImportInBackground(jobId)（完了は待たない）
         ├─ job.type === 'GEPPO' → executeGeppoImport()
         └─ job.type === 'WBS'   → executeWbsImport()
         │
         ├─ 成功: completeJob() → status=COMPLETED → 通知送信
         └─ 失敗: failJob()     → status=FAILED    → 通知送信
+        │
+        └─ 次の実行待ちジョブを開始
 ```
 
-ジョブ管理（状態遷移・進捗記録）は [`ImportJobApplicationService`](../../src/applications/import-job/import-job-application.service.ts)（`createJob` / `startJob` / `updateJobProgress` / `completeJob` / `failJob` / `cancelJob` / `addProgress`）が担う。
+ジョブ管理（状態遷移・進捗記録）は [`ImportJobApplicationService`](../../src/applications/import-job/import-job-application-service.ts)（`createJob` / `startJob` / `updateJobProgress` / `completeJob` / `failJob` / `cancelJob` / `addProgress`）が担う。
 
 ### 3.4 完了・失敗通知
 
@@ -91,6 +102,26 @@ executeImportInBackground(jobId)
 - 通知種別: `IMPORT_JOB_COMPLETED` / `IMPORT_JOB_FAILED`
 - 優先度: 成功=`MEDIUM`、失敗=`HIGH`
 - 通知送信自体の失敗はログ出力のみで、ジョブ処理は継続する
+
+画面から実行したジョブには、ログインしているユーザーを作成者として残す。このため、通知は実行した本人だけに届く。定期インポート・API・未ログインの場合は作成者がなく、WBSの担当者全員に届く。
+
+### 3.5 実行の記録
+
+インポートの記録は `ImportJob` に残り、「インポートジョブ管理」（`/import-jobs`）で確認できる。
+
+| 記録         | 保存先                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| 実行日時     | `createdAt` / `startedAt` / `completedAt`                                                                     |
+| 実行者       | `createdBy`（定期インポート・API・未ログインは空。画面では「—」）                                             |
+| モード       | `options.syncMode`（WBSだけ）                                                                                 |
+| 内容の要約   | `result`。WBSは `recordCount` と、追加・変更・変更なし・削除の件数（5.2 の数え方。プレビューと同じ）         |
+| 確認した削除 | `options.confirmedDeletedTaskNos`（WBSだけ。プレビューで確認した、削除されるタスクのタスクNo）                |
+
+### 3.6 月報の定期インポート
+
+WBSごとに、月報の定期実行を設定できる（WBS画面の「設定」タブ。`WbsImportSchedule`）。時刻が来ると、そのWBSの前月分・当月分の月報のジョブを作る。**WBS（タスク）は定期では取り込まない。**
+
+以前の設定は、「実績も取り込む」が有効だったものを月報の定期インポートとして引き継ぎ、無効だったものは停止した（`prisma/migrations/20261227000000_actuals_only_import_schedule`）。
 
 ---
 
@@ -216,53 +247,98 @@ for day in 1..31:
 
 ## 5. WBSインポート（MySQL wbs → WbsTask）
 
-実行サービス: [`WbsSyncApplicationService`](../../src/applications/wbs-sync/wbs-sync-application.service.ts)
+実行サービス: [`WbsSyncApplicationService`](../../src/applications/wbs-sync/wbs-sync-application-service.ts)
 
-MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/sync/ExcelWbsRepository.ts)（`geppoPrisma.wbs` を参照）から取得し、本システムのWBSタスクへ同期する。Excelデータは **WBS名（`wbs.name` = `PROJECT_ID`）** をキーに取得する。
+MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/sync/ExcelWbsRepository.ts)（`geppoPrisma.wbs` を参照）から取得し、本システムのWBSタスクへ取り込む。Excelデータは **WBS名（`wbs.name` = `PROJECT_ID`）** をキーに取得する。
 
-### 5.1 同期モード（SyncMode）
+画面の流れは、モードを選ぶ → プレビューを確認する → 実行する、の順。プレビューを通らずに取り込む経路はない。
 
-ジョブの `options.syncMode` を `resolveWbsSyncMode()` で解決する。**既定は `diff`（差分同期）**。
+> 今は、すべてのWBSを「バッファ計画の確定前」として扱う。確定後のルール（取り込む項目の制限、削除の選択制、洗い替えの禁止など）は [計画書](../plans/excel-wbs-import-as-input-aid.md) 3章にあり、[ロードマップ](../plans/buffer-implementation-roadmap.md) の段階7で実装する。
 
-| モード    | メソッド            | 動作                                                   |
-| --------- | ------------------- | ------------------------------------------------------ |
-| `replace` | `replaceAll(wbsId)` | 既存タスクを全削除し、Excel側を全件再作成（洗い替え）  |
-| `diff`    | `syncDiff(wbsId)`   | taskNoをキーに新規作成・更新・復活・論理削除を差分適用 |
+### 5.1 モードと取り込む項目
 
-### 5.2 共通の事前検証（原子性の担保）
+| モード                | メソッド                     | 動作                                                                                         |
+| --------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `diff`（差分）        | `syncDiff(wbsId, options)`   | タスクNoで照合し、追加・更新・復活・論理削除を適用する。タスクのIDと作業実績の紐付けは残る   |
+| `replace`（洗い替え） | `replaceAll(wbsId, options)` | 既存タスクを論理削除済みも含めてすべて物理削除し、Excelの全行から作り直す                     |
+
+取り込む項目は、タスク名・工程・担当者・状態・進捗率・実績日・予定（日程・工数）・基準（日程・工数）。画面で編集した値も、Excelの値で上書きされる。
+
+Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り込まない。バッファはタスクに持たせず、プロジェクトのバッファとして管理するためである（[15 バッファ管理](./15-buffer.md)）。
+
+### 5.2 差分の求め方
+
+プレビューと実行は、同じ関数（[`buildWbsImportDiff`](../../src/domains/sync/wbs-import-diff.ts)）で差分を求める。Excelの行と**有効なタスク**を、タスクNoで照合する。
+
+| 区分     | 条件                                                                                                     |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| 追加     | Excelにあり、有効なタスクにない。論理削除済みの同じ番号のタスクがあれば、差分では復活になる（追加に数える） |
+| 変更     | 両方にあり、タスク名・工程・担当者・状態・進捗率・基準・予定のどれかが違う                               |
+| 変更なし | 両方にあり、上の項目がすべて同じ                                                                         |
+| 削除     | 有効なタスクにあり、Excelにない                                                                          |
+
+実績日は、差分インポートの進捗スナップショットにだけ残るため、違いがあっても「変更」には数えない。
+
+### 5.3 プレビュー（previewImport）
+
+サーバーアクション `previewWbsImport` → `previewImport(wbsId, mode)`。DBは変更せず、ログも残さない。
+
+| 示すこと                                                | 内容                                                                                                                         |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 件数と工数の増減                                        | 追加・変更・変更なし・削除の件数、予定工数と基準工数の合計の前後                                                             |
+| 削除されるタスク                                        | 作業実績の時間と、依存関係の有無を添える                                                                                     |
+| 変更されるタスク                                        | 変わる項目                                                                                                                   |
+| 追加されるタスク                                        | 削除済みからの復活かどうかを添える                                                                                           |
+| タスクNoの付け替えの疑い                                | 削除と追加のうち、名前と工程が同じもの。取り込むと作業実績や依存関係は引き継がれない                                         |
+| 形式から外れるタスクNo                                  | 「工程コード-4桁の連番」でないもの。取り込みは止めない                                                                       |
+| 洗い替えで失われるもの                                  | 作り直すタスクの件数、消える依存関係、紐付けが外れる作業実績、すべて削除される進捗スナップショット、タスクのIDが変わること |
+| 取り込めない行                                          | 5.4 の検証エラー。1件でもあれば差分は示さず、実行もできない                                                                  |
+
+削除があるとき、または洗い替えのときは、確認のチェックを入れるまで実行できない。
+
+### 5.4 事前検証（原子性の担保）
 
 両モードとも、**全Excel行をドメイン（`Task`）として構築・検証してから**書き込む。
 
 - 1行でも検証エラーがあれば、DBを一切変更せず中断する（部分的な置換を起こさない）。
-- 検証項目: タスクNo必須、フェーズ必須かつ存在、担当者（指定時）の存在 など。
+- 検証項目: タスクNo必須・重複なし、フェーズ必須かつ存在、担当者（指定時）の存在 など。
 - 検証エラーは `ValidationError[]`（`taskNo`・`field`・`message`・`value`・`rowNumber`）として `result.errorDetails` に格納される。
 
 > タスク名が空の行は、現状エラーにせず `'(無題のタスク)'` で代替する（実装上のTODOあり）。
 
-### 5.3 replaceAll（洗い替え）
+### 5.5 確認していない削除の防止
+
+実行側は、プレビューで確認した削除（`options.confirmedDeletedTaskNos`）を受け取り、実行時に求め直した差分と比べる。**確認していない削除が1件でもあれば、何も取り込まずに失敗にする**（両モード共通）。プレビューの後に、システムでタスクが追加されたり、Excelの行が減ったりした場合に、確認なしで削除しないためである。
+
+`errorDetails` には、理由（`message`）と、対象のタスクNo（`unconfirmedDeletedTaskNos`）を残す。
+
+> 追加・変更の内容がプレビューの後に変わっていても、中断はしない。実行時点のExcelの値で取り込む。
+
+### 5.6 replaceAll（洗い替え）
 
 ```
-1. WBS存在チェック
-2. Excelデータ取得（WBS名）
-3. フェーズ名→ID・担当者マップを構築
-4. [事前検証] 全行を Task ドメインへ構築（エラーがあれば中断）
-5. [適用：単一トランザクション]
-     replaceAllTasks(wbsId, builtTasks)
+1. WBS存在チェック、Excelデータ取得（WBS名）
+2. [事前検証] 全行を Task ドメインへ構築（エラーがあれば中断）
+3. 差分を求め、確認していない削除があれば中断
+4. [適用：単一トランザクション]
+     replaceAllTasks(wbsId, tasks)
        = 既存タスク全削除 ＋ スナップショット履歴クリア ＋ 新規タスク全作成
-6. SyncLog を記録（SUCCESS / FAILED）
+5. SyncLog を記録（SUCCESS / FAILED）
 ```
 
-### 5.4 syncDiff（差分同期）
+洗い替えで紐付けの外れた作業実績は、月報を取り込み直すと、タスクNoで紐付け直される（4.2）。
+
+### 5.7 syncDiff（差分）
 
 ```
-1〜4. replaceAll と同様（Excel取得・マップ構築・事前検証）
-5. 既存同期状態 findSyncStateByWbsId(wbsId)（id / taskNo / isDeleted）を取得
-6. [差分バケット構築（純粋計算・DB操作なし）]
+1〜3. replaceAll と同様
+4. 既存の状態 findSyncStateByWbsId(wbsId)（id / taskNo / isDeleted）を取得
+5. [差分バケット構築（純粋計算・DB操作なし）]
      - toCreate:      Excelにあり既存になし（新規）
      - toUpdate:      Excelにあり既存にあり（id保持で更新。論理削除済みは復活）
-     - toSoftDelete:  Excelになく、有効な既存タスク（既存tombstoneは対象外）
-7. スナップショット入力（時点データ）を構築
-8. [適用：単一トランザクション]
+     - toSoftDelete:  3. の差分で「削除」になったタスク
+6. スナップショット入力（時点データ）を構築
+7. [適用：単一トランザクション]
      applySyncDiff(wbsId, {toCreate, toUpdate, toSoftDeleteIds}, now, {syncLogData, snapshotInputs, snapshotAt})
        = 差分適用 ＋ SyncLog採番・記録 ＋ 進捗スナップショット追記
 ```
@@ -270,34 +346,37 @@ MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/
 - 差分適用・SyncLog採番・スナップショット追記を**単一トランザクション**で行い、整合性を担保する。
 - 進捗スナップショットは EVM の過去メトリクス再構築（[02: EVM仕様書](./02-evm.md) 付録）の入力となる。消失タスクは `isRemoved=true` の tombstone スナップショットとして記録される。
 
-### 6.6 結果型（SyncResult）
+### 5.8 結果型（SyncResult）
 
-| フィールド                                     | 説明                         |
-| ---------------------------------------------- | ---------------------------- |
-| `success`                                      | 同期の成否                   |
-| `projectId`                                    | 対象プロジェクトID           |
-| `recordCount`                                  | Excel側レコード数            |
-| `addedCount` / `updatedCount` / `deletedCount` | 新規・更新・（論理）削除件数 |
-| `errorDetails`                                 | 検証エラー等の詳細           |
+| フィールド                                     | 説明                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `success`                                      | インポートの成否                                                                           |
+| `projectId`                                    | 対象プロジェクトID（Excel側の `PROJECT_ID`）                                               |
+| `recordCount`                                  | Excel側レコード数                                                                          |
+| `addedCount` / `updatedCount` / `deletedCount` | 書き込んだ件数（新規・更新・削除）。`updatedCount` は値が変わらなかったタスクと復活も含む  |
+| `summary`                                      | 5.2 の数え方による件数（追加・変更・変更なし・削除）。成功時だけ。ジョブの結果に保存する    |
+| `errorDetails`                                 | 検証エラー、確認していない削除などの詳細                                                   |
 
 ---
 
-## 7. エントリーポイント（画面）
+## 6. エントリーポイント（画面）
 
 | 画面名               | パス                                                                               | 役割                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Geppo月報インポート  | [`src/app/work-records/geppo/page.tsx`](../../src/app/work-records/geppo/page.tsx) | 接続確認・月報データの検索/プレビュー。Server Action（`checkGeppoConnection` / `getGeppoFilterOptions` / `searchGeppoWorkEntries`） |
-| インポートジョブ管理 | [`src/app/import-jobs/page.tsx`](../../src/app/import-jobs/page.tsx)               | ジョブの作成・実行・進捗監視（SSE）                                                                                                 |
+| WBS詳細              | [`src/components/wbs/wbs-import-job-buttons.tsx`](../../src/components/wbs/wbs-import-job-buttons.tsx) | 「月報」「WBS」のボタン。WBSはプレビュー（`wbs-import-preview-dialog.tsx`）を確認してから取り込む |
+| インポートジョブ管理 | [`src/app/import-jobs/page.tsx`](../../src/app/import-jobs/page.tsx)               | 実行の記録（実行者・モード・件数）の確認と、進捗監視（SSE）                                                                         |
 
 ---
 
-## 8. エラーハンドリングと冪等性
+## 7. エラーハンドリングと冪等性
 
 | 観点                        | 挙動                                                                      |
 | --------------------------- | ------------------------------------------------------------------------- |
 | バリデーション失敗（GEPPO） | `executeImport` 内で例外をスロー → ジョブは `FAILED`、エラー詳細を保存    |
 | 変換エラー（GEPPO・特定日） | 当該日をスキップし `errors[]` に蓄積、処理は継続                          |
-| 検証エラー（WBS同期）       | DBを一切変更せず中断（部分置換なし）、`SyncLog` に FAILED を記録          |
+| 検証エラー（WBS）           | DBを一切変更せず中断（部分置換なし）、`SyncLog` に FAILED を記録          |
+| 確認していない削除（WBS）   | 同上（5.5）                                                               |
 | トランザクションエラー      | ロールバック。`SyncError(TRANSACTION_ERROR)` に包んで再スロー             |
 | 冪等性（GEPPO `replace`）   | 対象ユーザー×対象WBS×日付範囲を削除してから再作成。再実行で同一結果に収束 |
 | 冪等性（GEPPO `merge`）     | (`userId`, `taskId`, `startDate`) をキーに upsert                         |
@@ -306,7 +385,7 @@ MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/
 
 ---
 
-## 9. エッジケース一覧
+## 8. エッジケース一覧
 
 | ケース                                     | 挙動                                                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -317,20 +396,21 @@ MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/
 | `DAY01`〜`DAY31` がすべて0                 | WorkRecordは生成されない（工数>0の日のみ展開）                                       |
 | `targetMonth` 未指定（全期間）             | 削除範囲は変換結果の最小〜最大日付（`replace`時）                                    |
 | Geppoレコードが10,000件超                  | 取得上限10,000件で打ち切られる（1ページ取得のため）                                  |
-| WBS同期でExcel側データなし                 | `SyncError(VALIDATION_ERROR/CONNECTION_ERROR)`                                       |
-| WBS同期で1行でも検証エラー                 | DBを変更せず中断（原子性担保）                                                       |
-| ジョブが `PENDING` 以外で execute 呼び出し | 400 エラー                                                                           |
-| `type` が `WBS`/`GEPPO` 以外               | 400 エラー（作成・実行とも）                                                         |
+| WBSのインポートでExcel側データなし         | プレビューはエラーを表示して閉じる。実行は `SyncError(VALIDATION_ERROR/CONNECTION_ERROR)` |
+| WBSのインポートで1行でも検証エラー         | プレビューに行番号と理由を示し、実行できない。実行側でもDBを変更せず中断する         |
+| プレビューの後に、削除されるタスクが増えた | 何も取り込まずに失敗にする。もう一度プレビューを確認する（5.5）                      |
+| ジョブが `PENDING` 以外で execute 呼び出し | 409 エラー                                                                           |
+| APIで `type` が `GEPPO` 以外               | 400 エラー（`WBS` も受け付けない）                                                   |
 
 ---
 
-## 10. 処理フロー全体図
+## 9. 処理フロー全体図
 
 ```
                          ┌──────────────────────────────────────┐
                          │  MySQL（Geppo月報システム）              │
                          │  - geppo（DAY01〜DAY31）                │
-                         │  - wbs（WBSマスタ）                      │
+                         │  - wbs（ExcelのWBS）                     │
                          └───────────────┬──────────────────────┘
                                          │ geppoPrisma（GEPPO_DATABASE_URL）
                 ┌────────────────────────┼────────────────────────┐
@@ -339,8 +419,8 @@ MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/
                 │                        │                          │
                 ▼                        ▼                          │
    GeppoImportApplicationService   WbsSyncApplicationService        │
-   - validateImportData            - replaceAll / syncDiff          │
-   - executeImport                                                  │
+   - validateImportData            - previewImport                  │
+   - executeImport                 - replaceAll / syncDiff          │
        │ マッピング検証                  │ 事前検証→トランザクション適用     │
        │ 日次展開・変換                  │ SyncLog・スナップショット         │
        ▼                                ▼                          │
@@ -361,8 +441,9 @@ MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/
 | クラス / 関数                   | ファイル                                                            | 責務                                      |
 | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
 | `GeppoImportApplicationService` | `src/applications/geppo-import/geppo-import-application-service.ts` | 月報インポートの検証・実行・日次展開      |
-| `WbsSyncApplicationService`     | `src/applications/wbs-sync/wbs-sync-application.service.ts`         | WBS同期（洗い替え・差分）                 |
-| `ImportJobApplicationService`   | `src/applications/import-job/import-job-application.service.ts`     | インポートジョブの状態遷移・進捗管理      |
+| `WbsSyncApplicationService`     | `src/applications/wbs-sync/wbs-sync-application-service.ts`         | WBSのインポート（プレビュー・差分・洗い替え） |
+| `buildWbsImportDiff`            | `src/domains/sync/wbs-import-diff.ts`                               | プレビューと実行で共通の差分計算          |
+| `ImportJobApplicationService`   | `src/applications/import-job/import-job-application-service.ts`     | インポートジョブの状態遷移・進捗管理      |
 | `WorkRecordApplicationService`  | `src/applications/work-record/work-record-application-service.ts`   | 作業記録の一括作成・upsert・範囲削除      |
 | `UserMappingService`            | `src/infrastructures/geppo-import/user-mapping.service.ts`          | 要員ID → ユーザーのマッピング             |
 | `ProjectMappingService`         | `src/infrastructures/geppo-import/project-mapping.service.ts`       | プロジェクトID → WBSのマッピング          |
@@ -384,4 +465,5 @@ MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/
 | 画面名               | パス                                  | 関連内容                                   |
 | -------------------- | ------------------------------------- | ------------------------------------------ |
 | Geppo月報インポート  | `src/app/work-records/geppo/page.tsx` | MySQL接続確認・月報データの検索/プレビュー |
-| インポートジョブ管理 | `src/app/import-jobs/page.tsx`        | ジョブ作成・実行・進捗（SSE）の監視        |
+| WBS詳細              | `src/app/wbs/[id]/page.tsx`           | 月報・WBSのインポート、月報の定期実行の設定 |
+| インポートジョブ管理 | `src/app/import-jobs/page.tsx`        | 実行の記録と進捗（SSE）の監視              |

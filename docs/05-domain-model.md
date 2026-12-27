@@ -94,9 +94,9 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 
 ### ImportSchedule 集約
 - `wbs_import_schedules`, `import_schedule_settings`
-- 責務: WBSごとの定期インポート設定と、期限が来た予定からのインポートジョブ作成（実行は Import 集約に任せる。Import 集約は本集約に依存しない）
+- 責務: WBSごとの月報の定期インポート設定と、期限が来た予定からのインポートジョブ（月報のみ）作成（実行は Import 集約に任せる。Import 集約は本集約に依存しない）
 - 主要エンティティ:
-  - `WbsImportSchedule`（wbsId, isEnabled, 実行タイミング=`ScheduleExpression`, syncMode, includeActuals, nextRunAt, lastRunAt）
+  - `WbsImportSchedule`（wbsId, isEnabled, 実行タイミング=`ScheduleExpression`, nextRunAt, lastRunAt）
   - `ScheduleExpression`（cron式 + タイムゾーン。値オブジェクト）
   - `ImportScheduleSettings`（定期インポート全体の有効/無効）
 
@@ -119,8 +119,8 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 
 ### Sync 集約
 - `sync_logs`
-- 責務: Excel WBSインポートの変換・差分検出・同期ログ
-- 主要型: `ExcelWbs`, `SyncChanges`, `SyncResult`, `SyncStatus`
+- 責務: Excel WBSインポートの変換・差分検出（プレビューと実行で共通）・ログ
+- 主要型: `ExcelWbs`, `WbsImportDiff`, `SyncResult`, `SyncStatus`
 
 ### Geppo 集約
 - 参照: `work_records`, `import_jobs`
@@ -274,7 +274,7 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 
 ## 境界づけられたコンテキスト
 
-- **計画（WBS/Task）と実績（WorkRecord）** は別境界。同期はGeppoインポートが担保
+- **計画（WBS/Task）と実績（WorkRecord）** は別境界。計画の正はシステム、実績の正は月報（Excel）で、実績の取り込みはGeppoインポートが担う
 - **常設プロジェクト（StandingWork）** は計画境界の一部だが、案件分析（EVM / Forecast / ポートフォリオ / 見積精度 / 通知）からは `kind` で除外し、担当者負荷（AssigneeWorkload）とデータ鮮度（入力漏れ）にだけ合流する
 - **EVM / Forecast** は計画・実績の双方を横断する分析境界
 - **通知（Notification）** は横断境界（イベント入力、配信出力）
