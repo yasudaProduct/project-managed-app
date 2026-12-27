@@ -181,7 +181,7 @@ function Changes({ changes }: { changes: WbsImportChangesDto }) {
             <ul className="list-disc space-y-1 pl-5">
               <li>タスクの依存関係（{replaceImpact.dependencyCount}件）が消えます</li>
               <li>
-                作業実績（{replaceImpact.workRecordCount}件）とタスクの紐付けが外れます。実績は残り、WBSの実績として集計されます
+                作業実績（{replaceImpact.workRecordCount}件）とタスクの紐付けが外れます。月報を取り込み直すと、タスクNoで紐付け直されます
               </li>
               <li>進捗スナップショットがすべて削除され、過去の日付のEVMを再現できなくなります</li>
               <li>タスクのIDが変わり、タスクを直接開くリンクなどが無効になります</li>

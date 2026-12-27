@@ -130,11 +130,11 @@ describe('ImportJobRepository Integration Tests', () => {
   describe('findLastCompletedActualsImport - 月報の最終取り込み', () => {
     /** 指定した日時に終わったジョブを作る */
     const createFinishedJob = async (
-      options: { type?: 'WBS' | 'GEPPO'; targetProjectIds?: string[]; targetMonth?: string; status?: 'COMPLETED' | 'FAILED' },
+      options: { type?: 'WBS' | 'GEPPO'; targetProjectIds?: string[]; targetMonth?: string; status?: 'COMPLETED' | 'FAILED'; options?: Record<string, unknown> },
       completedAt: string
     ): Promise<void> => {
       const { status = 'COMPLETED', type = 'GEPPO', ...rest } = options;
-      const job = await repository.create(ImportJob.create({ type, options: {}, ...rest }));
+      const job = await repository.create(ImportJob.create({ type, ...rest, options: rest.options ?? {} }));
       await global.prisma.importJob.update({
         where: { id: job.id },
         data: { status, completedAt: new Date(completedAt) },
@@ -157,6 +157,15 @@ describe('ImportJobRepository Integration Tests', () => {
 
     it('対象を指定していないジョブは、すべてのWBSを取り込んだものとして数える', async () => {
       await createFinishedJob({ targetMonth: '2026-11' }, '2026-11-02T00:00:00.000Z');
+
+      const job = await repository.findLastCompletedActualsImport('WBS-A');
+
+      expect(job?.completedAt).toEqual(new Date('2026-11-02T00:00:00.000Z'));
+    });
+
+    it('検証だけのジョブ（dryRun）は保存していないので数えない', async () => {
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], options: { dryRun: false } }, '2026-11-02T00:00:00.000Z');
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], options: { dryRun: true } }, '2026-11-03T00:00:00.000Z');
 
       const job = await repository.findLastCompletedActualsImport('WBS-A');
 

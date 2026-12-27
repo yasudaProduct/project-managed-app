@@ -163,7 +163,7 @@ export class WbsEvmRepository implements IWbsEvmRepository {
           : {
             // AC（実績コスト）はworkRecordという不変事実の集計。タスクがsoft-delete
             // されても実績は消えないため、isDeletedで絞らずWBS配下の実績を全て対象にする。
-            // タスクに紐付かない実績（Geppo未マッチ、全量置換同期によるtaskIdのSetNull後）も
+            // タスクに紐付かない実績（Geppo未マッチ、洗い替えインポートによるtaskIdのSetNull後）も
             // wbsId直接紐付けで拾い、ACから消えないようにする。
             OR: [
               { task: { wbsId } },

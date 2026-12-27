@@ -379,7 +379,7 @@ export function MilestoneModal({
                         })}
                       </div>
                       <p className="text-xs text-gray-500">
-                        WBS同期でタスク番号が振り直されると紐付けが切れます（一覧に「紐付け切れ」と表示します）。
+                        WBSのインポートでタスクが削除される（Excelでタスク番号を付け替えた場合を含む）と、紐付けが切れます（一覧に「紐付け切れ」と表示します）。
                       </p>
                       <FormMessage />
                     </FormItem>
