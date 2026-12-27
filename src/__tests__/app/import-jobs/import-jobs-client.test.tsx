@@ -35,7 +35,8 @@ describe("ImportJobsClient", () => {
   const renderJobs = async (jobs: ImportJobDto[]) => {
     (getImportJobs as jest.Mock).mockResolvedValue(jobs);
     render(<ImportJobsClient />);
-    return await screen.findAllByRole("row");
+    await screen.findAllByText("WBS-A"); // 読み込みが終わるまで待つ
+    return screen.getAllByRole("row");
   };
 
   it("WBSのインポートは、実行者・モード・追加/変更/削除の件数を一覧に表示する", async () => {

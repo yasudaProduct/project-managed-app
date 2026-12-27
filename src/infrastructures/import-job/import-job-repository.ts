@@ -140,6 +140,19 @@ export class ImportJobRepository implements IImportJobRepository {
     return jobs.map(job => this.toDomain(job))
   }
 
+  async findLastCompletedActualsImport(wbsName: string): Promise<ImportJob | null> {
+    const job = await prisma.importJob.findFirst({
+      where: {
+        type: 'GEPPO',
+        status: 'COMPLETED',
+        OR: [{ targetProjectIds: { has: wbsName } }, { targetProjectIds: { isEmpty: true } }],
+      },
+      orderBy: { completedAt: { sort: 'desc', nulls: 'last' } },
+    })
+
+    return job ? this.toDomain(job) : null
+  }
+
   async addProgress(jobId: string, progress: ImportJobProgress): Promise<void> {
     await prisma.importJobProgress.create({
       data: {

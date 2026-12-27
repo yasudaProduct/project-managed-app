@@ -49,7 +49,7 @@ export default async function WbsManagementPage({
   const previousReviewDate = await getPreviousReviewDate(settings.progressReviewCycle);
   const [taskDelays, dataFreshness, milestoneForecasts, evmTrend, steadyWorkTasks] = await Promise.all([
     listTaskDelays(wbs.id, settings.deadlineAlertDays, previousReviewDate ?? undefined),
-    getDataFreshness(wbs.id, wbs.projectId),
+    getDataFreshness(wbs.id),
     listMilestoneForecasts(wbs.id),
     getEvmTrend(wbs.id, wbs.projectId),
     // 常設プロジェクトのみ定常枠タブを表示する

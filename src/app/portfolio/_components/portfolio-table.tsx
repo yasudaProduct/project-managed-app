@@ -65,7 +65,7 @@ export function PortfolioTable({ rows }: PortfolioTableProps) {
             <TableHead className="text-right">EAC / VAC</TableHead>
             <TableHead>遅れタスク</TableHead>
             <TableHead className="text-right">入力漏れ</TableHead>
-            <TableHead>WBS同期</TableHead>
+            <TableHead>月報の取り込み</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -145,8 +145,8 @@ export function PortfolioTable({ rows }: PortfolioTableProps) {
                       {row.assigneesWithMissingEntries}人
                     </TableCell>
                     <TableCell className="text-xs text-gray-600">
-                      {row.lastWbsSyncAt
-                        ? formatDate(new Date(row.lastWbsSyncAt), "YYYY/MM/DD HH:mm:ss")
+                      {row.lastActualsImportAt
+                        ? formatDate(new Date(row.lastActualsImportAt), "YYYY/MM/DD HH:mm:ss")
                         : "履歴なし"}
                     </TableCell>
                   </>

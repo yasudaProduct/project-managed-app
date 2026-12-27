@@ -16,21 +16,15 @@ type DataFreshnessPanelProps = {
   freshness: DataFreshnessDto;
 };
 
-const SYNC_STATUS_LABELS: Record<NonNullable<DataFreshnessDto["lastWbsSync"]>["status"], string> = {
-  SUCCESS: "成功",
-  PARTIAL: "一部失敗",
-  FAILED: "失敗",
-};
-
 const shortDate = (iso: string) => formatDate(new Date(iso), "M/D(曜)");
 
 /**
  * データの鮮度（この数字は信用できるか）。
- * WBSの最終同期、実績（月報）の入力漏れ、タスクデータの不備を示す。
+ * 月報の最終取り込み、実績（月報）の入力漏れ、タスクデータの不備を示す。
  * 実績の入力漏れがあると AC が少なく出て CPI が実態より良く見えるため、EVM と並べて表示する。
  */
 export function DataFreshnessPanel({ freshness }: DataFreshnessPanelProps) {
-  const { lastWbsSync, entryCheck, taskIssues } = freshness;
+  const { lastActualsImport, entryCheck, taskIssues } = freshness;
   const assigneesWithMissing = entryCheck.assignees.filter(
     (assignee) => assignee.missingDates.length > 0
   );
@@ -50,9 +44,9 @@ export function DataFreshnessPanel({ freshness }: DataFreshnessPanelProps) {
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-gray-700">
-          WBS同期:{" "}
-          {lastWbsSync
-            ? `${formatDate(new Date(lastWbsSync.syncedAt), "YYYY/MM/DD HH:mm:ss")}（${SYNC_STATUS_LABELS[lastWbsSync.status]}）`
+          月報の取り込み:{" "}
+          {lastActualsImport
+            ? `${formatDate(new Date(lastActualsImport.completedAt), "YYYY/MM/DD HH:mm:ss")}（${lastActualsImport.targetMonth ? `${lastActualsImport.targetMonth}分` : "全期間"}）`
             : "履歴なし"}
         </p>
 

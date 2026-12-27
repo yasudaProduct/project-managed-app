@@ -27,6 +27,7 @@ import {
   cancelImportJob,
 } from "./actions";
 import type { ImportJobDto as Job } from "@/types/import-job";
+import { WBS_IMPORT_MODE_LABELS } from "@/utils/wbs-import-labels";
 
 type GeppoImportError = {
   memberId: string;
@@ -67,6 +68,8 @@ type ImportJobCounts = {
   skippedCount?: number;
   recordCount?: number;
   addedCount?: number;
+  changedCount?: number;
+  unchangedCount?: number;
 };
 
 const COUNT_LABELS: Array<{ key: keyof ImportJobCounts; label: string }> = [
@@ -75,11 +78,32 @@ const COUNT_LABELS: Array<{ key: keyof ImportJobCounts; label: string }> = [
   { key: "totalWorkRecords", label: "変換件数" },
   { key: "createdCount", label: "作成" },
   { key: "addedCount", label: "追加" },
+  { key: "changedCount", label: "変更" },
+  { key: "unchangedCount", label: "変更なし" },
   { key: "updatedCount", label: "更新" },
   { key: "deletedCount", label: "削除" },
   { key: "skippedCount", label: "スキップ" },
   { key: "errorCount", label: "エラー" },
 ];
+
+/** 種別（WBSのインポートはモードも示す） */
+const typeLabel = (job: Job) =>
+  job.type === "WBS"
+    ? `WBS${job.syncMode ? `（${WBS_IMPORT_MODE_LABELS[job.syncMode]}）` : ""}`
+    : "月報";
+
+/** 一覧に示す進み具合。WBSのインポートは、完了後に内容の要約を示す */
+const progressText = (job: Job) => {
+  if (job.totalRecords > 0) {
+    return `${job.processedRecords}/${job.totalRecords} 成功:${job.successCount} エラー:${job.errorCount}`;
+  }
+  if (job.status === "RUNNING") return "実行中...";
+  const counts = job.result as ImportJobCounts | undefined;
+  if (job.type === "WBS" && counts?.changedCount !== undefined) {
+    return `追加 ${counts.addedCount ?? 0}件・変更 ${counts.changedCount}件・削除 ${counts.deletedCount ?? 0}件`;
+  }
+  return "-";
+};
 
 export default function ImportJobsClient() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -216,6 +240,7 @@ export default function ImportJobsClient() {
     () => [
       { key: "target", label: "対象" },
       { key: "type", label: "種別" },
+      { key: "executor", label: "実行者" },
       { key: "status", label: "状態" },
       { key: "progress", label: "進捗" },
       { key: "createdAt", label: "作成" },
@@ -418,15 +443,10 @@ export default function ImportJobsClient() {
                             ? `${job.wbsName ?? job.wbsId}`
                             : ""}
                         </TableCell>
-                        <TableCell>{job.type}</TableCell>
+                        <TableCell>{typeLabel(job)}</TableCell>
+                        <TableCell>{job.executorName ?? "—"}</TableCell>
                         <TableCell>{statusBadge(job)}</TableCell>
-                        <TableCell>
-                          {job.totalRecords > 0
-                            ? `${job.processedRecords}/${job.totalRecords} 成功:${job.successCount} エラー:${job.errorCount}`
-                            : job.status === "RUNNING"
-                              ? "実行中..."
-                              : "-"}
-                        </TableCell>
+                        <TableCell>{progressText(job)}</TableCell>
                         <TableCell>
                           {new Date(job.createdAt).toLocaleString()}
                         </TableCell>
