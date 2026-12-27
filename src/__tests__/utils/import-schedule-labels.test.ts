@@ -1,4 +1,4 @@
-import { getImportScheduleLabel, WBS_SYNC_MODE_LABELS } from "@/utils/import-schedule-labels";
+import { getImportScheduleLabel } from "@/utils/import-schedule-labels";
 
 describe("import-schedule-labels", () => {
   describe("getImportScheduleLabel", () => {
@@ -13,9 +13,5 @@ describe("import-schedule-labels", () => {
     it("選択肢にない cron 式はカスタムとして cron 式を表示する", () => {
       expect(getImportScheduleLabel("30 8 * * 1-5")).toBe("カスタム（30 8 * * 1-5）");
     });
-  });
-
-  it("同期モードの表示名", () => {
-    expect(WBS_SYNC_MODE_LABELS).toEqual({ diff: "差分", replace: "洗い替え" });
   });
 });

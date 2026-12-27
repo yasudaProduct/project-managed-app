@@ -14,8 +14,6 @@ describe('WbsImportScheduleRepository Integration Tests', () => {
   const settings = {
     isEnabled: true,
     cronExpression: '0 9,12,17 * * *',
-    syncMode: 'replace' as const,
-    includeActuals: true,
   };
 
   const createWbs = async (name: string): Promise<number> => {
@@ -55,17 +53,15 @@ describe('WbsImportScheduleRepository Integration Tests', () => {
         isEnabled: true,
         cronExpression: '0 9,12,17 * * *',
         timezone: 'Asia/Tokyo',
-        syncMode: 'replace',
-        includeActuals: true,
         nextRunAt: new Date('2026-10-24T03:00:00.000Z'),
         lastRunAt: null,
       })
     );
 
-    await repository.save(created!.changeSettings({ ...settings, isEnabled: false, syncMode: 'diff' }, NOW));
+    await repository.save(created!.changeSettings({ ...settings, isEnabled: false }, NOW));
     const updated = await repository.findByWbsId(wbsId);
 
-    expect(updated).toEqual(expect.objectContaining({ isEnabled: false, syncMode: 'diff', nextRunAt: null }));
+    expect(updated).toEqual(expect.objectContaining({ isEnabled: false, nextRunAt: null }));
   });
 
   it('未設定のWBSは null', async () => {

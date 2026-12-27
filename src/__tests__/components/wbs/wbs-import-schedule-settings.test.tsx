@@ -35,8 +35,6 @@ function makeSchedule(overrides: Partial<WbsImportScheduleDto> = {}): WbsImportS
     isEnabled: false,
     cronExpression: "0 3 * * *",
     timezone: "Asia/Tokyo",
-    syncMode: "diff",
-    includeActuals: false,
     nextRunAt: null,
     lastRunAt: null,
     ...overrides,
@@ -63,13 +61,11 @@ describe("WbsImportScheduleSettings", () => {
     expect(screen.getByLabelText("カスタム（30 8 * * 1-5）")).toBeChecked();
   });
 
-  it("有効化・頻度・同期モード・実績取込を選んで保存すると、選んだ内容で保存し画面を更新する", async () => {
+  it("有効化・頻度を選んで保存すると、選んだ内容で保存し画面を更新する", async () => {
     render(<WbsImportScheduleSettings wbsId={1} schedule={makeSchedule()} />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "定期インポートを行う" }));
+    fireEvent.click(screen.getByRole("switch", { name: "月報の定期インポートを行う" }));
     fireEvent.click(screen.getByLabelText("毎時"));
-    fireEvent.click(screen.getByLabelText(/^洗い替え/));
-    fireEvent.click(screen.getByRole("switch", { name: "実績（Geppo）も取り込む" }));
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
     await waitFor(() => {
@@ -77,8 +73,6 @@ describe("WbsImportScheduleSettings", () => {
         wbsId: 1,
         isEnabled: true,
         cronExpression: "0 * * * *",
-        syncMode: "replace",
-        includeActuals: true,
       });
     });
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "保存しました" }));
@@ -99,10 +93,12 @@ describe("WbsImportScheduleSettings", () => {
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 
-  it("洗い替えで実績を取り込まない設定では、実績の紐付けが外れる旨の注意を表示する", () => {
-    render(<WbsImportScheduleSettings wbsId={1} schedule={makeSchedule({ syncMode: "replace" })} />);
+  it("定期で取り込むのは月報だけで、WBS（タスク）は取り込まないことを示し、同期モードは選べない", () => {
+    render(<WbsImportScheduleSettings wbsId={1} schedule={makeSchedule()} />);
 
-    expect(screen.getByText(/実績とタスクの紐付けが外れます/)).toBeInTheDocument();
+    expect(screen.getByText(/WBS（タスク）は定期では取り込みません/)).toBeInTheDocument();
+    expect(screen.queryByText(/同期モード/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/洗い替え/)).not.toBeInTheDocument();
   });
 
   it("次回実行予定と前回実行日時を表示する", () => {

@@ -136,7 +136,7 @@ describe('WbsDataMapper', () => {
       expect(kijunPeriod!.manHours[0].kosu).toBe(100);
     });
 
-    it('KIJUN_KOSU_BUFFER が設定されている場合、RISK工数も含まれる', () => {
+    it('KIJUN_KOSU_BUFFER（タスク単位のバッファ工数）は取り込まない', () => {
       const result = WbsDataMapper.toAppWbs(createExcelWbs({
         KIJUN_START_DATE: new Date('2025-01-01'),
         KIJUN_END_DATE: new Date('2025-03-31'),
@@ -145,11 +145,9 @@ describe('WbsDataMapper', () => {
       }));
 
       const kijunPeriod = result.periods.find(p => p.type.type === 'KIJUN');
-      expect(kijunPeriod!.manHours).toHaveLength(2);
-      const normalHour = kijunPeriod!.manHours.find(m => m.type.type === 'NORMAL');
-      const riskHour = kijunPeriod!.manHours.find(m => m.type.type === 'RISK');
-      expect(normalHour!.kosu).toBe(100);
-      expect(riskHour!.kosu).toBe(20);
+      expect(kijunPeriod!.manHours).toHaveLength(1);
+      expect(kijunPeriod!.manHours[0].type.type).toBe('NORMAL');
+      expect(kijunPeriod!.manHours[0].kosu).toBe(100);
     });
 
     it('基準開始日のみで終了日がない場合、KIJUN期間は生成されない', () => {

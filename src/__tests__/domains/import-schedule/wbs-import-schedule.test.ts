@@ -2,7 +2,7 @@ import { WbsImportSchedule } from '@/domains/import-schedule/wbs-import-schedule
 import { DEFAULT_IMPORT_SCHEDULE_CRON, IMPORT_SCHEDULE_TIMEZONE } from '@/types/import-schedule';
 
 /**
- * WBSごとの定期インポート設定。
+ * WBSごとの定期インポート設定（取り込むのは月報の実績だけ）。
  * 入力・期待値は UTC の ISO 8601 で記述する（実行タイミングは JST で解釈される）。
  */
 describe('WbsImportSchedule', () => {
@@ -12,12 +12,10 @@ describe('WbsImportSchedule', () => {
   const enabledSettings = {
     isEnabled: true,
     cronExpression: '0 9,12,17 * * *',
-    syncMode: 'diff' as const,
-    includeActuals: true,
   };
 
   describe('createDefault', () => {
-    it('未設定のWBSは「無効・毎日3:00・差分・実績なし」', () => {
+    it('未設定のWBSは「無効・毎日3:00」', () => {
       const schedule = WbsImportSchedule.createDefault(1);
 
       expect(schedule.wbsId).toBe(1);
@@ -25,8 +23,6 @@ describe('WbsImportSchedule', () => {
       expect(schedule.cronExpression).toBe(DEFAULT_IMPORT_SCHEDULE_CRON);
       expect(schedule.cronExpression).toBe('0 3 * * *');
       expect(schedule.timezone).toBe(IMPORT_SCHEDULE_TIMEZONE);
-      expect(schedule.syncMode).toBe('diff');
-      expect(schedule.includeActuals).toBe(false);
       expect(schedule.nextRunAt).toBeNull();
       expect(schedule.lastRunAt).toBeNull();
     });
@@ -63,17 +59,13 @@ describe('WbsImportSchedule', () => {
         isEnabled: true,
         cronExpression: '0 3 * * *',
         timezone: 'Asia/Tokyo',
-        syncMode: 'diff',
-        includeActuals: false,
         nextRunAt: new Date('2026-10-24T18:00:00.000Z'),
         lastRunAt,
       });
 
-      const changed = current.changeSettings({ ...enabledSettings, cronExpression: '0 * * * *', syncMode: 'replace' }, NOW);
+      const changed = current.changeSettings({ ...enabledSettings, cronExpression: '0 * * * *' }, NOW);
 
       expect(changed.cronExpression).toBe('0 * * * *');
-      expect(changed.syncMode).toBe('replace');
-      expect(changed.includeActuals).toBe(true);
       expect(changed.nextRunAt?.toISOString()).toBe('2026-10-24T02:00:00.000Z');
       expect(changed.lastRunAt).toEqual(lastRunAt);
     });
