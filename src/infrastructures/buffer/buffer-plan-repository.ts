@@ -8,6 +8,7 @@ import type {
   Prisma,
 } from '@prisma/client';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import type { BaselineFill, BufferSourceTask, TaskSchedule } from '@/domains/buffer/buffer-baseline';
 import { RatioBufferItem, RiskBufferItem, type BufferItem } from '@/domains/buffer/buffer-item';
 import { BufferLedger, type BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
 import {
@@ -16,6 +17,7 @@ import {
   type CanceledBufferPlan,
   type ConfirmedBufferPlan,
 } from '@/domains/buffer/buffer-plan';
+import { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
 
 // $transaction コールバックが受け取る tx クライアントの型（拡張込みで推論）
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -43,6 +45,56 @@ export class BufferPlanRepository implements IBufferPlanRepository {
       orderBy: { id: 'asc' },
     });
     return new BufferLedger(rows.map(toLedgerEntry));
+  }
+
+  async findSourceTasks(wbsId: number): Promise<BufferSourceTask[]> {
+    const rows = await prisma.wbsTask.findMany({
+      where: { wbsId, isDeleted: false },
+      select: {
+        id: true,
+        taskNo: true,
+        name: true,
+        phaseId: true,
+        assignee: { select: { costPerHour: true } },
+        // 同じ種類の期間・工数が複数あれば最新を使う（EVM の読み込みと同じ）
+        periods: {
+          where: { type: { in: ['KIJUN', 'YOTEI'] } },
+          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+          select: {
+            type: true,
+            startDate: true,
+            endDate: true,
+            kosus: {
+              where: { type: 'NORMAL', wbsId },
+              orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+              take: 1,
+              select: { kosu: true },
+            },
+          },
+        },
+      },
+      orderBy: [{ phase: { seq: 'asc' } }, { taskNo: 'asc' }],
+    });
+    return rows.map((row) => {
+      const scheduleOf = (type: 'KIJUN' | 'YOTEI'): TaskSchedule | null => {
+        const period = row.periods.find((candidate) => candidate.type === type);
+        if (!period) return null;
+        return {
+          startDate: period.startDate,
+          endDate: period.endDate,
+          manHours: toNumberOrNull(period.kosus[0]?.kosu ?? null),
+        };
+      };
+      return {
+        taskId: row.id,
+        taskNo: row.taskNo,
+        name: row.name,
+        phaseId: row.phaseId,
+        costPerHour: row.assignee?.costPerHour ?? DEFAULT_COST_PER_HOUR,
+        baseline: scheduleOf('KIJUN'),
+        plan: scheduleOf('YOTEI'),
+      };
+    });
   }
 
   async addItem(wbsId: number, item: BufferItem): Promise<boolean> {
@@ -75,10 +127,17 @@ export class BufferPlanRepository implements IBufferPlanRepository {
     });
   }
 
-  async confirm({ plan, entry, baselineTasks }: ConfirmedBufferPlan): Promise<boolean> {
+  async confirm(
+    { plan, entry, baselineTasks }: ConfirmedBufferPlan,
+    fills: ReadonlyArray<BaselineFill>
+  ): Promise<boolean> {
     const planId = requirePlanId(plan);
     return prisma.$transaction(async (tx) => {
+      // 補うはずのタスクに、読み込んだ後で基準工数が入力されていたら上書きしない
+      const baselinePeriods = await this.findBaselinePeriods(tx, plan.wbsId, fills);
+      if ([...baselinePeriods.values()].some((period) => period.hasManHours)) return false;
       if (!(await this.changeStatus(tx, plan, 'PLANNING', 'CONFIRMED'))) return false;
+      await this.fillBaselines(tx, plan.wbsId, fills, baselinePeriods);
       await this.saveFixedHours(tx, plan.items);
       const { id: ledgerEntryId } = await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns(entry) } });
       await tx.bufferBaselineTask.createMany({
@@ -136,6 +195,49 @@ export class BufferPlanRepository implements IBufferPlanRepository {
       },
     });
     return count === 1;
+  }
+
+  /** タスクごとの最新の基準の期間と、その工数の有無（findSourceTasks と同じ条件で見る） */
+  private async findBaselinePeriods(
+    tx: TxClient,
+    wbsId: number,
+    fills: ReadonlyArray<BaselineFill>
+  ): Promise<Map<number, { id: number; hasManHours: boolean }>> {
+    const periods = await tx.taskPeriod.findMany({
+      where: { taskId: { in: fills.map((fill) => fill.taskId) }, type: 'KIJUN' },
+      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, taskId: true, kosus: { where: { type: 'NORMAL', wbsId }, take: 1, select: { id: true } } },
+    });
+    // 古い順に入れるので、同じタスクに複数あれば最新の期間が残る
+    return new Map(periods.map(({ id, taskId, kosus }) => [taskId, { id, hasManHours: kosus.length > 0 }]));
+  }
+
+  /** 基準が未設定のタスクに基準を書き込む。基準の日程だけがあるタスクは、その期間に工数を足す */
+  private async fillBaselines(
+    tx: TxClient,
+    wbsId: number,
+    fills: ReadonlyArray<BaselineFill>,
+    baselinePeriods: Map<number, { id: number }>
+  ): Promise<void> {
+    if (fills.length === 0) return;
+    const created = await tx.taskPeriod.createManyAndReturn({
+      data: fills
+        .filter((fill) => !baselinePeriods.has(fill.taskId))
+        .map((fill) => ({ taskId: fill.taskId, type: 'KIJUN' as const, startDate: fill.startDate, endDate: fill.endDate })),
+      select: { id: true, taskId: true },
+    });
+    const periodIds = new Map([
+      ...[...baselinePeriods].map(([taskId, { id }]) => [taskId, id] as const),
+      ...created.map(({ taskId, id }) => [taskId, id] as const),
+    ]);
+    await tx.taskKosu.createMany({
+      data: fills.map((fill) => ({
+        wbsId,
+        periodId: requireColumn(periodIds.get(fill.taskId) ?? null, 'periodId'),
+        type: 'NORMAL' as const,
+        kosu: fill.manHours,
+      })),
+    });
   }
 
   private async saveFixedHours(tx: TxClient, items: ReadonlyArray<BufferItem>): Promise<void> {

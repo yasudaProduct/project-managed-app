@@ -99,6 +99,8 @@ export interface ProjectSettingsData {
   forecastCalculationMethod: ForecastCalculationMethod;
   evmForecastMethod: EvmForecastMethod;
   evmPvDistribution?: EvmPvDistribution;
+  bufferHealthyMarginPt?: number;
+  bufferCriticalMarginPt?: number;
   evmHealthyThresholdPct?: number;
   evmWarningThresholdPct?: number;
 }

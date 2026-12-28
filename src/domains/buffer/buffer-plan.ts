@@ -44,6 +44,7 @@ export type CancelBufferConfirmationInput = Readonly<{
 /** 確定の結果。計画・台帳・確定時のタスク一覧は、1つのトランザクションで保存する */
 export type ConfirmedBufferPlan = Readonly<{
   plan: BufferPlan;
+  confirmation: BufferPlanConfirmation;
   entry: BufferLedgerEntry;
   baselineTasks: ReadonlyArray<BufferBaselineTask>;
 }>;
@@ -125,19 +126,15 @@ export class BufferPlan {
       throw new BufferRuleError('確保量が 0h のため、確定できません');
     }
 
+    const confirmation: BufferPlanConfirmation = {
+      initialBacHours,
+      initialBacAmount: roundAmount(input.tasks.reduce((sum, task) => sum + task.baseManHours * task.costPerHour, 0)),
+      hourlyRate: input.hourlyRate,
+      rateMethod: input.rateMethod,
+    };
     return {
-      plan: new BufferPlan({
-        ...this,
-        items: this.items.map((item) => item.fix(input.tasks)),
-        confirmation: {
-          initialBacHours,
-          initialBacAmount: roundAmount(
-            input.tasks.reduce((sum, task) => sum + task.baseManHours * task.costPerHour, 0)
-          ),
-          hourlyRate: input.hourlyRate,
-          rateMethod: input.rateMethod,
-        },
-      }),
+      plan: new BufferPlan({ ...this, items: this.items.map((item) => item.fix(input.tasks)), confirmation }),
+      confirmation,
       entry: {
         type: 'CONFIRM',
         entryDate: input.confirmedOn,

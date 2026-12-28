@@ -215,6 +215,27 @@ describe('BufferPlanRepository Integration Tests', () => {
       expect((await loadPlan()).confirmation?.initialBacHours).toBe(55);
     });
 
+    it('基準の期間が複数あるときは、読み込みと同じ最新の期間に工数を書き込む', async () => {
+      const task = await createTask('T-1', [
+        period('YOTEI', '2026-10-01', '2026-10-05', 10),
+        period('KIJUN', '2026-09-01', '2026-09-05', 99),
+      ]);
+      await global.prisma.taskPeriod.create({
+        data: { taskId: task.id, ...period('KIJUN', '2026-10-02', '2026-10-06', null) },
+      });
+      await repository.addItem(testIds.wbsId, ratio());
+      const { baselineTasks, fills } = resolveBaselines(await repository.findSourceTasks(testIds.wbsId));
+      const confirmed = (await loadPlan()).confirm({ ...confirmInput, tasks: baselineTasks });
+
+      await expect(repository.confirm(confirmed, fills)).resolves.toBe(true);
+
+      expect((await repository.findSourceTasks(testIds.wbsId))[0].baseline).toEqual({
+        startDate: d('2026-10-02'),
+        endDate: d('2026-10-06'),
+        manHours: 10,
+      });
+    });
+
     it('確認した後に基準が入力されていたら、確定も基準の書き込みもしない', async () => {
       const task = await createTask('T-1', [period('YOTEI', '2026-10-01', '2026-10-05', 10)]);
       await repository.addItem(testIds.wbsId, ratio());

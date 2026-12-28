@@ -4,6 +4,13 @@ import type { IWbsEvmRepository, WbsEvmData, TaskProgressSnapshotRecord, Editabl
 import { EvmMetrics, type EvmHealthStatus } from '@/domains/evm/evm-metrics';
 import { TaskEvmData, type BusinessDayCounter } from '@/domains/evm/task-evm-data';
 import { CompanyCalendar } from '@/domains/calendar/company-calendar';
+import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import {
+  evaluateBufferConsumption,
+  type BufferConsumption,
+  type BufferZoneMargins,
+} from '@/domains/buffer/buffer-consumption';
+import { DEFAULT_PROJECT_SETTINGS } from '@/types/project-settings';
 import { utcNextDayStartMs, addUtcMonthsClamped } from '@/utils/date-util';
 import type { ProgressMeasurementMethod } from '@/types/progress-measurement';
 import { TASK_STATUSES, type TaskStatus } from '@/types/wbs';
@@ -106,6 +113,14 @@ export type EvmComparison = {
   previousMetrics: EvmMetrics;
 };
 
+/**
+ * バッファの消化と判定（docs/specs/15-buffer.md 9章）。量の単位は計算モードに合わせる。
+ * 未確定のうちは確保量が決まっていないため、消化も判定も出さない
+ */
+export type EvmBufferStatus =
+  | { status: 'UNCONFIRMED' }
+  | ({ status: 'CONFIRMED' } & BufferConsumption & BufferZoneMargins);
+
 export interface IEvmService {
   getEditableProgressSnapshots(wbsId: number): Promise<EditableProgressSnapshot[]>;
   updateProgressSnapshot(id: number, progressRate: number | null, status: TaskStatus): Promise<void>;
@@ -138,6 +153,8 @@ export interface IEvmService {
     phaseBreakdown: EvmBreakdownRow[];
     assigneeBreakdown: EvmBreakdownRow[];
     comparison: EvmComparison | null;
+    /** フェーズを指定したときは null（バッファはフェーズに属さない） */
+    buffer: EvmBufferStatus | null;
   }>;
   getEvmDashboardDataSerialized(
     wbsId: number,
@@ -163,7 +180,9 @@ export interface IEvmService {
 export class EvmService implements IEvmService {
   constructor(
     @inject(SYMBOL.IWbsEvmRepository)
-    private wbsEvmRepository: IWbsEvmRepository
+    private wbsEvmRepository: IWbsEvmRepository,
+    @inject(SYMBOL.IBufferPlanRepository)
+    private bufferPlanRepository: IBufferPlanRepository
   ) { }
 
   /**
@@ -310,6 +329,8 @@ export class EvmService implements IEvmService {
     phaseBreakdown: EvmBreakdownRow[];
     assigneeBreakdown: EvmBreakdownRow[];
     comparison: EvmComparison | null;
+    /** フェーズを指定したときは null（バッファはフェーズに属さない） */
+    buffer: EvmBufferStatus | null;
   }> {
     const {
       calculationMode = 'hours',
@@ -427,6 +448,12 @@ export class EvmService implements IEvmService {
       { includeUnlinked: phaseId === undefined }
     );
 
+    // (9) バッファの消化と判定（WBS全体で見るため、フェーズ指定時は扱わない）
+    const buffer =
+      phaseId === undefined
+        ? await this.evaluateBuffer(wbsId, currentMetrics, wbsData.settings)
+        : null;
+
     return {
       currentMetrics,
       timeSeries,
@@ -436,7 +463,31 @@ export class EvmService implements IEvmService {
       phaseBreakdown,
       assigneeBreakdown,
       comparison,
+      buffer,
     };
+  }
+
+  /** 台帳から求めた量と、現在の超過（AC − EV）から、バッファの消化と判定を求める */
+  private async evaluateBuffer(
+    wbsId: number,
+    metrics: EvmMetrics,
+    settings: ProjectSettingsData | null
+  ): Promise<EvmBufferStatus> {
+    const { totals } = await this.bufferPlanRepository.findLedgerByWbsId(wbsId);
+    if (totals === null) return { status: 'UNCONFIRMED' };
+
+    const margins: BufferZoneMargins = {
+      healthyMarginPt: settings?.bufferHealthyMarginPt ?? DEFAULT_PROJECT_SETTINGS.bufferHealthyMarginPt,
+      criticalMarginPt: settings?.bufferCriticalMarginPt ?? DEFAULT_PROJECT_SETTINGS.bufferCriticalMarginPt,
+    };
+    const consumption = evaluateBufferConsumption({
+      totals: metrics.calculationMode === 'cost' ? totals.amount : totals.hours,
+      ev: metrics.ev,
+      ac: metrics.ac,
+      bac: metrics.bac,
+      margins,
+    });
+    return { status: 'CONFIRMED', ...consumption, ...margins };
   }
 
   async getPhaseForecastDates(
