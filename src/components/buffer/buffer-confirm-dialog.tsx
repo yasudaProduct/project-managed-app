@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { confirmBufferPlan, previewBufferConfirmation } from "@/app/wbs/[id]/actions/buffer-actions";
 import type { BufferConfirmationPreview } from "@/applications/buffer/buffer-plan-dto";
+import { runAction } from "@/components/form/run-action";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +13,6 @@ import type { ActionResult } from "@/types/action-result";
 import { EVM_BUFFER_COST_METHOD_LABELS } from "@/types/evm-buffer-cost-method";
 import { formatBufferAmount, formatBufferHours, formatYen } from "@/utils/buffer-format";
 import { formatDate } from "@/utils/date-util";
-import { runBufferAction } from "./run-buffer-action";
 
 type BufferConfirmDialogProps = {
   wbsId: number;
@@ -71,7 +71,7 @@ function ConfirmationReview({ wbsId, onClose }: { wbsId: number; onClose: () => 
   const { summary, rateMethod, baselineFills } = preview.data;
   const confirm = async () => {
     setIsSubmitting(true);
-    const confirmed = await runBufferAction(() => confirmBufferPlan(wbsId, summary), "バッファ計画を確定しました");
+    const confirmed = await runAction(() => confirmBufferPlan(wbsId, summary), "バッファ計画を確定しました");
     if (confirmed) {
       onClose();
       return;

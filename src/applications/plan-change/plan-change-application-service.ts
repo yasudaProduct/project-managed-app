@@ -49,6 +49,8 @@ type AddItemInput = Extract<PlanChangeItemInput, { type: 'ADD' }>;
 type TargetTask = Readonly<{ planned: PlannedTask; task: Task }>;
 
 export interface IPlanChangeApplicationService {
+  /** タスクの追加・削除・基準の変更を、計画変更として登録する必要があるか（バッファ計画の確定後か） */
+  isPlanChangeRequired(wbsId: number): Promise<boolean>;
   /** 計画変更の画面に必要な情報（今のタスクの基準、登録の選択肢、これまでの記録） */
   getPlanChanges(wbsId: number): Promise<PlanChangeOverviewDto>;
   /** タスクの追加・削除・基準の変更を、理由と一緒に1件の記録として登録する */
@@ -67,6 +69,11 @@ export class PlanChangeApplicationService implements IPlanChangeApplicationServi
     @inject(SYMBOL.IWbsAssigneeRepository) private readonly wbsAssigneeRepository: IWbsAssigneeRepository,
     @inject(SYMBOL.IUserRepository) private readonly userRepository: IUserRepository
   ) {}
+
+  async isPlanChangeRequired(wbsId: number): Promise<boolean> {
+    const plan = await this.bufferPlanRepository.findByWbsId(wbsId);
+    return plan?.status === 'CONFIRMED';
+  }
 
   async getPlanChanges(wbsId: number): Promise<PlanChangeOverviewDto> {
     // 計画を先に読む。タスクを読むまでの間に計画が変わっても、登録するときの版の照合で検出できる

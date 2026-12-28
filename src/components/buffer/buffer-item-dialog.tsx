@@ -2,11 +2,11 @@
 
 import { addBufferItem, updateBufferItem } from "@/app/wbs/[id]/actions/buffer-actions";
 import type { BufferItemDto, BufferItemInput } from "@/applications/buffer/buffer-plan-dto";
+import { runAction } from "@/components/form/run-action";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BUFFER_ITEM_TYPE_LABELS, type BufferItemType, type BufferProbabilityPcts } from "@/types/buffer";
 import { RatioBufferItemForm } from "./ratio-buffer-item-form";
 import { RiskBufferItemForm } from "./risk-buffer-item-form";
-import { runBufferAction } from "./run-buffer-action";
 
 /** 登録する種別か、編集する明細 */
 export type BufferItemDialogTarget = BufferItemType | BufferItemDto;
@@ -26,7 +26,7 @@ export function BufferItemDialog({ wbsId, target, phases, probabilityPcts, onClo
   const type = typeof target === "string" ? target : item?.type;
 
   const save = async (input: BufferItemInput) => {
-    const saved = await runBufferAction(
+    const saved = await runAction(
       () => (item ? updateBufferItem(wbsId, item.id, input) : addBufferItem(wbsId, input)),
       item ? "明細を更新しました" : "明細を登録しました"
     );

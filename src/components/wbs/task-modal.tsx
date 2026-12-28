@@ -41,6 +41,9 @@ import { toast } from "@/hooks/use-toast";
 import { DatePicker } from "../date-picker";
 import { getWbsAssignees } from "@/app/wbs/assignee/assignee-actions";
 import { getWbsPhases } from "@/app/wbs/[id]/actions/wbs-phase-actions";
+import { isPlanChangeRequired } from "@/app/wbs/[id]/actions/plan-change-actions";
+import { formatBaseline } from "@/components/plan-change/format-baseline";
+import { PlanChangeNotice } from "@/components/plan-change/plan-change-notice";
 import {
   CalendarDays,
   User,
@@ -191,6 +194,8 @@ export function TaskModal({
   };
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // バッファ計画の確定後は、タスクの追加と基準の変更を、計画変更の画面で行う
+  const [planChangeRequired, setPlanChangeRequired] = useState(false);
   const [assignees, setAssignees] = useState<{ id: string; name: string }[]>(
     []
   );
@@ -256,6 +261,8 @@ export function TaskModal({
 
       setIsLoading(true);
       try {
+        setPlanChangeRequired(await isPlanChangeRequired(wbsId));
+
         // 担当者リストを取得
         const assigneesData = await getWbsAssignees(wbsId);
         const assigneesList =
@@ -315,7 +322,7 @@ export function TaskModal({
       });
       return;
     }
-    const hasKijun = kijunFilledCount(values) === 3;
+    const hasKijun = !planChangeRequired && kijunFilledCount(values) === 3;
 
     try {
       setIsSubmitting(true);
@@ -332,14 +339,14 @@ export function TaskModal({
           // id: values.id,
           name: values.name,
           periods: [
+            // 日付は、その暦日のUTC深夜0時（ISO 8601）で送る
             // ここはservice側で作成する
             {
-              startDate: values.yoteiStartDate,
-              endDate: values.yoteiEndDate,
+              startDate: utcDateFromSlashYmd(values.yoteiStartDate).toISOString(),
+              endDate: utcDateFromSlashYmd(values.yoteiEndDate).toISOString(),
               type: "YOTEI",
               kosus: [{ kosu: values.yoteiKosu, type: "NORMAL" }],
             },
-            // 基準は、その暦日のUTC深夜0時（ISO 8601）で送る
             ...(hasKijun
               ? [
                   {
@@ -368,17 +375,11 @@ export function TaskModal({
           });
         }
       } else {
-        console.log("values.yoteiStartDate", values.yoteiStartDate);
-        console.log("values.yoteiEndDate", values.yoteiEndDate);
-        console.log("values.yoteiStartDate", new Date(values.yoteiStartDate));
-        console.log("values.yoteiEndDate", new Date(values.yoteiEndDate));
-        console.log("newDate", new Date());
-
         const result = await updateTask(wbsId, {
           id: Number(task.id),
           name: values.name,
-          yoteiStart: new Date(values.yoteiStartDate),
-          yoteiEnd: new Date(values.yoteiEndDate),
+          yoteiStart: utcDateFromSlashYmd(values.yoteiStartDate),
+          yoteiEnd: utcDateFromSlashYmd(values.yoteiEndDate),
           yoteiKosu: values.yoteiKosu,
           // 基準を空のまま保存したときは送らない（今の基準を維持する）
           ...(hasKijun
@@ -425,6 +426,7 @@ export function TaskModal({
   }
 
   const isEditMode = !!task;
+  const isAddingBlocked = !isEditMode && planChangeRequired;
   const modalTitle = isEditMode ? "タスクを編集" : "新規タスク追加";
   const submitButtonText = isEditMode
     ? isSubmitting
@@ -535,7 +537,13 @@ export function TaskModal({
               </div>
             )}
 
-            {!isLoading && (
+            {!isLoading && isAddingBlocked && (
+              <PlanChangeNotice wbsId={wbsId}>
+                バッファ計画を確定しているため、タスクは計画変更として追加します。
+              </PlanChangeNotice>
+            )}
+
+            {!isLoading && !isAddingBlocked && (
               <div className="space-y-6">
                 {/* 基本情報セクション */}
                 <div className="space-y-4">
@@ -723,7 +731,27 @@ export function TaskModal({
                 </div>
 
                 {/* 基準（ベースライン）セクション */}
-                {showKijunSection && (
+                {planChangeRequired && (
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-medium flex items-center gap-2">
+                      <Target className="h-4 w-4" />
+                      基準（ベースライン）
+                    </h3>
+                    {task?.kijunStart && task.kijunEnd && (
+                      <p className="text-sm font-medium">
+                        {formatBaseline({
+                          startDate: task.kijunStart,
+                          endDate: task.kijunEnd,
+                          manHours: task.kijunKosu ?? 0,
+                        })}
+                      </p>
+                    )}
+                    <PlanChangeNotice wbsId={wbsId}>
+                      バッファ計画を確定しているため、基準は計画変更として変更します（未着手のタスクだけ）。
+                    </PlanChangeNotice>
+                  </div>
+                )}
+                {showKijunSection && !planChangeRequired && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-lg font-medium flex items-center gap-2">
@@ -907,7 +935,7 @@ export function TaskModal({
                 onClick={() => handleOpenChange(false)}
                 disabled={isSubmitting}
               >
-                キャンセル
+                {isAddingBlocked ? "閉じる" : "キャンセル"}
               </Button>
               {isEditMode && (
                 <Button
@@ -938,16 +966,18 @@ export function TaskModal({
                   元に戻す
                 </Button>
               )}
-              <Button
-                type="submit"
-                disabled={isSubmitting || isLoading}
-                className="min-w-[100px]"
-              >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                )}
-                {submitButtonText}
-              </Button>
+              {!isAddingBlocked && (
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || isLoading}
+                  className="min-w-[100px]"
+                >
+                  {isSubmitting && (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  )}
+                  {submitButtonText}
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </Form>

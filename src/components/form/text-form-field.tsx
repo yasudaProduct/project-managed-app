@@ -3,7 +3,7 @@ import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessa
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-type BufferTextFieldProps<T extends FieldValues> = {
+type TextFormFieldProps<T extends FieldValues> = {
   control: Control<T>;
   name: FieldPath<T>;
   label: string;
@@ -12,14 +12,14 @@ type BufferTextFieldProps<T extends FieldValues> = {
   kind?: "text" | "textarea" | "number";
 };
 
-/** バッファの明細・取り消しのフォームで使う、ラベル・説明・エラー付きの入力欄 */
-export function BufferTextField<T extends FieldValues>({
+/** ラベル・説明・エラー付きの入力欄（テキスト・数値） */
+export function TextFormField<T extends FieldValues>({
   control,
   name,
   label,
   description,
   kind = "text",
-}: BufferTextFieldProps<T>) {
+}: TextFormFieldProps<T>) {
   return (
     <FormField
       control={control}

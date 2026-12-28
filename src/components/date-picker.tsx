@@ -94,8 +94,9 @@ export function DatePicker({ field }: DatePickerProp) {
   };
 
   return (
-    <FormControl>
-      <div className="relative">
+    <div className="relative">
+      {/* ラベルとエラーが入力欄に結び付くように、FormControl は Input だけを包む */}
+      <FormControl>
         <Input
           ref={inputRef}
           type="text"
@@ -107,36 +108,36 @@ export function DatePicker({ field }: DatePickerProp) {
           placeholder="YYYY/MM/DD"
           className="pr-10"
         />
-        <Popover modal={true} open={isOpen} onOpenChange={setIsOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="absolute right-1 top-1/2 transform -translate-y-1/2 h-7 w-7 p-0"
-              onClick={() => setIsOpen(true)}
-            >
-              <CalendarIcon className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0 z-50" align="end">
-            <Calendar
-              mode="single"
-              selected={
-                field.value
-                  ? new Date(field.value.replace(/\//g, "-"))
-                  : undefined
-              }
-              onSelect={(date) => {
-                field.onChange(date ? formatDate(date, "YYYY/MM/DD") : "");
-                setIsOpen(false);
-              }}
-              initialFocus
-              className="rounded-b-md"
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
-    </FormControl>
+      </FormControl>
+      <Popover modal={true} open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="absolute right-1 top-1/2 transform -translate-y-1/2 h-7 w-7 p-0"
+            onClick={() => setIsOpen(true)}
+          >
+            <CalendarIcon className="h-4 w-4" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0 z-50" align="end">
+          <Calendar
+            mode="single"
+            selected={
+              field.value
+                ? new Date(field.value.replace(/\//g, "-"))
+                : undefined
+            }
+            onSelect={(date) => {
+              field.onChange(date ? formatDate(date, "YYYY/MM/DD") : "");
+              setIsOpen(false);
+            }}
+            initialFocus
+            className="rounded-b-md"
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
   );
 }

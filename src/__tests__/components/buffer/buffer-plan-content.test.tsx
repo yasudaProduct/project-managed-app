@@ -196,6 +196,19 @@ describe("BufferPlanContent", () => {
         expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
       }
     });
+
+    it("一度でも確定していれば、計画変更の記録を開ける（取り消した後も、それまでの記録を見られる）", () => {
+      const link = () => screen.queryByRole("link", { name: "計画変更" });
+      const { unmount } = renderContent();
+      expect(link()).not.toBeInTheDocument();
+      unmount();
+
+      for (const plan of [confirmed, { ...planning, history: confirmed.history }]) {
+        const { unmount } = renderContent(plan);
+        expect(link()).toHaveAttribute("href", "/wbs/3/plan-changes");
+        unmount();
+      }
+    });
   });
 
   describe("明細の登録・編集・削除", () => {

@@ -1,13 +1,13 @@
 import { Button } from "@/components/ui/button";
 
-type BufferFormButtonsProps = {
+type FormButtonsProps = {
   isSubmitting: boolean;
   submitLabel: string;
   onCancel: () => void;
 };
 
-/** ダイアログ内のフォームの「キャンセル」と送信ボタン */
-export function BufferFormButtons({ isSubmitting, submitLabel, onCancel }: BufferFormButtonsProps) {
+/** フォームの「キャンセル」と送信ボタン */
+export function FormButtons({ isSubmitting, submitLabel, onCancel }: FormButtonsProps) {
   return (
     <div className="flex justify-end gap-2">
       <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>

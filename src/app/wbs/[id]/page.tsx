@@ -11,6 +11,7 @@ import { listTaskDelays } from "./actions/task-delay-actions";
 import { getDataFreshness } from "./actions/data-freshness-actions";
 import { getPreviousReviewDate } from "./actions/progress-review-actions";
 import { getEvmTrend } from "./actions/evm-actions";
+import { isPlanChangeRequired } from "./actions/plan-change-actions";
 import { getProjectSettings } from "./project-settings-actions";
 import { getWbsImportSchedule } from "./import-schedule-actions";
 import { listSteadyWorkTasks } from "./actions/steady-work-plan-actions";
@@ -36,7 +37,7 @@ export default async function WbsManagementPage({
     notFound();
   }
 
-  const [tasks, phases, assignees, milestones, settings, importSchedule] =
+  const [tasks, phases, assignees, milestones, settings, importSchedule, planChangeRequired] =
     await Promise.all([
       getTaskAll(wbs.id),
       getWbsPhases(wbs.id),
@@ -44,6 +45,7 @@ export default async function WbsManagementPage({
       getMilestones(wbs.id),
       getProjectSettings(wbs.projectId),
       getWbsImportSchedule(wbs.id),
+      isPlanChangeRequired(wbs.id),
     ]);
   // 期限間近の日数・前回の確認日はプロジェクト設定に依存するため、設定の取得後に判定する
   const previousReviewDate = await getPreviousReviewDate(settings.progressReviewCycle);
@@ -81,6 +83,7 @@ export default async function WbsManagementPage({
         progressReviewCycle={settings.progressReviewCycle}
         deadlineAlertDays={settings.deadlineAlertDays ?? 1}
         costOverrunThresholdPct={settings.costOverrunThresholdPct ?? 100}
+        planChangeRequired={planChangeRequired}
       />
     </div>
   );

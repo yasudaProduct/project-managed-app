@@ -14,6 +14,7 @@ import {
   TrendingUp,
   Repeat,
   ShieldCheck,
+  FilePenLine,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,8 @@ type WbsManagementContentProps = {
   progressReviewCycle?: ProgressReviewCycle;
   deadlineAlertDays?: number;
   costOverrunThresholdPct?: number;
+  /** バッファ計画の確定後か（タスクの追加・削除・基準の変更を、計画変更として登録する） */
+  planChangeRequired?: boolean;
 };
 
 export function WbsManagementContent({
@@ -110,6 +113,7 @@ export function WbsManagementContent({
   progressReviewCycle,
   deadlineAlertDays = 1,
   costOverrunThresholdPct = 100,
+  planChangeRequired = false,
 }: WbsManagementContentProps) {
   const kind: ProjectKind = project.kind ?? "PROJECT";
   const isStanding = kind === "STANDING";
@@ -157,6 +161,13 @@ export function WbsManagementContent({
           <Link href={`/wbs/${wbsId}/buffer`}>
             <Button className="bg-white text-black ml-2" title="バッファ計画">
               <ShieldCheck className="h-4 w-4" />
+            </Button>
+          </Link>
+        )}
+        {planChangeRequired && (
+          <Link href={`/wbs/${wbsId}/plan-changes`}>
+            <Button className="bg-white text-black ml-2" title="計画変更">
+              <FilePenLine className="h-4 w-4" />
             </Button>
           </Link>
         )}

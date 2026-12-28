@@ -16,6 +16,11 @@ function getPlanChangeService(): IPlanChangeApplicationService {
   return container.get<IPlanChangeApplicationService>(SYMBOL.IPlanChangeApplicationService);
 }
 
+/** タスクの追加・削除・基準の変更を、計画変更として登録する必要があるか（バッファ計画の確定後か） */
+export async function isPlanChangeRequired(wbsId: number): Promise<boolean> {
+  return getPlanChangeService().isPlanChangeRequired(idSchema.parse(wbsId));
+}
+
 /** 計画変更の画面に必要な情報（今のタスクの基準、登録の選択肢、これまでの記録）を取得する */
 export async function getPlanChanges(wbsId: number): Promise<PlanChangeOverviewDto> {
   return getPlanChangeService().getPlanChanges(idSchema.parse(wbsId));
