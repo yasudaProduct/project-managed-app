@@ -13,12 +13,22 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 ### WBS 集約
 - `wbs`, `wbs_phase`, `wbs_task`, `task_period`, `task_kosu`, `task_status_log`, `milestone`, `task_dependencies`, `wbs_assignee`, `wbs_tag`
 - 責務: タスク分解、期間/工数管理、依存関係、担当者割当、タグ分類
-- 旧バッファ（`wbs_buffer`）は撤去した。バッファは新しい集約「バッファ計画」（計画・明細・台帳・確定時のタスク一覧）で扱う（[15-buffer](./specs/15-buffer.md)。段階4で追加）
+- バッファは WBS 集約に含めず、集約「バッファ計画」で扱う
 - 主要エンティティ:
   - `Wbs`（id, projectId, name）
   - `WbsAssignee`（wbsId, userId, rate, costPerHour, seq）
   - `WbsTag`（wbsId, name）
   - `MonthlyTaskAllocation`（月別工数按分結果）
+
+### Buffer 集約（バッファ計画）
+- `buffer_plan`, `buffer_item`, `buffer_ledger_entry`, `buffer_baseline_task`, 参照: `wbs`, `wbs_phase`
+- 責務: WBS ごとのバッファの明細と確保量、確定と確定の取り消し、台帳、消化と判定の計算（詳細は [15-buffer](./specs/15-buffer.md)）
+- 主要エンティティ:
+  - `BufferPlan`（wbsId, items, confirmation=当初BAC・換算単価とその決め方, version。集約ルート）
+  - `RiskBufferItem`（リスクの明細。確保量 = 発生確率 × 影響工数）
+  - `RatioBufferItem`（比率の明細。確保量 = 対象（WBS全体／工程）の基準工数 × 比率）
+  - `BufferLedger`（台帳。追記のみで、確保量・取り崩し累計・解放累計は記録の合計で求める）
+- タスクへの参照（確定時のタスク一覧）は値として持ち、外部キーにしない
 
 ### Task 集約
 - `wbs_task`, `task_period`, `task_kosu`
@@ -144,6 +154,11 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 | ProjectKind | project | `PROJECT`（案件）/ `STANDING`（常設） |
 | StandingCategory | project | `MAINTENANCE` / `INTERNAL` / `OTHER`（常設の分類） |
 | SteadyPlanUnit | standing-work | `PER_DAY`（1営業日あたり）/ `PER_MONTH`（1か月あたり） |
+| BufferPlanStatus | buffer | `PLANNING`（計画中）/ `CONFIRMED`（確定済み） |
+| BufferItemType | buffer | `RISK`（リスク）/ `RATIO`（比率） |
+| BufferProbabilityLevel | buffer | `HIGH` / `MEDIUM` / `LOW`（発生確率の段階。%はシステム設定） |
+| BufferLedgerEntryType | buffer | `CONFIRM`（確定）/ `CONFIRM_CANCEL`（確定の取り消し）/ `ADDITION`（追加）/ `DRAWDOWN`（取り崩し）/ `DRAWDOWN_CANCEL`（取り崩しの取り消し）/ `RELEASE`（解放） |
+| BufferZone | buffer | `healthy`（健全）/ `warning`（注意）/ `critical`（危険） |
 | TaskAllocation | assignee-workload | タスクIDと配分工数のペア（不変） |
 | EvmCalculationMode | evm | `hours` / `cost` |
 | ProgressMeasurementMethod | evm | `ZERO_HUNDRED` / `FIFTY_FIFTY` / `SELF_REPORTED` |
@@ -169,6 +184,14 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 - `hours ≥ 0`、`validFrom ≤ validTo`（`validTo` なしは無期限）
 - 同一タスクの定常枠は有効期間が重ならない（`assertNoOverlap`）
 - 定常枠を持てるのは常設プロジェクトの WBS のタスクで、担当者が設定されていること（Application 層で検証）
+
+### BufferPlan
+- WBS に1件。明細を追加・編集・削除できるのは計画中だけ
+- 確定には、明細が1件以上あり、タスクの基準工数の合計と確保量の合計が 0h より大きいことが必要
+- 確定後は、確保量・対象工数・当初BAC・換算単価を変えない
+- 確定を取り消せるのは、最後の確定より後の操作（追加・取り崩し・解放など）が台帳に1件もないときだけ。理由が必須
+- 台帳は追記のみ（更新・削除しない）。取り消しは逆向きの記録として足す
+- リスクの明細は `impactHours > 0`、発生確率は 1〜100% の整数。比率の明細は `0 < ratioPct ≤ 100`
 
 ### Task / Period / ManHour
 - `Period`: `startDate ≤ endDate`
@@ -242,6 +265,8 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 | WorkloadMergeService | assignee-workload | 複数WBS（プロジェクト）分の日別配分をユーザー単位で合算（分母は参画率キャップなしの標準勤務時間−個人予定） |
 | WorkloadWarningService | assignee-workload | 実現不可能タスクの検知（`NO_WORKING_DAYS`） |
 | SteadyWorkAllocationService | standing-work | 定常枠の日別配分（`PER_DAY` は稼働日に固定値、`PER_MONTH` は月額を稼働可能時間比で按分。参画率は見ない）と通常タスク配分との合流 |
+| evaluateBufferConsumption | buffer | バッファの消化率・バッファ残・出来高率と判定（健全／注意／危険） |
+| resolveBufferHourlyRate | buffer | バッファを金額に換算する単価の決定（WBS平均単価／デフォルト単価） |
 | ExternalLoadAwareCalendar | task-scheduling | 他WBS負荷を考慮した稼働カレンダー。参画率を「取り分の予約」として扱い、外部負荷を取り分外の時間から優先消費 |
 | TaskDependencyValidator | task-dependency | 循環参照チェック・重複検出・妥当性検証 |
 | TaskProgressCalculator | task | 実効進捗率計算（0/100法・50/50法・自己申告）、加重平均進捗率 |
@@ -270,6 +295,7 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
   - `ISyncLogRepository`, `IExcelWbsRepository`
   - `ITaskDependencyRepository`
   - `ITargetWbsQueryRepository`（未開始・進行中プロジェクトの最新WBSを解決。担当者別作業負荷ヒートマップの横断集計で使用。`kinds` で案件のみに絞れる）
+  - `IBufferPlanRepository`（バッファ計画。確定・取り消しは、計画・明細・台帳・確定時のタスク一覧を1つのトランザクションで保存する）
   - `ISteadyWorkPlanRepository`（定常枠。範囲と交差する枠を所属タスク情報付きで返す `findActiveByWbsIds`）
 
 ## 境界づけられたコンテキスト

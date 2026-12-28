@@ -129,6 +129,7 @@ export const SYMBOL = {
 
     // Standing Work（常設プロジェクトの定常枠）
     ISteadyWorkPlanRepository: Symbol.for('ISteadyWorkPlanRepository'),
+    IBufferPlanRepository: Symbol.for('IBufferPlanRepository'),
     IStandingWorkApplicationService: Symbol.for('IStandingWorkApplicationService'),
 
 
