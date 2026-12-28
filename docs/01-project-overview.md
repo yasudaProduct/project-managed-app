@@ -38,7 +38,6 @@ project-managed-app/
   mysql/                # 参照用MySQLの初期化・手順
   docker/               # ジョブ/コンテナ関連スクリプト（cron）
   docs/                 # ドキュメント（本書を含む）
-  jenkins/              # Jenkinsの設定例
   public/               # 静的ファイル
 ```
 
