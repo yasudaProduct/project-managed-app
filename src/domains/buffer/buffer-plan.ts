@@ -359,8 +359,8 @@ export class BufferPlan {
     const hours = requireHours(input.hours);
     const item = this.items.find((candidate) => candidate.id === input.itemId);
     if (!item) throw new BufferRuleError('明細が見つかりません');
-    const releasable = roundHours((item.securedHours ?? 0) - ledger.releasedHoursOf(input.itemId));
-    if (hours > releasable) throw new BufferRuleError(`この明細で解放できるのは、残り ${releasable}h までです`);
+    const unreleased = calculateUnreleasedHours(item, ledger);
+    if (hours > unreleased) throw new BufferRuleError(`この明細で解放できるのは、残り ${unreleased}h までです`);
     if (hours > unused) throw new BufferRuleError(`未使用の枠（${unused}h）を超えて解放できません`);
 
     return {
@@ -376,6 +376,13 @@ export class BufferPlan {
         destination: 'PROFIT_FORECAST',
       },
     };
+  }
+
+  /** 明細ごとの、解放できる工数の上限（その明細のまだ解放していない分までで、かつ未使用の枠まで） */
+  releasableHoursOf(ledger: BufferLedger, itemId: number): number {
+    const unused = this.requireUnused(ledger);
+    const item = this.items.find((candidate) => candidate.id === itemId);
+    return item ? Math.min(calculateUnreleasedHours(item, ledger), unused) : 0;
   }
 
   /** 見直し：リスクの明細の状態と、現在の発生確率を更新する。確保量は変わらない */
@@ -405,6 +412,11 @@ export class BufferPlan {
   private replaceItem(item: BufferItem): BufferPlan {
     return new BufferPlan({ ...this, items: this.items.map((current) => (current.id === item.id ? item : current)) });
   }
+}
+
+/** 明細の確保量のうち、まだ解放していない分 */
+function calculateUnreleasedHours(item: BufferItem, ledger: BufferLedger): number {
+  return roundHours((item.securedHours ?? 0) - ledger.releasedHoursOf(item.id ?? -1));
 }
 
 function requireHours(value: number): number {

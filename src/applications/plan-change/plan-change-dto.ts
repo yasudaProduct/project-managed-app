@@ -1,3 +1,5 @@
+import type { TaskInputOptions } from '@/applications/task/task-input-options';
+import type { BufferDrawdownCause } from '@/types/buffer';
 import type { PlanChangeCategory, PlanChangeItemType, PlanChangeSource } from '@/types/plan-change';
 
 /** タスクの基準。日付は UTC 0時の ISO 8601 */
@@ -48,6 +50,8 @@ export type PlanChangeTaskDto = {
   baseline: TaskBaselineDto;
   /** 着手済みなら基準は変えられない（削除はできる） */
   isStarted: boolean;
+  /** バッファの取り崩しで作ったタスクなら、削除も基準の変更もできない（取り崩しの取り消しで扱う） */
+  isDrawnDown: boolean;
 };
 
 /** 計画変更の記録1件 */
@@ -75,19 +79,31 @@ export type PlanChangeDto = {
 };
 
 /** 計画変更の画面に必要な情報 */
-export type PlanChangeOverviewDto = {
+export type PlanChangeOverviewDto = TaskInputOptions & {
   /** 登録に使う計画の版。未確定なら null（記録は不要で、タスクを直接変えられる） */
   planVersion: number | null;
   tasks: PlanChangeTaskDto[];
-  phases: { id: number; name: string }[];
-  assignees: { id: number; name: string }[];
   /** 記録（新しい順） */
   changes: PlanChangeDto[];
 };
 
-/** BAC の内訳（工数）。当初BAC ＋ 区分ごとの増減 ＋ 理由の記録がない差 ＝ 現在のBAC */
+/** BAC の内訳（工数）。当初BAC ＋ 取り崩し ＋ 区分ごとの増減 ＋ 理由の記録がない差 ＝ 現在のBAC */
 export type BacBreakdownDto = {
   initialHours: number;
+  /** バッファの取り崩し。取り消したものは含まない */
+  drawdown: {
+    hours: number;
+    entries: {
+      /** 台帳の記録のID */
+      id: number;
+      entryDate: string;
+      hours: number;
+      cause: BufferDrawdownCause;
+      reason: string;
+      taskNo: string;
+      taskName: string;
+    }[];
+  };
   /** すべての区分（変更がない区分は 0h） */
   categories: {
     category: PlanChangeCategory;

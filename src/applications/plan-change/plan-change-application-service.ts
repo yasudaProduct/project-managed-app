@@ -1,35 +1,31 @@
 import { inject, injectable } from 'inversify';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import { toActionResult } from '@/applications/shared/to-action-result';
+import { buildPlannedTask } from '@/applications/task/build-planned-task';
 import type { IPhaseRepository } from '@/applications/task/iphase-repository';
 import type { ITaskRepository } from '@/applications/task/itask-repository';
 import { buildManualSnapshot, buildTombstoneSnapshot } from '@/applications/task/progress-snapshot-input-builder';
+import { toTaskInputOptions } from '@/applications/task/task-input-options';
 import { findUserDisplayNames } from '@/applications/user/find-user-display-names';
 import type { IUserRepository } from '@/applications/user/iuser-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import { roundHours } from '@/domains/buffer/buffer-rounding';
-import type { BufferSourceTask } from '@/domains/buffer/buffer-baseline';
 import { PlanChange } from '@/domains/plan-change/plan-change';
 import {
   addTaskItem,
   changeBaselineItem,
   removeTaskItem,
   type PlanChangeItem,
-  type PlannedTask,
   type TaskBaseline,
 } from '@/domains/plan-change/plan-change-item';
 import { PlanChangeRuleError } from '@/domains/plan-change/plan-change-rule-error';
 import type { ITaskFactory } from '@/domains/task/interfaces/task-factory';
-import { ManHour } from '@/domains/task/man-hour';
-import { Period } from '@/domains/task/period';
-import { Task } from '@/domains/task/task';
-import { ManHourType } from '@/domains/task/value-object/man-hour-type';
-import { PeriodType } from '@/domains/task/value-object/period-type';
 import type { TaskNo } from '@/domains/task/value-object/task-id';
-import { TaskStatus } from '@/domains/task/value-object/task-status';
 import type { WbsAssignee } from '@/domains/wbs/wbs-assignee';
 import type { ActionResult } from '@/types/action-result';
 import { SYMBOL } from '@/types/symbol';
 import { calendarDateInTimeZone } from '@/utils/date-util';
+import { findPlannedTasks, type TargetTask } from './find-planned-tasks';
 import type { IPlanChangeRepository, PlanChangeTaskWrites } from './iplan-change-repository';
 import type {
   PlanChangeDto,
@@ -45,16 +41,13 @@ const TASK_NOT_FOUND = '変更するタスクが見つかりません。画面�
 
 type AddItemInput = Extract<PlanChangeItemInput, { type: 'ADD' }>;
 
-/** 変更の対象になる今のタスク。planned は記録に、task は書き込みに使う */
-type TargetTask = Readonly<{ planned: PlannedTask; task: Task }>;
-
 export interface IPlanChangeApplicationService {
   /** タスクの追加・削除・基準の変更を、計画変更として登録する必要があるか（バッファ計画の確定後か） */
   isPlanChangeRequired(wbsId: number): Promise<boolean>;
   /** 計画変更の画面に必要な情報（今のタスクの基準、登録の選択肢、これまでの記録） */
   getPlanChanges(wbsId: number): Promise<PlanChangeOverviewDto>;
-  /** タスクの追加・削除・基準の変更を、理由と一緒に1件の記録として登録する */
-  register(wbsId: number, userId: string, input: PlanChangeInput): Promise<ActionResult<void>>;
+  /** タスクの追加・削除・基準の変更を、理由と一緒に1件の記録として登録し、記録のIDを返す */
+  register(wbsId: number, userId: string, input: PlanChangeInput): Promise<ActionResult<{ id: number }>>;
 }
 
 /** 計画変更の記録のユースケース（docs/specs/15-buffer.md 8章） */
@@ -78,9 +71,9 @@ export class PlanChangeApplicationService implements IPlanChangeApplicationServi
   async getPlanChanges(wbsId: number): Promise<PlanChangeOverviewDto> {
     // 計画を先に読む。タスクを読むまでの間に計画が変わっても、登録するときの版の照合で検出できる
     const plan = await this.bufferPlanRepository.findByWbsId(wbsId);
-    const [ledger, targets, phases, assignees, changes] = await Promise.all([
-      this.bufferPlanRepository.findLedgerByWbsId(wbsId),
-      this.loadTargetTasks(wbsId),
+    const ledger = await this.bufferPlanRepository.findLedgerByWbsId(wbsId);
+    const [targets, phases, assignees, changes] = await Promise.all([
+      findPlannedTasks(this.bufferPlanRepository, this.taskRepository, wbsId, ledger),
       this.phaseRepository.findByWbsId(wbsId),
       this.wbsAssigneeRepository.findByWbsId(wbsId),
       this.planChangeRepository.findByWbsId(wbsId),
@@ -98,10 +91,7 @@ export class PlanChangeApplicationService implements IPlanChangeApplicationServi
         phaseName: phaseNames.get(task.phaseId) ?? null,
         baseline: toBaselineDto(baseline),
       })),
-      phases: phases.flatMap(({ id, name }) => (id === undefined ? [] : { id, name })),
-      assignees: assignees.flatMap(({ id, userId, userName }) =>
-        id === undefined ? [] : { id, name: userName ?? userId }
-      ),
+      ...toTaskInputOptions(phases, assignees),
       changes: changes
         .map((change) => ({
           ...toChangeDto(change),
@@ -112,19 +102,19 @@ export class PlanChangeApplicationService implements IPlanChangeApplicationServi
     };
   }
 
-  async register(wbsId: number, userId: string, input: PlanChangeInput): Promise<ActionResult<void>> {
-    return this.toResult(async () => {
+  async register(wbsId: number, userId: string, input: PlanChangeInput): Promise<ActionResult<{ id: number }>> {
+    return toActionResult([PlanChangeRuleError], async () => {
       const plan = await this.bufferPlanRepository.findByWbsId(wbsId);
       if (plan?.status !== 'CONFIRMED') throw new PlanChangeRuleError(NOT_CONFIRMED);
       if (plan.version !== input.planVersion) throw new PlanChangeRuleError(PLAN_CHANGED);
-      const [ledger, targets, assignees] = await Promise.all([
-        this.bufferPlanRepository.findLedgerByWbsId(wbsId),
-        this.loadTargetTasks(wbsId),
-        this.wbsAssigneeRepository.findByWbsId(wbsId),
-      ]);
+      const ledger = await this.bufferPlanRepository.findLedgerByWbsId(wbsId);
       const confirmationEntryId = ledger.confirmationEntry?.id;
       // 計画を読んだ直後に、確定が取り消された
       if (confirmationEntryId === undefined) throw new PlanChangeRuleError(PLAN_CHANGED);
+      const [targets, assignees] = await Promise.all([
+        findPlannedTasks(this.bufferPlanRepository, this.taskRepository, wbsId, ledger),
+        this.wbsAssigneeRepository.findByWbsId(wbsId),
+      ]);
 
       const taskNos = await this.assignTaskNos(wbsId, input.items, assignees);
       const change = PlanChange.create({
@@ -139,31 +129,10 @@ export class PlanChangeApplicationService implements IPlanChangeApplicationServi
         items: input.items.map((item) => toItem(item, targets, taskNos)),
       });
       const writes = await this.buildTaskWrites(wbsId, input.items, targets, taskNos, assignees);
-      if (!(await this.planChangeRepository.register(change, writes, plan.version))) {
-        throw new PlanChangeRuleError(PLAN_CHANGED);
-      }
+      const id = await this.planChangeRepository.register(change, writes, plan.version);
+      if (id === null) throw new PlanChangeRuleError(PLAN_CHANGED);
+      return { id };
     });
-  }
-
-  /**
-   * 今のタスクを、工程順・タスクNo順に返す（キーはタスクID）。
-   * 基準は、BAC の内訳がずれないように、EVM と同じ読み方の値（findSourceTasks）を使う
-   */
-  private async loadTargetTasks(wbsId: number): Promise<Map<number, TargetTask>> {
-    const [sourceTasks, tasks] = await Promise.all([
-      this.bufferPlanRepository.findSourceTasks(wbsId),
-      this.taskRepository.findActiveByWbsId(wbsId),
-    ]);
-    const tasksById = new Map(tasks.map((task) => [task.id, task]));
-    return new Map(
-      sourceTasks.flatMap((source): [number, TargetTask][] => {
-        const task = tasksById.get(source.taskId);
-        const baseline = resolveBaseline(source);
-        if (!task || !baseline) return [];
-        const { taskId, taskNo, name } = source;
-        return [[taskId, { planned: { taskId, taskNo, name, baseline, isStarted: task.isStarted() }, task }]];
-      })
-    );
   }
 
   /** 追加するタスクの工程と担当者を確かめて、タスクNoを決める */
@@ -195,7 +164,16 @@ export class PlanChangeApplicationService implements IPlanChangeApplicationServi
     const snapshotAt = new Date();
     const updates = items.flatMap((item) => (item.type === 'BASELINE_CHANGE' ? item : []));
     return {
-      creates: items.filter(isAddItem).map((item) => buildNewTask(wbsId, item, requireTaskNo(taskNos, item))),
+      creates: items.filter(isAddItem).map((item) =>
+        buildPlannedTask({
+          wbsId,
+          taskNo: requireTaskNo(taskNos, item),
+          name: item.name.trim(),
+          phaseId: item.phaseId,
+          assigneeId: item.assigneeId,
+          baseline: toBaseline(item.baseline),
+        })
+      ),
       updates: await Promise.all(
         updates.map(async ({ taskId, baseline }) => {
           const { task } = requireTarget(targets, taskId);
@@ -211,16 +189,6 @@ export class PlanChangeApplicationService implements IPlanChangeApplicationServi
         return { taskId: item.taskId, tombstone: buildTombstoneSnapshot(task, snapshotAt) };
       }),
     };
-  }
-
-  /** ルール違反（PlanChangeRuleError）だけを失敗の Result に変える。それ以外の障害はそのまま伝える */
-  private async toResult<T>(run: () => Promise<T>): Promise<ActionResult<T>> {
-    try {
-      return { success: true, data: await run() };
-    } catch (error) {
-      if (error instanceof PlanChangeRuleError) return { success: false, error: error.message };
-      throw error;
-    }
   }
 }
 
@@ -245,34 +213,6 @@ function toItem(
     case 'BASELINE_CHANGE':
       return changeBaselineItem(requireTarget(targets, item.taskId).planned, toBaseline(item.baseline));
   }
-}
-
-/** 追加するタスク。予定は基準と同じ値で始め、以後は通常の運用で変える */
-function buildNewTask(wbsId: number, item: AddItemInput, taskNo: TaskNo): Task {
-  const { startDate, endDate, manHours } = toBaseline(item.baseline);
-  return Task.create({
-    taskNo,
-    wbsId,
-    name: item.name.trim(),
-    phaseId: item.phaseId,
-    assigneeId: item.assigneeId ?? undefined,
-    status: new TaskStatus({ status: 'NOT_STARTED' }),
-    periods: (['YOTEI', 'KIJUN'] as const).map((type) =>
-      Period.create({
-        type: new PeriodType({ type }),
-        startDate,
-        endDate,
-        manHours: [ManHour.create({ kosu: manHours, type: new ManHourType({ type: 'NORMAL' }) })],
-      })
-    ),
-  });
-}
-
-/** 基準。未設定なら予定で代用する（確定の直前に作られたタスクなど、補われなかった場合に限る） */
-function resolveBaseline({ baseline, plan }: BufferSourceTask): TaskBaseline | null {
-  const schedule = baseline ?? plan;
-  if (schedule === null) return null;
-  return { ...schedule, manHours: baseline?.manHours ?? plan?.manHours ?? 0 };
 }
 
 function requireTarget(targets: ReadonlyMap<number, TargetTask>, taskId: number): TargetTask {

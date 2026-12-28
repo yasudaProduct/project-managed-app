@@ -1,28 +1,6 @@
 import { z } from 'zod';
 import { PLAN_CHANGE_CATEGORIES } from '@/types/plan-change';
-import { utcDateFromSlashYmd } from '@/utils/date-util';
-
-const requiredText = (label: string) => z.string().trim().min(1, `${label}を入力してください`);
-const requiredId = (message?: string) => z.number({ message }).int().positive();
-const invalidDate = (label: string) => `${label}を正しく入力してください`;
-
-/** 日付のみの値（UTC 0時の ISO 8601）。時刻が付いた値は、暦日がずれているおそれがあるため受け付けない */
-const utcDate = (label: string) =>
-  z
-    .string()
-    .datetime({ message: invalidDate(label) })
-    .refine((value) => new Date(value).getTime() % (24 * 60 * 60 * 1000) === 0, invalidDate(label));
-
-/** 画面で入力した日付（YYYY/MM/DD）。UTC 0時の ISO 8601 に変換する */
-const slashDate = (label: string) =>
-  z.string().transform((value, context) => {
-    try {
-      return utcDateFromSlashYmd(value).toISOString();
-    } catch {
-      context.addIssue({ code: z.ZodIssueCode.custom, message: invalidDate(label) });
-      return z.NEVER;
-    }
-  });
+import { requiredId, requiredText, slashDate, utcDate } from '../schemas';
 
 const HOURS_MESSAGE = '基準工数は0以上の数値で入力してください';
 const hours = z.number({ message: HOURS_MESSAGE }).min(0, HOURS_MESSAGE).finite(HOURS_MESSAGE);
@@ -53,13 +31,18 @@ const createItemsSchema = (
     .min(1, '変更するタスクがありません');
 };
 
+/** スコープ変更の承認の情報 */
+export const scopeChangeApprovalSchema = z.object({
+  isPaid: z.boolean(),
+  approver: requiredText('承認者'),
+  approvedOn: utcDate('承認日'),
+});
+
 /** 計画変更の登録の入力。区分ごとの条件（承認が必要、合計が0h など）はドメインで検証する */
 export const planChangeSchema = z.object({
   planVersion: z.number().int().min(0),
   category: z.enum(PLAN_CHANGE_CATEGORIES, { message: '区分を選択してください' }),
-  approval: z
-    .object({ isPaid: z.boolean(), approver: requiredText('承認者'), approvedOn: utcDate('承認日') })
-    .nullable(),
+  approval: scopeChangeApprovalSchema.nullable(),
   description: requiredText('説明'),
   items: createItemsSchema(utcDate, hours),
 });

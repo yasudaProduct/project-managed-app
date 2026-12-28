@@ -27,13 +27,12 @@ export class PlanChangeRepository implements IPlanChangeRepository {
     return rows.map(toPlanChange);
   }
 
-  async register(change: PlanChange, writes: PlanChangeTaskWrites, planVersion: number): Promise<boolean> {
+  async register(change: PlanChange, writes: PlanChangeTaskWrites, planVersion: number): Promise<number | null> {
     return prisma.$transaction(
       async (tx) => {
-        if (!(await lockConfirmedPlanTx(tx, change.wbsId, planVersion))) return false;
+        if (!(await lockConfirmedPlanTx(tx, change.wbsId, planVersion))) return null;
         const createdIds = await this.applyTaskWrites(tx, change.wbsId, writes);
-        await createPlanChangeTx(tx, change, createdIds);
-        return true;
+        return createPlanChangeTx(tx, change, createdIds);
       },
       // タスクの件数分の書き込みがあるため、既定の5秒では足りないことがある（TaskRepository の差分適用と同じ値）
       { timeout: 30000, maxWait: 30000 }
