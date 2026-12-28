@@ -118,6 +118,11 @@ export class BufferLedger {
     );
   }
 
+  /** 取り消されていない取り崩しで作ったタスクか */
+  isDrawnTask(taskId: number | undefined): boolean {
+    return taskId !== undefined && this.activeDrawdowns.some(({ task }) => task.taskId === taskId);
+  }
+
   /** 明細ごとの、解放した工数の合計 */
   releasedHoursOf(itemId: number): number {
     return roundHours(
@@ -135,6 +140,11 @@ export class BufferLedger {
     if (confirmedAt === -1 || types.lastIndexOf('CONFIRM_CANCEL') > confirmedAt) return [];
     return this.entries.slice(confirmedAt);
   }
+}
+
+/** 取り崩しで作ったタスクの、削除と基準の変更を断る理由（docs/specs/15-buffer.md 7.4） */
+export function describeDrawnTaskProtection(taskNo: string): string {
+  return `バッファの取り崩しで作ったタスクは、削除も基準の変更もできません。変えるときは、先に取り崩しを取り消してください（${taskNo}）`;
 }
 
 /** 未使用の枠 = 確保量 − 取り崩し累計 − 解放累計 */

@@ -1,3 +1,4 @@
+import { describeDrawnTaskProtection } from '@/domains/buffer/buffer-ledger';
 import { removeFloatError } from '@/domains/buffer/buffer-rounding';
 import type { PlanChangeItemType } from '@/types/plan-change';
 import { PlanChangeRuleError } from './plan-change-rule-error';
@@ -18,6 +19,8 @@ export type PlannedTask = Readonly<{
   baseline: TaskBaseline;
   /** 着手済みか（Task.isStarted） */
   isStarted: boolean;
+  /** 取り消されていない取り崩しで作ったタスクか（BufferLedger.isDrawnTask） */
+  isDrawnDown: boolean;
 }>;
 
 /**
@@ -67,6 +70,7 @@ export function reclassifyTaskItem(task: PlannedTask): PlanChangeItem {
 
 /** タスクの削除。着手済みでも、理由を付ければ削除できる（実績は残り、超過として計上される） */
 export function removeTaskItem(task: PlannedTask): PlanChangeItem {
+  assertNotDrawnDown(task);
   return {
     type: 'REMOVE',
     taskId: task.taskId,
@@ -80,6 +84,7 @@ export function removeTaskItem(task: PlannedTask): PlanChangeItem {
 
 /** 基準（工数・日程）の変更。未着手のタスクだけ */
 export function changeBaselineItem(task: PlannedTask, after: TaskBaseline): PlanChangeItem {
+  assertNotDrawnDown(task);
   if (task.isStarted) throw new PlanChangeRuleError(`着手済みのタスクの基準は変えられません（${task.taskNo}）`);
   assertBaseline(task.taskNo, after);
   if (isSameBaseline(task.baseline, after)) throw new PlanChangeRuleError(`基準が変わっていません（${task.taskNo}）`);
@@ -92,6 +97,11 @@ export function changeBaselineItem(task: PlannedTask, after: TaskBaseline): Plan
     after,
     deltaHours: removeFloatError(after.manHours - task.baseline.manHours),
   };
+}
+
+/** 取り崩しで作ったタスクの増減は、台帳に記録する。計画変更でも扱うと、BAC の内訳で二重に数えてしまう */
+function assertNotDrawnDown({ isDrawnDown, taskNo }: PlannedTask): void {
+  if (isDrawnDown) throw new PlanChangeRuleError(describeDrawnTaskProtection(taskNo));
 }
 
 function assertBaseline(taskNo: string, { startDate, endDate, manHours }: TaskBaseline): void {

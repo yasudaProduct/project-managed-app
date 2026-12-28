@@ -54,6 +54,11 @@ describe('analyzeReserve', () => {
     expect(requiredOf([ratio(1, null)], [task(1, 600, 600), task(2, 480, 480)])).toEqual([0]);
   });
 
+  it('予定を基準より増やしたタスクで出来高が BAC を超えても、必要量はマイナスにしない', () => {
+    // 出来高は予定工数で計算するため、基準 600h のタスクが予定 700h で完了すると 700h になる
+    expect(requiredOf([ratio(1, null), ratio(2, 1)], [task(1, 600, 700), task(2, 50, 0)])).toEqual([0, 0]);
+  });
+
   it('明細ごとに 0.01h に丸めてから合計する（画面に並ぶ値と合計を一致させる）', () => {
     const result = analyzeReserve({
       items: [ratio(1, null, 7.5), ratio(2, null, 7.5)],

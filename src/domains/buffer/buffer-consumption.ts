@@ -22,23 +22,38 @@ export type BufferConsumptionInput = Readonly<{
   margins: BufferZoneMargins;
 }>;
 
-export type BufferConsumption = Readonly<{
-  /** 確保量 */
-  secured: number;
+/** 今使える量 */
+export type BufferBalance = Readonly<{
   /** 未使用の枠 = 確保量 − 取り崩し累計 − 解放累計 */
   unused: number;
   /** 現在の超過 = max(0, AC − EV) */
   overrun: number;
   /** バッファ残 = 未使用の枠 − 現在の超過。不足はマイナスで表す */
   remaining: number;
-  /** 消化量 = 取り崩し累計 ＋ 現在の超過 */
-  consumed: number;
-  /** 消化率(%)。すべて解放して分母がなくなったときは null */
-  consumptionPct: number | null;
-  /** 出来高率(%) */
-  progressPct: number;
-  zone: BufferZone;
 }>;
+
+export type BufferConsumption = BufferBalance &
+  Readonly<{
+    /** 確保量 */
+    secured: number;
+    /** 消化量 = 取り崩し累計 ＋ 現在の超過 */
+    consumed: number;
+    /** 消化率(%)。すべて解放して分母がなくなったときは null */
+    consumptionPct: number | null;
+    /** 出来高率(%) */
+    progressPct: number;
+    zone: BufferZone;
+  }>;
+
+/** 未使用の枠・現在の超過・バッファ残を計算する。totals・ev・ac は同じ単位で渡す */
+export function calculateBufferBalance(
+  totals: BufferTotals,
+  { ev, ac }: Readonly<{ ev: number; ac: number }>
+): BufferBalance {
+  const unused = calculateUnused(totals);
+  const overrun = roundHours(Math.max(0, ac - ev));
+  return { unused, overrun, remaining: roundHours(unused - overrun) };
+}
 
 /**
  * バッファの消化と判定を計算する（docs/specs/15-buffer.md 7.2・9章）。
@@ -46,18 +61,15 @@ export type BufferConsumption = Readonly<{
  */
 export function evaluateBufferConsumption(input: BufferConsumptionInput): BufferConsumption {
   const { totals, ev, ac, bac, margins } = input;
-  const overrun = roundHours(Math.max(0, ac - ev));
-  const unused = calculateUnused(totals);
-  const consumed = roundHours(totals.drawn + overrun);
+  const balance = calculateBufferBalance(totals, { ev, ac });
+  const consumed = roundHours(totals.drawn + balance.overrun);
   const available = totals.secured - totals.released;
   const consumptionPct = available > 0 ? (consumed * 100) / available : null;
   const progressPct = bac > 0 ? (ev * 100) / bac : 0;
 
   return {
+    ...balance,
     secured: totals.secured,
-    unused,
-    overrun,
-    remaining: roundHours(unused - overrun),
     consumed,
     consumptionPct,
     progressPct,
@@ -74,7 +86,7 @@ export type DrawdownJudgement = 'WITHIN_REMAINING' | 'OVER_REMAINING' | 'OVER_UN
  */
 export function judgeDrawdown(
   hours: number,
-  limits: Pick<BufferConsumption, 'unused' | 'remaining'>
+  limits: Pick<BufferBalance, 'unused' | 'remaining'>
 ): DrawdownJudgement {
   if (hours > limits.unused) return 'OVER_UNUSED';
   return hours > limits.remaining ? 'OVER_REMAINING' : 'WITHIN_REMAINING';

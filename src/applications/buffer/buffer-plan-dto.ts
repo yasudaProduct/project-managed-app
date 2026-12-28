@@ -1,8 +1,12 @@
 import type {
-  BufferLedgerEntryType,
+  BufferDrawdownCause,
+  BufferDrawnTaskHandling,
+  BufferItemOrigin,
   BufferPlanStatus,
   BufferProbabilityLevel,
   BufferProbabilityPcts,
+  BufferReleaseDestination,
+  BufferRiskStatus,
 } from '@/types/buffer';
 import type { EvmBufferCostMethod } from '@/types/evm-buffer-cost-method';
 
@@ -34,6 +38,8 @@ export type BufferItemDto = {
   /** 確保量。計画中は今のタスクから計算した値、確定後は固定した値 */
   securedHours: number;
   releaseCondition: string | null;
+  /** 当初の明細か、確定後の「追加」の明細か */
+  origin: BufferItemOrigin;
 } & (
   | {
       type: 'RISK';
@@ -44,21 +50,27 @@ export type BufferItemDto = {
       /** 登録した時点の発生確率(%) */
       probabilityPct: number;
       probabilityReason: string;
+      status: BufferRiskStatus;
+      /** 見直しで更新する、現在の発生確率 */
+      currentProbabilityLevel: BufferProbabilityLevel;
+      currentProbabilityPct: number;
     }
   | {
       type: 'RATIO';
       phaseId: number | null;
       /** 対象の工程名。WBS 全体なら null */
       phaseName: string | null;
+      /** 対象のスコープ変更（計画変更の記録のID）。スコープ変更で増えた範囲の明細だけが持つ */
+      scopeChangeId: number | null;
       targetHours: number;
       ratioPct: number;
       ratioReason: string;
     }
 );
 
+/** 台帳の記録。種類ごとに、対象の明細や作ったタスクなどを持つ */
 export type BufferLedgerEntryDto = {
   id: number;
-  type: BufferLedgerEntryType;
   /** 日付のみ（UTC 0時の ISO 8601） */
   entryDate: string;
   hours: number;
@@ -66,7 +78,33 @@ export type BufferLedgerEntryDto = {
   reason: string | null;
   /** 判断者の表示名 */
   decidedBy: string;
-};
+} & (
+  | { type: 'CONFIRM' | 'CONFIRM_CANCEL' }
+  | {
+      type: 'ADDITION';
+      itemTitle: string;
+      approver: string;
+      /** 日付のみ（UTC 0時の ISO 8601） */
+      approvedOn: string;
+    }
+  | {
+      type: 'DRAWDOWN';
+      cause: BufferDrawdownCause;
+      /** 発生したリスクの明細の内容。計画漏れなら null */
+      itemTitle: string | null;
+      taskNo: string;
+      taskName: string;
+      /** 取り消し済みか */
+      isCanceled: boolean;
+    }
+  | {
+      type: 'DRAWDOWN_CANCEL';
+      /** 取り消した取り崩しの記録のID */
+      canceledEntryId: number;
+      taskHandling: BufferDrawnTaskHandling;
+    }
+  | { type: 'RELEASE'; itemTitle: string; destination: BufferReleaseDestination }
+);
 
 export type BufferPlanDto = {
   status: BufferPlanStatus;

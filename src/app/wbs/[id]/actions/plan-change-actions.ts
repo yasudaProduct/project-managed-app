@@ -26,8 +26,11 @@ export async function getPlanChanges(wbsId: number): Promise<PlanChangeOverviewD
   return getPlanChangeService().getPlanChanges(idSchema.parse(wbsId));
 }
 
-/** タスクの追加・削除・基準の変更を、理由と一緒に1件の記録として登録する */
-export async function registerPlanChange(wbsId: number, input: PlanChangeInput): Promise<ActionResult<void>> {
+/** タスクの追加・削除・基準の変更を、理由と一緒に1件の記録として登録し、記録のIDを返す */
+export async function registerPlanChange(
+  wbsId: number,
+  input: PlanChangeInput
+): Promise<ActionResult<{ id: number }>> {
   const parsed = z.object({ wbsId: idSchema, input: planChangeSchema }).safeParse({ wbsId, input });
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
   const userId = await getCurrentUserId();

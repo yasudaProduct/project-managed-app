@@ -13,6 +13,7 @@ import { TaskProgressCalculator } from "@/domains/task/task-progress-calculator"
 import type { ProgressMeasurementMethod } from "@/types/progress-measurement";
 import type { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
 import type { IBufferPlanRepository } from "@/applications/buffer/ibuffer-plan-repository";
+import { describeDrawnTaskProtection } from "@/domains/buffer/buffer-ledger";
 import { calendarDateInTimeZone } from "@/utils/date-util";
 import { buildManualSnapshot, buildTombstoneSnapshot } from "./progress-snapshot-input-builder";
 
@@ -234,8 +235,9 @@ export class TaskApplicationService implements ITaskApplicationService {
         if (kijun === "incomplete") {
             return { success: false, error: KIJUN_INCOMPLETE_ERROR };
         }
-        if (kijun && isKijunChanged(task, kijun) && (await this.isBufferPlanConfirmed(task.wbsId))) {
-            return { success: false, error: planChangeRequired("基準を直接変更できません") };
+        if (kijun && isKijunChanged(task, kijun)) {
+            const refusal = await this.refuseAfterConfirmation(task, "基準を直接変更できません");
+            if (refusal) return { success: false, error: refusal };
         }
 
         // 重複確認 ドメインサービス
@@ -277,6 +279,18 @@ export class TaskApplicationService implements ITaskApplicationService {
         return plan?.status === "CONFIRMED";
     }
 
+    /**
+     * 確定後に、今あるタスクの BAC か基準が変わる変更を断る理由。確定していなければ null。
+     * 取り崩しで作ったタスクは計画変更でも扱えないため、取り崩しの取り消しを案内する（同 7.4）
+     */
+    private async refuseAfterConfirmation(task: Task, refusal: string): Promise<string | null> {
+        if (!(await this.isBufferPlanConfirmed(task.wbsId))) return null;
+        const ledger = await this.bufferPlanRepository.findLedgerByWbsId(task.wbsId);
+        return ledger.isDrawnTask(task.id)
+            ? describeDrawnTaskProtection(task.taskNo.getValue())
+            : planChangeRequired(refusal);
+    }
+
     public async deleteTask(id: number): Promise<{ success: boolean; error?: string }> {
         try {
             const task = await this.taskRepository.findById(id);
@@ -284,9 +298,8 @@ export class TaskApplicationService implements ITaskApplicationService {
                 return { success: false, error: "タスクが存在しません" };
             }
 
-            if (await this.isBufferPlanConfirmed(task.wbsId)) {
-                return { success: false, error: planChangeRequired("タスクを直接削除できません") };
-            }
+            const refusal = await this.refuseAfterConfirmation(task, "タスクを直接削除できません");
+            if (refusal) return { success: false, error: refusal };
 
             const tombstone = buildTombstoneSnapshot(task, new Date());
             await this.taskRepository.delete(id, tombstone);

@@ -1,4 +1,4 @@
-import { evaluateBufferConsumption, judgeDrawdown } from '@/domains/buffer/buffer-consumption';
+import { calculateBufferBalance, evaluateBufferConsumption, judgeDrawdown } from '@/domains/buffer/buffer-consumption';
 
 /** バッファの消化と判定（docs/specs/15-buffer.md 7.2・9章。数値は付録の計算例） */
 describe('evaluateBufferConsumption', () => {
@@ -116,6 +116,23 @@ describe('evaluateBufferConsumption', () => {
         zone: 'healthy',
       });
     });
+  });
+});
+
+/** バッファ残（docs/specs/15-buffer.md 7.2）。取り崩しの上限の判定とリザーブ分析で使う */
+describe('calculateBufferBalance', () => {
+  const totals = { secured: 170, drawn: 80, released: 0 };
+
+  it('未使用の枠から、現在の超過を引く', () => {
+    expect(calculateBufferBalance(totals, { ev: 540, ac: 575 })).toEqual({ unused: 90, overrun: 35, remaining: 55 });
+  });
+
+  it('予算内で進んでいても、余りはバッファ残に足さない', () => {
+    expect(calculateBufferBalance(totals, { ev: 540, ac: 500 })).toEqual({ unused: 90, overrun: 0, remaining: 90 });
+  });
+
+  it('不足はマイナスで表す', () => {
+    expect(calculateBufferBalance(totals, { ev: 540, ac: 640.5 })).toEqual({ unused: 90, overrun: 100.5, remaining: -10.5 });
   });
 });
 

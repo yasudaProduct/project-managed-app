@@ -2,6 +2,7 @@
 import { ITaskRepository, ManualSnapshotContext } from "@/applications/task/itask-repository";
 import { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
 import type { IBufferPlanRepository } from "@/applications/buffer/ibuffer-plan-repository";
+import { BufferLedger } from "@/domains/buffer/buffer-ledger";
 import { BufferPlan } from "@/domains/buffer/buffer-plan";
 import { TaskApplicationService } from "@/applications/task/task-application-service";
 import { Task } from "@/domains/task/task";
@@ -15,6 +16,7 @@ import { Phase } from "@/domains/phase/phase";
 import { PhaseCode } from "@/domains/phase/phase-code";
 import { ManHour } from "@/domains/task/man-hour";
 import { ManHourType } from "@/domains/task/value-object/man-hour-type";
+import { ledgerEntry } from "@/__tests__/helpers/buffer-ledger-helper";
 
 // Jestのモック機能を使用してリポジトリをモック化
 jest.mock("@/applications/task/itask-repository");
@@ -64,6 +66,7 @@ describe('TaskApplicationService', () => {
     // バッファ計画がまだない（確定前）
     bufferPlanRepository = {
       findByWbsId: jest.fn().mockResolvedValue(null),
+      findLedgerByWbsId: jest.fn().mockResolvedValue(new BufferLedger([])),
     } as unknown as jest.Mocked<IBufferPlanRepository>;
 
     taskApplicationService = new TaskApplicationService(
@@ -778,6 +781,39 @@ describe('TaskApplicationService', () => {
         const [, saved] = taskRepository.update.mock.calls.at(-1)!;
         expect([saved.name, saved.getYoteiKosus(), saved.getKijunKosus()]).toEqual(['変更後の名前', 30, 8]);
       }
+    });
+
+    describe('取り崩しで作ったタスク', () => {
+      const drawnTaskProtected = {
+        success: false,
+        error:
+          'バッファの取り崩しで作ったタスクは、削除も基準の変更もできません。変えるときは、先に取り崩しを取り消してください（D1-0001）',
+      };
+
+      beforeEach(() => {
+        bufferPlanRepository.findLedgerByWbsId.mockResolvedValue(
+          new BufferLedger([
+            ledgerEntry('CONFIRM', { id: 50 }),
+            ledgerEntry('DRAWDOWN', { id: 51, task: { taskId: 1, taskNo: 'D1-0001', name: 'テストタスク' } }),
+          ])
+        );
+      });
+
+      it('削除も基準の変更もできず、取り崩しの取り消しを案内すること', async () => {
+        await expect(taskApplicationService.deleteTask(1)).resolves.toEqual(drawnTaskProtected);
+        await expect(
+          taskApplicationService.updateTask(updateArgs({ kijunStart, kijunEnd, kijunKosu: 9 }))
+        ).resolves.toEqual(drawnTaskProtected);
+
+        expect(taskRepository.delete).not.toHaveBeenCalled();
+        expect(taskRepository.update).not.toHaveBeenCalled();
+      });
+
+      it('予定・状態・進捗などは変更できること', async () => {
+        const args = updateArgs({ yoteiStart: startDate, yoteiEnd: endDate, yoteiKosu: 30, progressRate: 50 });
+
+        await expect(taskApplicationService.updateTask(args)).resolves.toMatchObject({ success: true });
+      });
     });
 
     it('計画中（確定の取り消し後を含む）なら、これまでどおり変更できること', async () => {

@@ -31,13 +31,14 @@ const task = (taskId: number, taskNo: string, name: string, manHours: number, is
   phaseName: "設計",
   baseline: { startDate: iso("2026-10-05"), endDate: iso("2026-10-09"), manHours },
   isStarted,
+  isDrawnDown: false,
 });
 
 /** 計画変更の登録画面（docs/specs/15-buffer.md 8章） */
 describe("PlanChangeForm", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    (registerPlanChange as jest.Mock).mockResolvedValue({ success: true, data: undefined });
+    (registerPlanChange as jest.Mock).mockResolvedValue({ success: true, data: { id: 31 } });
     render(
       <PlanChangeForm
         wbsId={3}

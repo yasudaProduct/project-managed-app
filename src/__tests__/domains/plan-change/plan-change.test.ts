@@ -24,6 +24,7 @@ describe('計画変更の記録', () => {
     name: `タスク${taskNo}`,
     baseline: baseline(manHours),
     isStarted: false,
+    isDrawnDown: false,
     ...overrides,
   });
   const addItem = (taskNo: string, manHours: number) =>
@@ -114,8 +115,18 @@ describe('計画変更の記録', () => {
       expect(() => changeBaselineItem(task('D3-0009', 10), invalid)).toThrow(new PlanChangeRuleError(message));
     });
 
+    it('取り崩しで作ったタスクは、削除も基準の変更もできない（取り崩しの取り消しで扱う）', () => {
+      const drawn = task('D1-0009', 80, { isDrawnDown: true });
+      const refused = new PlanChangeRuleError(
+        'バッファの取り崩しで作ったタスクは、削除も基準の変更もできません。変えるときは、先に取り崩しを取り消してください（D1-0009）'
+      );
+
+      expect(() => removeTaskItem(drawn)).toThrow(refused);
+      expect(() => changeBaselineItem(drawn, baseline(60))).toThrow(refused);
+    });
+
     it('取り崩しで作ったタスクは、今あるタスクのまま、追加として引き継げる', () => {
-      expect(reclassifyTaskItem(task('D1-0009', 80, { isStarted: true }))).toEqual({
+      expect(reclassifyTaskItem(task('D1-0009', 80, { isStarted: true, isDrawnDown: true }))).toEqual({
         type: 'ADD',
         taskId: task('D1-0009', 80).taskId,
         taskNo: 'D1-0009',

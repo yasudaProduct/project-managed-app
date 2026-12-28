@@ -314,6 +314,16 @@ describe('BufferPlan の確定後の操作', () => {
       );
     });
 
+    it('明細ごとに、解放できる工数の上限を示す', () => {
+      // 比率 100h のうち 80h を解放した。未使用の枠は 170h − 80h ＝ 90h
+      const released = ledgerOf(ledgerEntry('RELEASE', { itemId: 1, hours: 80 }));
+      expect([1, 2, 99].map((itemId) => plan.releasableHoursOf(released, itemId))).toEqual([20, 70, 0]);
+
+      // さらに 60h を取り崩すと、未使用の枠の 30h までになる
+      const drawn = ledgerOf(ledgerEntry('RELEASE', { itemId: 1, hours: 80 }), ledgerEntry('DRAWDOWN', { id: 52, hours: 60 }));
+      expect([1, 2].map((itemId) => plan.releasableHoursOf(drawn, itemId))).toEqual([20, 30]);
+    });
+
     it('この計画にない明細は解放できない', () => {
       expect(() => plan.release(ledgerOf(), { ...input, itemId: 99 })).toThrow(
         new BufferRuleError('明細が見つかりません')

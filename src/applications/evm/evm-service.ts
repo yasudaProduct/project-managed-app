@@ -107,6 +107,14 @@ type PhaseScope = {
 };
 
 /** 現在メトリクスとスケジュール予測（工数モード・プロジェクト設定の測定方式／予測方式） */
+/** 現在の出来高と実績（工数） */
+export type CurrentProgressHours = {
+  earnedHours: number;
+  actualHours: number;
+  /** タスクごとの基準工数と出来高 */
+  tasks: { taskId: number; phaseId: number | null; baseManHours: number; earnedHours: number }[];
+};
+
 export type EvmSummary = {
   currentMetrics: EvmMetrics;
   scheduleForecast: ScheduleForecast;
@@ -166,6 +174,8 @@ export interface IEvmService {
     wbsId: number,
     options?: EvmDashboardOptions
   ): Promise<EvmDashboardData>;
+  /** バッファの操作に使う、現在の出来高と実績（工数モード。現在メトリクスと同じ値） */
+  getCurrentProgressHours(wbsId: number, now?: Date): Promise<CurrentProgressHours>;
   /** 現在メトリクスとスケジュール予測だけを求める軽量版（ポートフォリオ一覧用。時系列は計算しない） */
   getEvmSummary(wbsId: number, now?: Date): Promise<EvmSummary>;
   /**
@@ -500,14 +510,13 @@ export class EvmService implements IEvmService {
     return { status: 'CONFIRMED', ...consumption, ...margins };
   }
 
-  /** 当初BACと現在のBACの差を、有効な確定に対する計画変更の記録で説明する */
+  /** 当初BACと現在のBACの差を、有効な確定に対する取り崩しと計画変更の記録で説明する */
   private async loadBacBreakdown(
     wbsId: number,
     ledger: BufferLedger,
     currentHours: number
   ): Promise<BacBreakdownDto | null> {
-    const confirmationEntryId = ledger.confirmationEntry?.id;
-    if (confirmationEntryId === undefined) return null;
+    if (ledger.confirmationEntry === null) return null;
     const [plan, changes] = await Promise.all([
       this.bufferPlanRepository.findByWbsId(wbsId),
       this.planChangeRepository.findByWbsId(wbsId),
@@ -516,7 +525,7 @@ export class EvmService implements IEvmService {
     return buildBacBreakdown({
       initialHours: plan.confirmation.initialBacHours,
       currentHours,
-      confirmationEntryId,
+      ledger,
       changes,
     });
   }
@@ -589,6 +598,25 @@ export class EvmService implements IEvmService {
       wbsData, currentMetrics.ev, this.computeDateRange(wbsData, now), now, calculationMode, method, businessDayCounter
     );
     return { currentMetrics, scheduleForecast };
+  }
+
+  async getCurrentProgressHours(wbsId: number, now: Date = new Date()): Promise<CurrentProgressHours> {
+    const calculationMode: EvmCalculationMode = 'hours';
+    const wbsData = await this.wbsEvmRepository.getWbsEvmData(wbsId, now);
+    const method = wbsData.settings?.progressMeasurementMethod ?? 'SELF_REPORTED';
+    const computeCumulativeAc = await this.buildCumulativeAcFn(wbsId, now, calculationMode);
+
+    const tasks = wbsData.tasks.map((task) => ({
+      taskId: task.taskId,
+      phaseId: task.meta?.phaseId ?? null,
+      baseManHours: task.baseManHours,
+      earnedHours: task.getEarnedValue(now, calculationMode, method, now),
+    }));
+    return {
+      earnedHours: tasks.reduce((sum, task) => sum + task.earnedHours, 0),
+      actualHours: computeCumulativeAc(now),
+      tasks,
+    };
   }
 
   async getEvmDashboardDataSerialized(

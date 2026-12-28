@@ -11,5 +11,5 @@ export function createUnconfirmedBufferPlanRepository(): IBufferPlanRepository {
 
 /** 計画変更の記録がないリポジトリ。計画変更を扱わない EVM のテストで使う */
 export function createEmptyPlanChangeRepository(): IPlanChangeRepository {
-  return { findByWbsId: async () => [], register: async () => false };
+  return { findByWbsId: async () => [], register: async () => null };
 }

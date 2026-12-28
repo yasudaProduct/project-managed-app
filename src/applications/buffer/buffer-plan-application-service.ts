@@ -1,5 +1,6 @@
 import { inject, injectable } from 'inversify';
 import type { IProjectSettingsRepository } from '@/applications/project-settings/iproject-settings-repository';
+import { toActionResult } from '@/applications/shared/to-action-result';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
 import type { IPhaseRepository } from '@/applications/task/iphase-repository';
 import { findUserDisplayNames } from '@/applications/user/find-user-display-names';
@@ -8,19 +9,13 @@ import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-re
 import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
 import { resolveBaselines, type BaselineFill } from '@/domains/buffer/buffer-baseline';
 import { resolveBufferHourlyRate } from '@/domains/buffer/buffer-hourly-rate';
-import {
-  RatioBufferItem,
-  RiskBufferItem,
-  type BufferItem,
-  type BufferTargetTask,
-} from '@/domains/buffer/buffer-item';
-import type { BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
+import type { BufferItem, BufferTargetTask } from '@/domains/buffer/buffer-item';
+import type { BufferLedger } from '@/domains/buffer/buffer-ledger';
 import { BufferPlan, type ConfirmedBufferPlan } from '@/domains/buffer/buffer-plan';
 import { roundHours } from '@/domains/buffer/buffer-rounding';
 import { BufferRuleError } from '@/domains/buffer/buffer-rule-error';
 import { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
 import type { ActionResult } from '@/types/action-result';
-import type { BufferProbabilityLevel } from '@/types/buffer';
 import { withProjectSettingsDefaults } from '@/types/project-settings';
 import { SYMBOL } from '@/types/symbol';
 import { calendarDateInTimeZone } from '@/utils/date-util';
@@ -32,6 +27,7 @@ import type {
   BufferLedgerEntryDto,
   BufferPlanDto,
 } from './buffer-plan-dto';
+import { buildBufferItem } from './build-buffer-item';
 import type { IBufferPlanRepository } from './ibuffer-plan-repository';
 
 const PLAN_CHANGED = 'バッファ計画が確定されているか、変更されています。画面を読み込み直してください';
@@ -84,13 +80,13 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
       bacHours: roundHours(baselineTasks.reduce((sum, task) => sum + task.baseManHours, 0)),
       confirmation: plan.confirmation,
       canCancelConfirmation: plan.status === 'CONFIRMED' && !ledger.hasOperations,
-      history: await this.toHistory(ledger.entries),
+      history: await this.toHistory(ledger, plan.items),
       probabilityPcts: systemSettings.bufferProbabilityPcts,
     };
   }
 
   async addItem(wbsId: number, input: BufferItemInput): Promise<ActionResult<void>> {
-    return this.toResult(async () => {
+    return toActionResult([BufferRuleError], async () => {
       if (!(await this.wbsRepository.findById(wbsId))) throw new BufferRuleError('WBSが見つかりません');
       const item = await this.buildItem(wbsId, input);
       if (!(await this.bufferPlanRepository.addItem(wbsId, item))) throw new BufferRuleError(PLAN_CHANGED);
@@ -98,7 +94,7 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
   }
 
   async updateItem(wbsId: number, itemId: number, input: BufferItemInput): Promise<ActionResult<void>> {
-    return this.toResult(async () => {
+    return toActionResult([BufferRuleError], async () => {
       const plan = await this.loadPlan(wbsId);
       const current = plan.items.find((item) => item.id === itemId);
       if (!current) throw new BufferRuleError('明細が見つかりません');
@@ -109,13 +105,13 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
   }
 
   async deleteItem(wbsId: number, itemId: number): Promise<ActionResult<void>> {
-    return this.toResult(async () => {
+    return toActionResult([BufferRuleError], async () => {
       if (!(await this.bufferPlanRepository.deleteItem(wbsId, itemId))) throw new BufferRuleError(PLAN_CHANGED);
     });
   }
 
   async previewConfirmation(wbsId: number): Promise<ActionResult<BufferConfirmationPreview>> {
-    return this.toResult(async () => {
+    return toActionResult([BufferRuleError], async () => {
       // 確定者は確認の内容に影響しないため、空で組み立てる（保存はしない）
       const { confirmed, fills } = await this.prepareConfirmation(wbsId, '');
       return {
@@ -131,7 +127,7 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
   }
 
   async confirm(wbsId: number, userId: string, reviewed: BufferConfirmationSummary): Promise<ActionResult<void>> {
-    return this.toResult(async () => {
+    return toActionResult([BufferRuleError], async () => {
       const { confirmed, fills } = await this.prepareConfirmation(wbsId, userId);
       if (!isSameSummary(toSummary(confirmed), reviewed)) throw new BufferRuleError(REVIEW_AGAIN);
       if (!(await this.bufferPlanRepository.confirm(confirmed, fills))) throw new BufferRuleError(REVIEW_AGAIN);
@@ -139,7 +135,7 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
   }
 
   async cancelConfirmation(wbsId: number, userId: string, reason: string): Promise<ActionResult<void>> {
-    return this.toResult(async () => {
+    return toActionResult([BufferRuleError], async () => {
       // 計画を先に読む。台帳を読むまでの間に操作が記録されても、保存時の版の照合で検出できる
       const plan = await this.loadPlan(wbsId);
       const ledger = await this.bufferPlanRepository.findLedgerByWbsId(wbsId);
@@ -195,52 +191,69 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
 
   /** 入力から明細を組み立てる。current は更新前の明細（新規登録では省略） */
   private async buildItem(wbsId: number, input: BufferItemInput, current?: BufferItem): Promise<BufferItem> {
-    if (input.type === 'RISK') {
-      return RiskBufferItem.create({
-        ...input,
-        id: current?.id,
-        probabilityPct: await this.resolveProbabilityPct(input.probabilityLevel, current),
-      });
-    }
-    if (input.phaseId !== null) {
-      const phases = await this.phaseRepository.findByWbsId(wbsId);
-      if (!phases.some((phase) => phase.id === input.phaseId)) {
-        throw new BufferRuleError('対象の工程がこのWBSにありません');
-      }
-    }
-    return RatioBufferItem.create({ ...input, id: current?.id });
+    const [phases, systemSettings] = await Promise.all([
+      this.phaseRepository.findByWbsId(wbsId),
+      this.systemSettingsRepository.get(),
+    ]);
+    return buildBufferItem(input, { phases, probabilityPcts: systemSettings.bufferProbabilityPcts, current });
   }
 
-  /** 段階を変えない更新では、登録した時点の値を保つ。新規登録か段階の変更なら、今のシステム設定の値を使う */
-  private async resolveProbabilityPct(level: BufferProbabilityLevel, current?: BufferItem): Promise<number> {
-    if (current?.type === 'RISK' && current.probabilityLevel === level) return current.probabilityPct;
-    return (await this.systemSettingsRepository.get()).bufferProbabilityPcts[level];
-  }
-
-  private async toHistory(entries: ReadonlyArray<BufferLedgerEntry>): Promise<BufferLedgerEntryDto[]> {
+  private async toHistory(
+    { entries, activeDrawdowns }: BufferLedger,
+    items: ReadonlyArray<BufferItem>
+  ): Promise<BufferLedgerEntryDto[]> {
     const displayNameOf = await findUserDisplayNames(
       this.userRepository,
       entries.map((entry) => entry.decidedBy)
     );
-    return entries.map((entry) => ({
-      id: entry.id ?? 0,
-      type: entry.type,
-      entryDate: entry.entryDate.toISOString(),
-      hours: entry.hours,
-      amount: entry.amount,
-      reason: entry.reason,
-      decidedBy: displayNameOf(entry.decidedBy),
-    }));
-  }
-
-  /** ルール違反（BufferRuleError）だけを失敗の Result に変える。それ以外の障害はそのまま伝える */
-  private async toResult<T>(run: () => Promise<T>): Promise<ActionResult<T>> {
-    try {
-      return { success: true, data: await run() };
-    } catch (error) {
-      if (error instanceof BufferRuleError) return { success: false, error: error.message };
-      throw error;
-    }
+    const titleOf = (itemId: number | null): string => items.find((item) => item.id === itemId)?.title ?? '';
+    return entries.map((entry): BufferLedgerEntryDto => {
+      const common = {
+        id: entry.id ?? 0,
+        entryDate: entry.entryDate.toISOString(),
+        hours: entry.hours,
+        amount: entry.amount,
+        reason: entry.reason,
+        decidedBy: displayNameOf(entry.decidedBy),
+      };
+      switch (entry.type) {
+        case 'CONFIRM':
+        case 'CONFIRM_CANCEL':
+          return { ...common, type: entry.type };
+        case 'ADDITION':
+          return {
+            ...common,
+            type: entry.type,
+            itemTitle: titleOf(entry.itemId),
+            approver: entry.approver,
+            approvedOn: entry.approvedOn.toISOString(),
+          };
+        case 'DRAWDOWN':
+          return {
+            ...common,
+            type: entry.type,
+            cause: entry.cause,
+            itemTitle: entry.itemId === null ? null : titleOf(entry.itemId),
+            taskNo: entry.task.taskNo,
+            taskName: entry.task.name,
+            isCanceled: !activeDrawdowns.includes(entry),
+          };
+        case 'DRAWDOWN_CANCEL':
+          return {
+            ...common,
+            type: entry.type,
+            canceledEntryId: entry.canceledEntryId,
+            taskHandling: entry.taskHandling,
+          };
+        case 'RELEASE':
+          return {
+            ...common,
+            type: entry.type,
+            itemTitle: titleOf(entry.itemId),
+            destination: entry.destination,
+          };
+      }
+    });
   }
 }
 
@@ -254,6 +267,7 @@ function toItemDto(
     title: item.title,
     securedHours: item.calculateSecuredHours(tasks),
     releaseCondition: item.releaseCondition,
+    origin: item.origin,
   };
   if (item.type === 'RISK') {
     return {
@@ -265,6 +279,9 @@ function toItemDto(
       probabilityLevel: item.probabilityLevel,
       probabilityPct: item.probabilityPct,
       probabilityReason: item.probabilityReason,
+      status: item.status,
+      currentProbabilityLevel: item.currentProbabilityLevel,
+      currentProbabilityPct: item.currentProbabilityPct,
     };
   }
   return {
@@ -272,6 +289,7 @@ function toItemDto(
     type: 'RATIO',
     phaseId: item.phaseId,
     phaseName: item.phaseId === null ? null : (phaseNames.get(item.phaseId) ?? null),
+    scopeChangeId: item.scopeChangeId,
     targetHours: item.calculateTargetHours(tasks),
     ratioPct: item.ratioPct,
     ratioReason: item.ratioReason,

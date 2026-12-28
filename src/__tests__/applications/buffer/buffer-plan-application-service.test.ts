@@ -165,8 +165,27 @@ describe('BufferPlanApplicationService', () => {
 
       expect(result.securedHours).toBe(92);
       expect(result.items).toEqual([
-        expect.objectContaining({ id: 1, type: 'RISK', securedHours: 32, probabilityPct: 40, impactHours: 80 }),
-        expect.objectContaining({ id: 2, type: 'RATIO', securedHours: 60, targetHours: 600, phaseId: 10, phaseName: '設計' }),
+        expect.objectContaining({
+          id: 1,
+          type: 'RISK',
+          origin: 'INITIAL',
+          securedHours: 32,
+          probabilityPct: 40,
+          impactHours: 80,
+          status: 'OPEN',
+          currentProbabilityLevel: 'MEDIUM',
+          currentProbabilityPct: 40,
+        }),
+        expect.objectContaining({
+          id: 2,
+          type: 'RATIO',
+          origin: 'INITIAL',
+          securedHours: 60,
+          targetHours: 600,
+          phaseId: 10,
+          phaseName: '設計',
+          scopeChangeId: null,
+        }),
       ]);
     });
 
@@ -201,6 +220,56 @@ describe('BufferPlanApplicationService', () => {
           reason: null,
           decidedBy: '山田PM',
         },
+      ]);
+    });
+
+    it('確定後の操作は、種類ごとの内容（対象の明細・作ったタスクなど）と一緒に返す', async () => {
+      const addition = RatioBufferItem.createForScopeChange(
+        { id: 3, title: '追加した範囲のブレ', ratioPct: 10, ratioReason: '当初と同じ', securedHours: 20 },
+        { id: 31, deltaHours: 200 }
+      ).asAddition();
+      const { plan } = planOf([riskItem.occur(), ratioItem, addition]).confirm({
+        tasks: [{ taskId: 11, taskNo: 'D1-0001', phaseId: 10, baseManHours: 600, costPerHour: 5000 }],
+        hourlyRate: 6000,
+        rateMethod: 'AVERAGE_RATE',
+        confirmedOn: d('2026-10-01'),
+        confirmedBy: 'pm-1',
+      });
+      bufferPlanRepository.findByWbsId.mockResolvedValue(plan);
+      const task = { taskId: 100, taskNo: 'D1-0100', name: '連携処理の作り直し' };
+      bufferPlanRepository.findLedgerByWbsId.mockResolvedValue(
+        new BufferLedger([
+          ledgerEntry('CONFIRM', { id: 90 }),
+          ledgerEntry('ADDITION', { id: 91, itemId: 3, approver: '部門長', approvedOn: d('2026-10-15') }),
+          ledgerEntry('DRAWDOWN', { id: 92, cause: 'RISK_OCCURRENCE', itemId: 1, task }),
+          ledgerEntry('DRAWDOWN', { id: 93, cause: 'OMISSION', itemId: null, task: { ...task, taskId: 101 } }),
+          ledgerEntry('DRAWDOWN_CANCEL', { id: 94, canceledEntryId: 93, taskHandling: 'RECLASSIFY' }),
+          ledgerEntry('RELEASE', { id: 95, itemId: 2 }),
+        ])
+      );
+
+      const { items, history } = await service.getBufferPlan(wbsId);
+
+      expect(items[0]).toMatchObject({ status: 'OCCURRED' });
+      expect(items[2]).toMatchObject({ origin: 'ADDITION', scopeChangeId: 31, targetHours: 200, securedHours: 20 });
+      expect(history.slice(1)).toEqual([
+        expect.objectContaining({
+          type: 'ADDITION',
+          itemTitle: '追加した範囲のブレ',
+          approver: '部門長',
+          approvedOn: '2026-10-15T00:00:00.000Z',
+        }),
+        expect.objectContaining({
+          type: 'DRAWDOWN',
+          cause: 'RISK_OCCURRENCE',
+          itemTitle: '外部API仕様の確定遅れ',
+          taskNo: 'D1-0100',
+          taskName: '連携処理の作り直し',
+          isCanceled: false,
+        }),
+        expect.objectContaining({ type: 'DRAWDOWN', cause: 'OMISSION', itemTitle: null, isCanceled: true }),
+        expect.objectContaining({ type: 'DRAWDOWN_CANCEL', canceledEntryId: 93, taskHandling: 'RECLASSIFY' }),
+        expect.objectContaining({ type: 'RELEASE', itemTitle: '見積もりのブレ', destination: 'PROFIT_FORECAST' }),
       ]);
     });
 

@@ -19,8 +19,9 @@ export interface IPlanChangeRepository {
 
   /**
    * 記録とタスクの変更を1つのトランザクションで保存する。
-   * バッファ計画が確定済みでないか、planVersion を読み込んだ後に計画が変わっていれば、何も書き込まず false を返す。
+   * バッファ計画が確定済みでないか、planVersion を読み込んだ後に計画が変わっていれば、何も書き込まず null を返す。
    * @param planVersion 変更の内容を決めるときに読み込んだ、バッファ計画の版
+   * @returns 記録のID
    */
-  register(change: PlanChange, writes: PlanChangeTaskWrites, planVersion: number): Promise<boolean>;
+  register(change: PlanChange, writes: PlanChangeTaskWrites, planVersion: number): Promise<number | null>;
 }

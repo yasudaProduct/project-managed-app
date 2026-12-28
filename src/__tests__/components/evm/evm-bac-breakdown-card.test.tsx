@@ -12,6 +12,7 @@ const change = (id: number, deltaHours: number, description: string, approval: {
 });
 const breakdown: BacBreakdownDto = {
   initialHours: 1000,
+  drawdown: { hours: 0, entries: [] },
   categories: [
     {
       category: "SCOPE_CHANGE",
@@ -51,6 +52,35 @@ describe("EvmBacBreakdownCard", () => {
     expect(screen.getByText(/タスクAを/).closest("li")).toHaveTextContent("2026/10/20 タスクAを A1・A2 に分割0h");
   });
 
+  it("取り崩しは、理由の区分と作ったタスクを添えて示す", () => {
+    const drawdown: BacBreakdownDto["drawdown"] = {
+      hours: 80,
+      entries: [
+        {
+          id: 51,
+          entryDate: "2026-10-18T00:00:00.000Z",
+          hours: 80,
+          cause: "RISK_OCCURRENCE",
+          reason: "外部API仕様の確定が遅れた",
+          taskNo: "D1-0051",
+          taskName: "連携処理の作り直し",
+        },
+      ],
+    };
+    render(<EvmBacBreakdownCard wbsId={3} breakdown={{ ...breakdown, drawdown, currentHours: 1280 }} />);
+
+    expect(screen.getByText("バッファの取り崩し").closest("[data-breakdown-row]")).toHaveTextContent("1件+80h");
+    expect(screen.getByText(/D1-0051/).closest("li")).toHaveTextContent(
+      "2026/10/18 D1-0051 連携処理の作り直し（リスクの発生：外部API仕様の確定が遅れた）+80h"
+    );
+  });
+
+  it("取り崩しがなければ、取り崩しの行は出さない", () => {
+    render(<EvmBacBreakdownCard wbsId={3} breakdown={breakdown} />);
+
+    expect(screen.queryByText("バッファの取り崩し")).not.toBeInTheDocument();
+  });
+
   it("理由の記録がない差があれば、警告する", () => {
     render(<EvmBacBreakdownCard wbsId={3} breakdown={{ ...breakdown, currentHours: 1215, unexplainedHours: 15 }} />);
 
@@ -58,7 +88,7 @@ describe("EvmBacBreakdownCard", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("計画変更として記録されていない変更があります");
   });
 
-  it("変更がなければ、その旨を示す", () => {
+  it("取り崩しも計画変更もなければ、その旨を示す", () => {
     render(
       <EvmBacBreakdownCard
         wbsId={3}
@@ -70,6 +100,6 @@ describe("EvmBacBreakdownCard", () => {
       />
     );
 
-    expect(screen.getByText("確定してからの計画変更はありません。")).toBeInTheDocument();
+    expect(screen.getByText("確定してからの取り崩しと計画変更はありません。")).toBeInTheDocument();
   });
 });

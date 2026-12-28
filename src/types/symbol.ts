@@ -134,6 +134,7 @@ export const SYMBOL = {
     // Buffer（バッファ計画と計画変更の記録）
     IBufferPlanRepository: Symbol.for('IBufferPlanRepository'),
     IBufferPlanApplicationService: Symbol.for('IBufferPlanApplicationService'),
+    IBufferOperationApplicationService: Symbol.for('IBufferOperationApplicationService'),
     IPlanChangeRepository: Symbol.for('IPlanChangeRepository'),
     IPlanChangeApplicationService: Symbol.for('IPlanChangeApplicationService'),
 

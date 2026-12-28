@@ -65,5 +65,6 @@ function calculateRequiredHours(
     return item.phaseId === null || phaseId === item.phaseId;
   };
   const remainingWork = tasks.filter(isTarget).reduce((sum, task) => sum + task.baseManHours - task.earnedHours, 0);
-  return roundHours((remainingWork * item.ratioPct) / 100);
+  // 出来高は予定工数で計算するため、予定を基準より増やしたタスクがあると、残作業がマイナスになりうる
+  return roundHours((Math.max(0, remainingWork) * item.ratioPct) / 100);
 }

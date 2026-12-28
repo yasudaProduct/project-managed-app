@@ -63,6 +63,7 @@ describe('PlanChangeRepository Integration Tests', () => {
     name: task.name,
     baseline: baseline(task.getKijunKosus()!),
     isStarted: task.isStarted(),
+    isDrawnDown: false,
   });
   const snapshotOf = (task: Task, isRemoved = false) => ({
     wbsId: testIds.wbsId,
@@ -169,7 +170,7 @@ describe('PlanChangeRepository Integration Tests', () => {
         }),
         version
       )
-    ).resolves.toBe(true);
+    ).resolves.toEqual(expect.any(Number));
 
     // タスク：追加したタスクは予定と基準を持ち、基準の変更は予定に影響しない
     const added = await loadTask('T-9');
@@ -234,7 +235,7 @@ describe('PlanChangeRepository Integration Tests', () => {
 
       await expect(
         repository.register(buildChange(confirmationEntryId, {}), writes({ creates: [newTask('T-9', 30)] }), version - 1)
-      ).resolves.toBe(false);
+      ).resolves.toBeNull();
 
       await expectNothingSaved();
       expect((await loadPlanState()).version).toBe(version);
@@ -251,7 +252,7 @@ describe('PlanChangeRepository Integration Tests', () => {
       for (const loaded of [version, version + 1]) {
         await expect(
           repository.register(buildChange(confirmationEntryId, {}), writes({ creates: [newTask('T-9', 30)] }), loaded)
-        ).resolves.toBe(false);
+        ).resolves.toBeNull();
       }
 
       await expectNothingSaved();

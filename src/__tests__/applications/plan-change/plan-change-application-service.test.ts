@@ -44,6 +44,12 @@ describe('PlanChangeApplicationService', () => {
     ledgerEntry('CONFIRM', { id: 22 }),
   ]);
 
+  // タスク1は、取り崩しで作った
+  const drawnLedger = new BufferLedger([
+    ...ledger.entries,
+    ledgerEntry('DRAWDOWN', { id: 23, task: { taskId: 1, taskNo: 'D1-0001', name: '画面設計' } }),
+  ]);
+
   const schedule = (manHours: number | null, start = '2026-10-05', end = '2026-10-09') => ({
     startDate: d(start),
     endDate: d(end),
@@ -120,7 +126,7 @@ describe('PlanChangeApplicationService', () => {
     // 日本時間では 10/20 の朝。UTC では前日
     jest.useFakeTimers({ now: new Date('2026-10-19T23:00:00.000Z') });
     planChangeRepository.findByWbsId.mockResolvedValue([]);
-    planChangeRepository.register.mockResolvedValue(true);
+    planChangeRepository.register.mockResolvedValue(31);
     bufferPlanRepository.findByWbsId.mockResolvedValue(planOf(true));
     bufferPlanRepository.findLedgerByWbsId.mockResolvedValue(ledger);
     bufferPlanRepository.findSourceTasks.mockResolvedValue(sourceTasks);
@@ -183,11 +189,19 @@ describe('PlanChangeApplicationService', () => {
 
       expect(overview.planVersion).toBe(4);
       expect(overview.tasks).toEqual([
-        { taskId: 1, taskNo: 'D1-0001', name: '画面設計', phaseName: '設計', baseline: baselineInput(40), isStarted: false },
-        { taskId: 2, taskNo: 'D1-0002', name: '帳票設計', phaseName: '設計', baseline: baselineInput(60), isStarted: true },
+        { taskId: 1, taskNo: 'D1-0001', name: '画面設計', phaseName: '設計', baseline: baselineInput(40), isStarted: false, isDrawnDown: false },
+        { taskId: 2, taskNo: 'D1-0002', name: '帳票設計', phaseName: '設計', baseline: baselineInput(60), isStarted: true, isDrawnDown: false },
       ]);
       expect(overview.phases).toEqual([{ id: 10, name: '設計' }, { id: 20, name: '実装' }]);
       expect(overview.assignees).toEqual([{ id: 5, name: '担当 五郎' }]);
+    });
+
+    it('取り崩しで作ったタスクを見分けられる（計画変更の対象にできないため）', async () => {
+      bufferPlanRepository.findLedgerByWbsId.mockResolvedValue(drawnLedger);
+
+      const { tasks } = await service.getPlanChanges(wbsId);
+
+      expect(tasks.map(({ taskId, isDrawnDown }) => [taskId, isDrawnDown])).toEqual([[1, true], [2, false]]);
     });
 
     it('未確定なら planVersion は null（記録は不要で、登録できない）', async () => {
@@ -233,7 +247,8 @@ describe('PlanChangeApplicationService', () => {
         })
       );
 
-      expect(result).toEqual({ success: true, data: undefined });
+      // 続けてバッファを追加できるように、記録のIDを返す
+      expect(result).toEqual({ success: true, data: { id: 31 } });
       const { change, writes, version } = registered();
       expect(version).toBe(4);
       expect(change).toMatchObject({
@@ -335,6 +350,20 @@ describe('PlanChangeApplicationService', () => {
         await expectRefused({ items: [{ ...add, assigneeId: 99 }] }, '追加するタスクの担当者が、このWBSにいません');
       });
 
+      it('取り崩しで作ったタスクを変えようとしている', async () => {
+        bufferPlanRepository.findLedgerByWbsId.mockResolvedValue(drawnLedger);
+
+        for (const item of [
+          { type: 'REMOVE', taskId: 1 } as const,
+          { type: 'BASELINE_CHANGE', taskId: 1, baseline: baselineInput(80) } as const,
+        ]) {
+          await expectRefused(
+            { items: [item] },
+            'バッファの取り崩しで作ったタスクは、削除も基準の変更もできません。変えるときは、先に取り崩しを取り消してください（D1-0001）'
+          );
+        }
+      });
+
       it('計画変更のルールに反している（着手済みのタスクの基準、合計が0hでない組み替え）', async () => {
         await expectRefused(
           { items: [{ type: 'BASELINE_CHANGE', taskId: 2, baseline: baselineInput(80) }] },
@@ -348,7 +377,7 @@ describe('PlanChangeApplicationService', () => {
     });
 
     it('保存するまでの間に計画が変わっていたら、読み込み直してもらう', async () => {
-      planChangeRepository.register.mockResolvedValue(false);
+      planChangeRepository.register.mockResolvedValue(null);
 
       await expect(service.register(wbsId, 'pm-1', input())).resolves.toEqual({
         success: false,

@@ -7,18 +7,21 @@ import type { TxClient } from '@/infrastructures/task/task-tx-writer';
  * 計画変更の記録を、トランザクション内で1件追記する。
  * 計画変更の登録と、取り崩しの取り消し（作ったタスクの付け替え）で共用する。
  * @param createdIds 同じトランザクションで追加したタスクの「タスクNo → ID」
+ * @returns 記録のID
  */
 export async function createPlanChangeTx(
   tx: TxClient,
   change: PlanChange,
   createdIds: ReadonlyMap<string, number> = new Map()
-): Promise<void> {
-  await tx.planChange.create({
+): Promise<number> {
+  const { id } = await tx.planChange.create({
     data: {
       ...toColumns(change),
       items: { create: change.items.map((item) => toItemColumns(item, createdIds)) },
     },
+    select: { id: true },
   });
+  return id;
 }
 
 function toColumns(change: PlanChange) {

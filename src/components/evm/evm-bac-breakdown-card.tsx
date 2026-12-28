@@ -4,12 +4,14 @@ import { ChevronRight } from "lucide-react";
 import type { BacBreakdownDto } from "@/applications/plan-change/plan-change-dto";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BUFFER_DRAWDOWN_CAUSE_LABELS } from "@/types/buffer";
 import { PLAN_CHANGE_CATEGORY_LABELS } from "@/types/plan-change";
 import { formatBufferHours, formatSignedHours } from "@/utils/buffer-format";
 import { formatDate } from "@/utils/date-util";
 
-/** BAC の内訳（docs/specs/15-buffer.md 8章）。当初BAC から現在の BAC までの差を、計画変更の記録で説明する */
+/** BAC の内訳（docs/specs/15-buffer.md 8章）。当初BAC から現在の BAC までの差を、取り崩しと計画変更の記録で説明する */
 export function EvmBacBreakdownCard({ wbsId, breakdown }: { wbsId: number; breakdown: BacBreakdownDto }) {
+  const { drawdown } = breakdown;
   const changedCategories = breakdown.categories.filter(({ changes }) => changes.length > 0);
 
   return (
@@ -22,32 +24,35 @@ export function EvmBacBreakdownCard({ wbsId, breakdown }: { wbsId: number; break
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
         <Row label="当初BAC" value={formatBufferHours(breakdown.initialHours)} />
+        {drawdown.entries.length > 0 && (
+          <ExpandableRow
+            label="バッファの取り崩し"
+            hours={drawdown.hours}
+            records={drawdown.entries.map((entry) => ({
+              id: entry.id,
+              date: entry.entryDate,
+              hours: entry.hours,
+              text: `${entry.taskNo} ${entry.taskName}（${BUFFER_DRAWDOWN_CAUSE_LABELS[entry.cause]}：${entry.reason}）`,
+            }))}
+          />
+        )}
         {changedCategories.map(({ category, deltaHours, changes }) => (
-          <details key={category} className="group">
-            <summary className="flex cursor-pointer list-none justify-between" data-breakdown-row>
-              <span className="flex items-center gap-1">
-                <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" />
-                {PLAN_CHANGE_CATEGORY_LABELS[category]}
-                <span className="ml-1 text-xs text-muted-foreground">{`${changes.length}件`}</span>
-              </span>
-              <span>{formatSignedHours(deltaHours)}</span>
-            </summary>
-            <ul className="my-1 space-y-1 border-l pl-3 text-xs text-muted-foreground">
-              {changes.map((change) => (
-                <li key={change.id} className="flex justify-between gap-4">
-                  <span>
-                    {`${formatDate(new Date(change.changedOn), "YYYY/MM/DD")} ${change.description}`}
-                    {change.approval &&
-                      `（${change.approval.isPaid ? "有償" : "無償"}、承認：${change.approval.approver}）`}
-                  </span>
-                  <span className="shrink-0">{formatSignedHours(change.deltaHours)}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
+          <ExpandableRow
+            key={category}
+            label={PLAN_CHANGE_CATEGORY_LABELS[category]}
+            hours={deltaHours}
+            records={changes.map(({ id, changedOn, deltaHours: hours, description, approval }) => ({
+              id,
+              date: changedOn,
+              hours,
+              text: approval
+                ? `${description}（${approval.isPaid ? "有償" : "無償"}、承認：${approval.approver}）`
+                : description,
+            }))}
+          />
         ))}
-        {changedCategories.length === 0 && (
-          <p className="text-muted-foreground">確定してからの計画変更はありません。</p>
+        {drawdown.entries.length === 0 && changedCategories.length === 0 && (
+          <p className="text-muted-foreground">確定してからの取り崩しと計画変更はありません。</p>
         )}
         {breakdown.unexplainedHours !== 0 && (
           <>
@@ -67,6 +72,32 @@ export function EvmBacBreakdownCard({ wbsId, breakdown }: { wbsId: number; break
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+type BreakdownRecord = { id: number; date: string; text: string; hours: number };
+
+/** 増減の合計。開くと、もとになった記録を示す */
+function ExpandableRow({ label, hours, records }: { label: string; hours: number; records: BreakdownRecord[] }) {
+  return (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none justify-between" data-breakdown-row>
+        <span className="flex items-center gap-1">
+          <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" />
+          {label}
+          <span className="ml-1 text-xs text-muted-foreground">{`${records.length}件`}</span>
+        </span>
+        <span>{formatSignedHours(hours)}</span>
+      </summary>
+      <ul className="my-1 space-y-1 border-l pl-3 text-xs text-muted-foreground">
+        {records.map((record) => (
+          <li key={record.id} className="flex justify-between gap-4">
+            <span>{`${formatDate(new Date(record.date), "YYYY/MM/DD")} ${record.text}`}</span>
+            <span className="shrink-0">{formatSignedHours(record.hours)}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
