@@ -339,14 +339,14 @@ export function TaskModal({
           // id: values.id,
           name: values.name,
           periods: [
+            // 日付は、その暦日のUTC深夜0時（ISO 8601）で送る
             // ここはservice側で作成する
             {
-              startDate: values.yoteiStartDate,
-              endDate: values.yoteiEndDate,
+              startDate: utcDateFromSlashYmd(values.yoteiStartDate).toISOString(),
+              endDate: utcDateFromSlashYmd(values.yoteiEndDate).toISOString(),
               type: "YOTEI",
               kosus: [{ kosu: values.yoteiKosu, type: "NORMAL" }],
             },
-            // 基準は、その暦日のUTC深夜0時（ISO 8601）で送る
             ...(hasKijun
               ? [
                   {
@@ -375,17 +375,11 @@ export function TaskModal({
           });
         }
       } else {
-        console.log("values.yoteiStartDate", values.yoteiStartDate);
-        console.log("values.yoteiEndDate", values.yoteiEndDate);
-        console.log("values.yoteiStartDate", new Date(values.yoteiStartDate));
-        console.log("values.yoteiEndDate", new Date(values.yoteiEndDate));
-        console.log("newDate", new Date());
-
         const result = await updateTask(wbsId, {
           id: Number(task.id),
           name: values.name,
-          yoteiStart: new Date(values.yoteiStartDate),
-          yoteiEnd: new Date(values.yoteiEndDate),
+          yoteiStart: utcDateFromSlashYmd(values.yoteiStartDate),
+          yoteiEnd: utcDateFromSlashYmd(values.yoteiEndDate),
           yoteiKosu: values.yoteiKosu,
           // 基準を空のまま保存したときは送らない（今の基準を維持する）
           ...(hasKijun
