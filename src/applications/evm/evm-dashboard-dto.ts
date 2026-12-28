@@ -11,6 +11,7 @@ import type {
   EvmComparison,
   EvmBufferStatus,
 } from '@/applications/evm/evm-service';
+import type { BacBreakdownDto } from '@/applications/plan-change/plan-change-dto';
 
 export type { EvmBreakdownRow, EvmBufferStatus };
 
@@ -98,6 +99,8 @@ export type EvmDashboardData = {
   comparison: { previousMetrics: EvmMetricsData } | null;
   /** バッファの消化と判定（フェーズを指定したときは null） */
   buffer: EvmBufferStatus | null;
+  /** BAC の内訳（工数）。未確定のときと、フェーズを指定したときは null */
+  bacBreakdown: BacBreakdownDto | null;
 };
 
 export function serializeEvmMetrics(metrics: EvmMetrics): EvmMetricsData {
@@ -167,6 +170,7 @@ export function serializeEvmDashboardData(result: {
   assigneeBreakdown: EvmBreakdownRow[];
   comparison?: EvmComparison | null;
   buffer?: EvmBufferStatus | null;
+  bacBreakdown?: BacBreakdownDto | null;
 }): EvmDashboardData {
   // タスク明細のEVは、合計EVと同じ「解決済みの測定方式」で算出する（明細と合計の不一致を防ぐ）
   const progressMethod = result.currentMetrics.progressMethod;
@@ -199,5 +203,6 @@ export function serializeEvmDashboardData(result: {
       ? { previousMetrics: serializeEvmMetrics(result.comparison.previousMetrics) }
       : null,
     buffer: result.buffer ?? null,
+    bacBreakdown: result.bacBreakdown ?? null,
   };
 }
