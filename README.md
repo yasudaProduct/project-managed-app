@@ -36,6 +36,9 @@ GEPPO_DATABASE_URL=mysql://test_user:test_password@localhost:3307/project_manage
 
 NEXT_PUBLIC_BASE_URL=http:localhost:3000
 
+# バッファ計画の確定を使えるようにする（true のときだけ有効。機能がそろうまで本番では設定しない）
+BUFFER_CONFIRMATION_ENABLED=
+
 # Push Notification VAPID Keys
 CRON_SECRET=
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=
