@@ -178,7 +178,7 @@
   - API ルートでは `createApiResponse` / `createApiError` を基本とし、レスポンス形を統一する。
   - 会社休日APIのように Zod を使う場合は、`error instanceof z.ZodError` を 400/422 にマップし `errors` に詳細を返す。
   - `getCurrentUserIdOrThrow` 等で投げられる Unauthorized は 401 にマップする（メッセージは一般化）。
-  - インポート系は `createImportResponse` / `createImportError` を用い、集計値・エラー配列を返す（例: `src/app/api/import/wbs/route.ts`）。
+  - インポートの実行はジョブの作成として受け付け、`createImportResponse` で作成したジョブを 201 で返す（例: `src/app/api/import-jobs/route.ts`）。完了は待たず、集計値・エラーはジョブの取得（`src/app/api/import-jobs/[id]/route.ts`）で返す。
 
 ### API レスポンス標準
 
