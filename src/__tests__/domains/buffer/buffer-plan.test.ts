@@ -1,3 +1,4 @@
+import { ledgerEntry } from '@/__tests__/helpers/buffer-ledger-helper';
 import { RatioBufferItem, RiskBufferItem } from '@/domains/buffer/buffer-item';
 import { BufferLedger } from '@/domains/buffer/buffer-ledger';
 import { BufferPlan } from '@/domains/buffer/buffer-plan';
@@ -155,7 +156,7 @@ describe('BufferPlan', () => {
 
     it('台帳に操作が1件でもあれば取り消せない', () => {
       const { plan, entry } = planning().confirm(confirmInput);
-      const ledger = new BufferLedger([entry, { ...entry, type: 'RELEASE', hours: 10, amount: 60000 }]);
+      const ledger = new BufferLedger([entry, ledgerEntry('RELEASE')]);
 
       expect(() => plan.cancelConfirmation(ledger, cancelInput)).toThrow(
         new BufferRuleError('確定後にバッファの操作が記録されているため、確定を取り消せません')

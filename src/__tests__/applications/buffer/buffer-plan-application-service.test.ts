@@ -1,9 +1,10 @@
+import { ledgerEntry } from '@/__tests__/helpers/buffer-ledger-helper';
 import 'reflect-metadata';
 import { BufferPlanApplicationService } from '@/applications/buffer/buffer-plan-application-service';
 import type { BufferItemInput } from '@/applications/buffer/buffer-plan-dto';
 import type { BufferSourceTask } from '@/domains/buffer/buffer-baseline';
 import { RatioBufferItem, RiskBufferItem, type BufferItem } from '@/domains/buffer/buffer-item';
-import { BufferLedger, type BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
+import { BufferLedger } from '@/domains/buffer/buffer-ledger';
 import { BufferPlan } from '@/domains/buffer/buffer-plan';
 import { Phase } from '@/domains/phase/phase';
 import { PhaseCode } from '@/domains/phase/phase-code';
@@ -211,9 +212,8 @@ describe('BufferPlanApplicationService', () => {
         confirmedOn: d('2026-10-01'),
         confirmedBy: 'gone',
       });
-      const release: BufferLedgerEntry = { ...entry, id: 91, type: 'RELEASE', hours: 10, amount: 60000 };
       bufferPlanRepository.findByWbsId.mockResolvedValue(plan);
-      bufferPlanRepository.findLedgerByWbsId.mockResolvedValue(new BufferLedger([{ id: 90, ...entry }, release]));
+      bufferPlanRepository.findLedgerByWbsId.mockResolvedValue(new BufferLedger([{ id: 90, ...entry }, ledgerEntry('RELEASE', { id: 91 })]));
 
       const result = await service.getBufferPlan(wbsId);
 

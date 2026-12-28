@@ -1,15 +1,10 @@
+import { ledgerEntry } from '@/__tests__/helpers/buffer-ledger-helper';
 import { BufferLedger, type BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
 
 /** バッファの台帳（docs/specs/15-buffer.md 7章・15章） */
 describe('BufferLedger', () => {
-  const entry = (type: BufferLedgerEntry['type'], hours: number, amount = hours * 6000): BufferLedgerEntry => ({
-    type,
-    hours,
-    amount,
-    entryDate: new Date('2026-10-01T00:00:00.000Z'),
-    reason: null,
-    decidedBy: 'user-1',
-  });
+  const entry = (type: BufferLedgerEntry['type'], hours: number, amount = hours * 6000): BufferLedgerEntry =>
+    ledgerEntry(type, { hours, amount });
 
   it('記録がなければ、確定していないので集計はない', () => {
     const ledger = new BufferLedger([]);
@@ -87,5 +82,41 @@ describe('BufferLedger', () => {
     expect(new BufferLedger([first, entry('ADDITION', 10)]).confirmationEntry).toEqual(first);
     expect(new BufferLedger([first, cancel]).confirmationEntry).toBeNull();
     expect(new BufferLedger([first, cancel, second]).confirmationEntry).toEqual(second);
+  });
+
+  describe('明細ごとの解放', () => {
+    it('明細ごとに解放した工数を合計する', () => {
+      const ledger = new BufferLedger([
+        entry('CONFIRM', 150),
+        ledgerEntry('RELEASE', { itemId: 1, hours: 10.1 }),
+        ledgerEntry('RELEASE', { itemId: 2, hours: 5 }),
+        ledgerEntry('RELEASE', { itemId: 1, hours: 20.2 }),
+      ]);
+
+      expect(ledger.releasedHoursOf(1)).toBe(30.3);
+      expect(ledger.releasedHoursOf(2)).toBe(5);
+      expect(ledger.releasedHoursOf(3)).toBe(0);
+    });
+  });
+
+  describe('有効な取り崩し', () => {
+    const drawdown = (id: number) =>
+      ledgerEntry('DRAWDOWN', { id, task: { taskId: id * 10, taskNo: `D1-${id}`, name: `タスク${id}` } });
+
+    it('取り消されていない取り崩しだけを返す（タスクの保護の判定に使う）', () => {
+      const ledger = new BufferLedger([
+        entry('CONFIRM', 150),
+        drawdown(2),
+        drawdown(3),
+        ledgerEntry('DRAWDOWN_CANCEL', { id: 4, canceledEntryId: 2 }),
+      ]);
+
+      expect(ledger.activeDrawdowns).toEqual([drawdown(3)]);
+    });
+
+    it('取り崩しがないか、確定していなければ空', () => {
+      expect(new BufferLedger([entry('CONFIRM', 150)]).activeDrawdowns).toEqual([]);
+      expect(new BufferLedger([]).activeDrawdowns).toEqual([]);
+    });
   });
 });
