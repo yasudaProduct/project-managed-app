@@ -4,8 +4,8 @@ import type { PlanChangeTaskDto } from "@/applications/plan-change/plan-change-d
 
 jest.mock("@/app/wbs/[id]/actions/plan-change-actions", () => ({ registerPlanChange: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
-const push = jest.fn();
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+const mockPush = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
 import { registerPlanChange } from "@/app/wbs/[id]/actions/plan-change-actions";
 import { PlanChangeForm } from "@/components/plan-change/plan-change-form";
@@ -108,7 +108,7 @@ describe("PlanChangeForm", () => {
         ],
       },
     ]);
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/wbs/3/plan-changes"));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/wbs/3/plan-changes"));
     expect(toast).toHaveBeenCalledWith({ title: "計画変更を登録しました" });
   });
 
@@ -231,7 +231,7 @@ describe("PlanChangeForm", () => {
       description: "画面を開いた後に計画が変わりました。",
       variant: "destructive",
     });
-    expect(push).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByLabelText("説明")).toHaveValue("重複の削除");
   });
 });

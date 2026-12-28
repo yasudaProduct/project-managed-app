@@ -32,6 +32,7 @@ import { createTaskColumns } from "@/components/gantt/taskTableColumns";
 import { tsvBlob, downloadBlob } from "@/components/gantt/utils/downloadBlob";
 import { toErrorMessage } from "@/components/gantt/utils/toErrorMessage";
 import { toast } from "@/hooks/use-toast";
+import { usePlanChangeGuard } from "@/components/plan-change/use-plan-change-guard";
 
 const defaultGanttStyle: GanttStyle = {
   theme: "modern",
@@ -148,6 +149,21 @@ export function GanttClient({ wbsId }: GanttClientProps) {
     refetchTasks,
     onAfterDelete: () => setSelectedTasks(new Set()),
   });
+
+  // 確定後は、タスクの削除と複製を行わず、計画変更の画面を案内する（追加はタスクモーダルが案内する）
+  const { guardTaskChange } = usePlanChangeGuard(wbsId, tasks);
+  const handleGuardedDelete = useMemo(
+    () => guardTaskChange(handleTaskDelete),
+    [guardTaskChange, handleTaskDelete],
+  );
+  const handleGuardedDuplicate = useMemo(
+    () => guardTaskChange(handleTaskDuplicate),
+    [guardTaskChange, handleTaskDuplicate],
+  );
+  const handleGuardedDraftDelete = useMemo(
+    () => guardTaskChange(handleDraftTaskDelete),
+    [guardTaskChange, handleDraftTaskDelete],
+  );
 
   const handleTimelineScaleChange = useCallback((scale: TimelineScale) => {
     setTimelineScale(scale);
@@ -268,10 +284,10 @@ export function GanttClient({ wbsId }: GanttClientProps) {
         kosuUnit,
         onEditTask: setEditingTaskId,
         onEditDependencies: setDependencyTaskId,
-        onDuplicate: handleTaskDuplicate,
-        onDelete: handleTaskDelete,
+        onDuplicate: handleGuardedDuplicate,
+        onDelete: handleGuardedDelete,
       }),
-    [taskById, kosuUnit, handleTaskDuplicate, handleTaskDelete],
+    [taskById, kosuUnit, handleGuardedDuplicate, handleGuardedDelete],
   );
 
   return (
@@ -304,14 +320,14 @@ export function GanttClient({ wbsId }: GanttClientProps) {
               onAddTask={() => setIsAddingTask(true)}
               onDeleteTasks={() => {
                 if (editMode) {
-                  handleDraftTaskDelete(Array.from(selectedTasks));
+                  handleGuardedDraftDelete(Array.from(selectedTasks));
                   setSelectedTasks(new Set());
                 } else {
-                  handleTaskDelete(Array.from(selectedTasks));
+                  handleGuardedDelete(Array.from(selectedTasks));
                 }
               }}
               onDuplicateTasks={() =>
-                handleTaskDuplicate(Array.from(selectedTasks))
+                handleGuardedDuplicate(Array.from(selectedTasks))
               }
               groupBy={groupBy}
               onGroupByChange={setGroupBy}
@@ -388,7 +404,7 @@ export function GanttClient({ wbsId }: GanttClientProps) {
             onSaveEdit={handleSaveEdit}
             onCancelEdit={handleCancelEdit}
             onEditDependencies={handleEditDependencies}
-            onDeleteTask={editMode ? (id) => handleDraftTaskDelete([id]) : undefined}
+            onDeleteTask={editMode ? (id) => handleGuardedDraftDelete([id]) : undefined}
             onDependencyCreate={
               editMode ? handleDraftDependencyAdd : handleDependencyAdd
             }

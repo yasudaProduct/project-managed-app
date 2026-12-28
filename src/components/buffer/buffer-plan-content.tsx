@@ -132,8 +132,11 @@ export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEn
 
       {plan.history.length > 0 && (
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-lg">履歴</CardTitle>
+            <Link href={`/wbs/${wbsId}/plan-changes`} className="text-sm underline">
+              計画変更
+            </Link>
           </CardHeader>
           <CardContent>
             <BufferHistoryTable history={plan.history} />

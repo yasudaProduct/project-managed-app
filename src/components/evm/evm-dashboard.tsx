@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EvmChart } from "./evm-chart";
 import { EvmMetricsCard } from "./evm-metrics-card";
 import { EvmBufferCard } from "./evm-buffer-card";
+import { EvmBacBreakdownCard } from "./evm-bac-breakdown-card";
 import { EvmComparisonCard } from "./evm-comparison-card";
 import { EvmTrendAlert } from "./evm-trend-alert";
 import type { EvmTrendDto } from "@/applications/trend/evm-trend-application-service";
@@ -26,6 +27,7 @@ import type {
   ScheduleForecastData,
   EvmBreakdownRow,
   EvmBufferStatus,
+  EvmDashboardData,
 } from "@/applications/evm/evm-dashboard-dto";
 import { exportTableData } from "@/utils/export-table";
 import { formatEvmCsvValue } from "@/utils/evm-format";
@@ -100,6 +102,7 @@ export function EvmDashboard({
     []
   );
   const [buffer, setBuffer] = useState<EvmBufferStatus | null>(null);
+  const [bacBreakdown, setBacBreakdown] = useState<EvmDashboardData["bacBreakdown"]>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -188,6 +191,7 @@ export function EvmDashboard({
       setAssigneeBreakdown(result.data.assigneeBreakdown ?? []);
       setPreviousMetrics(result.data.comparison?.previousMetrics ?? null);
       setBuffer(result.data.buffer);
+      setBacBreakdown(result.data.bacBreakdown);
       setLastLoadedAt(new Date());
     } catch (err) {
       console.error("Failed to load EVM data:", err);
@@ -557,6 +561,9 @@ export function EvmDashboard({
           calculationMode={calculationMode}
         />
       )}
+
+      {/* BAC の内訳（未確定のときと、フェーズ指定時は null） */}
+      {bacBreakdown && <EvmBacBreakdownCard wbsId={wbsId} breakdown={bacBreakdown} />}
 
       {/* タブ */}
       <Tabs defaultValue="chart" className="space-y-4">
