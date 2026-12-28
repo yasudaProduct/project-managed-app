@@ -30,6 +30,14 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
   - `BufferLedger`（台帳。追記のみで、確保量・取り崩し累計・解放累計は記録の合計で求める）
 - タスクへの参照（確定時のタスク一覧）は値として持ち、外部キーにしない
 
+### PlanChange 集約（計画変更の記録）
+- `plan_change`, `plan_change_item`, 参照: `wbs`, `buffer_ledger_entry`（どの確定に対する変更か）
+- 責務: バッファ計画の確定後に行った、タスクの追加・削除・基準の変更を理由と一緒に残す。追記のみ（詳細は [15-buffer](./specs/15-buffer.md) 8章）
+- 主要エンティティ:
+  - `PlanChange`（wbsId, confirmationEntryId, changedOn, category, approval=有償か無償か・承認者・承認日, description, source, registeredBy, items。集約ルート）
+  - `PlanChangeItem`（type, taskId, taskNo, taskName, before / after=変更前後の基準工数・基準日程, deltaHours）
+- タスクへの参照は値として持ち、外部キーにしない（削除したタスクの記録も残す）
+
 ### Task 集約
 - `wbs_task`, `task_period`, `task_kosu`
 - 責務: 個別タスクの管理、期間・工数・進捗率の保持
@@ -159,6 +167,9 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 | BufferProbabilityLevel | buffer | `HIGH` / `MEDIUM` / `LOW`（発生確率の段階。%はシステム設定） |
 | BufferLedgerEntryType | buffer | `CONFIRM`（確定）/ `CONFIRM_CANCEL`（確定の取り消し）/ `ADDITION`（追加）/ `DRAWDOWN`（取り崩し）/ `DRAWDOWN_CANCEL`（取り崩しの取り消し）/ `RELEASE`（解放） |
 | BufferZone | buffer | `healthy`（健全）/ `warning`（注意）/ `critical`（危険） |
+| PlanChangeCategory | plan-change | `SCOPE_CHANGE`（スコープ変更）/ `REPLAN`（計画の詳細化・組み替え）/ `CORRECTION`（入力の誤りの訂正） |
+| PlanChangeItemType | plan-change | `ADD`（追加）/ `REMOVE`（削除）/ `BASELINE_CHANGE`（基準の変更） |
+| PlanChangeSource | plan-change | `SCREEN`（画面）/ `IMPORT`（インポート） |
 | TaskAllocation | assignee-workload | タスクIDと配分工数のペア（不変） |
 | EvmCalculationMode | evm | `hours` / `cost` |
 | ProgressMeasurementMethod | evm | `ZERO_HUNDRED` / `FIFTY_FIFTY` / `SELF_REPORTED` |
@@ -193,10 +204,18 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 - 台帳は追記のみ（更新・削除しない）。取り消しは逆向きの記録として足す
 - リスクの明細は `impactHours > 0`、発生確率は 1〜100% の整数。比率の明細は `0 < ratioPct ≤ 100`
 
+### PlanChange
+- `PlanChange.create()`: 説明と、1件以上の明細が必須。同じタスクを1件の記録に2回入れられない
+- `SCOPE_CHANGE`: 有償か無償か・承認者・承認日（登録日以前）が必須
+- `REPLAN`: 工数の増減の合計が 0h であること
+- `CORRECTION`: タスクの追加はできない
+- 基準の変更は、着手済みでないタスク（`Task.isStarted()` が false）だけ。追加するタスクは基準が必須
+
 ### Task / Period / ManHour
 - `Period`: `startDate ≤ endDate`
 - `ManHour`: `kosu ≥ 0`
 - `Task.update()`: name、status、assigneeId、phaseId は全て必須
+- `Task.isStarted()`: 状態が未着手以外・作業実績がある・進捗率が 0% より大きい、のいずれかなら着手済み
 - `TaskNo`: `<工程コード>-<番号>` 形式（`/^.+-[0-9-A-Za-z]+$/`）
 
 ### Phase
@@ -267,6 +286,7 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 | SteadyWorkAllocationService | standing-work | 定常枠の日別配分（`PER_DAY` は稼働日に固定値、`PER_MONTH` は月額を稼働可能時間比で按分。参画率は見ない）と通常タスク配分との合流 |
 | evaluateBufferConsumption | buffer | バッファの消化率・バッファ残・出来高率と判定（健全／注意／危険） |
 | resolveBufferHourlyRate | buffer | バッファを金額に換算する単価の決定（WBS平均単価／デフォルト単価） |
+| calculateBacBreakdown | plan-change | 当初BACから現在のBACまでの差を、計画変更の区分ごとの増減と「理由の記録がない差」に分ける |
 | ExternalLoadAwareCalendar | task-scheduling | 他WBS負荷を考慮した稼働カレンダー。参画率を「取り分の予約」として扱い、外部負荷を取り分外の時間から優先消費 |
 | TaskDependencyValidator | task-dependency | 循環参照チェック・重複検出・妥当性検証 |
 | TaskProgressCalculator | task | 実効進捗率計算（0/100法・50/50法・自己申告）、加重平均進捗率 |
@@ -296,6 +316,7 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
   - `ITaskDependencyRepository`
   - `ITargetWbsQueryRepository`（未開始・進行中プロジェクトの最新WBSを解決。担当者別作業負荷ヒートマップの横断集計で使用。`kinds` で案件のみに絞れる）
   - `IBufferPlanRepository`（バッファ計画。確定・取り消しは、計画・明細・台帳・確定時のタスク一覧を1つのトランザクションで保存する。確定では、未設定の基準の補完も同じトランザクションに含める）
+  - `IPlanChangeRepository`（計画変更の記録。記録とタスクの追加・削除・基準の変更を1つのトランザクションで保存し、バッファ計画の版が変わっていれば反映しない）
   - `ISteadyWorkPlanRepository`（定常枠。範囲と交差する枠を所属タスク情報付きで返す `findActiveByWbsIds`）
 
 ## 境界づけられたコンテキスト

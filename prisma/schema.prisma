@@ -80,6 +80,7 @@ model Wbs {
   workRecords WorkRecord[]
   importSchedule WbsImportSchedule?
   bufferPlan BufferPlan?
+  planChanges PlanChange[]
   createdAt DateTime   @default(now()) @db.Timestamptz
   updatedAt DateTime   @updatedAt @db.Timestamptz
 
@@ -554,6 +555,7 @@ model BufferLedgerEntry {
   decidedBy     String // 判断者（ユーザーID）
   plan          BufferPlan            @relation(fields: [planId], references: [id], onDelete: Cascade)
   baselineTasks BufferBaselineTask[]
+  planChanges   PlanChange[]
   recordedAt    DateTime              @default(now()) @db.Timestamptz // 記録日時
 
   @@index([planId])
@@ -572,6 +574,70 @@ model BufferBaselineTask {
 
   @@id([ledgerEntryId, taskId])
   @@map("buffer_baseline_task")
+}
+
+/// 計画変更の理由の区分
+enum PlanChangeCategory {
+  SCOPE_CHANGE // スコープ変更
+  REPLAN // 計画の詳細化・組み替え
+  CORRECTION // 入力の誤りの訂正
+}
+
+/// 計画変更の種類
+enum PlanChangeItemType {
+  ADD // タスクの追加
+  REMOVE // タスクの削除
+  BASELINE_CHANGE // 基準（工数・日程）の変更
+}
+
+/// 計画変更の出どころ
+enum PlanChangeSource {
+  SCREEN // 画面
+  IMPORT // インポート
+}
+
+/// 計画変更の記録。バッファ計画の確定後に行った、タスクの追加・削除・基準の変更の理由。追記のみ（docs/specs/15-buffer.md 8章）
+model PlanChange {
+  id                  Int                @id @default(autoincrement())
+  wbsId               Int
+  confirmationEntryId Int // どの確定に対する変更か（台帳の確定の記録）。確定し直した後は、前の確定に対する変更を数えない
+  changedOn           DateTime           @db.Date // 日付
+  category            PlanChangeCategory
+  isPaid              Boolean? // スコープ変更：有償ならtrue、無償ならfalse
+  approver            String? // スコープ変更：承認者
+  approvedOn          DateTime?          @db.Date // スコープ変更：承認日
+  description         String
+  source              PlanChangeSource
+  registeredBy        String // 登録者（ユーザーID）
+  wbs                 Wbs                @relation(fields: [wbsId], references: [id], onDelete: Cascade)
+  confirmationEntry   BufferLedgerEntry  @relation(fields: [confirmationEntryId], references: [id], onDelete: Cascade)
+  items               PlanChangeItem[]
+  recordedAt          DateTime           @default(now()) @db.Timestamptz // 記録日時
+
+  @@index([wbsId])
+  @@index([confirmationEntryId])
+  @@map("plan_change")
+}
+
+/// 計画変更の明細（タスク1件分）。タスクは後で削除されうるため、ID・タスクNo・名前は値として持つ（外部キーなし）
+model PlanChangeItem {
+  id             Int                @id @default(autoincrement())
+  planChangeId   Int
+  type           PlanChangeItemType
+  taskId         Int
+  taskNo         String
+  taskName       String
+  beforeStart    DateTime? @db.Date // 変更前の基準開始日。追加ではNULL
+  beforeEnd      DateTime? @db.Date // 変更前の基準終了日。追加ではNULL
+  beforeManHours Decimal? // 変更前の基準工数。追加ではNULL
+  afterStart     DateTime? @db.Date // 変更後の基準開始日。削除ではNULL
+  afterEnd       DateTime? @db.Date // 変更後の基準終了日。削除ではNULL
+  afterManHours  Decimal? // 変更後の基準工数。削除ではNULL
+  deltaHours     Decimal // 工数の増減（増加が正）
+  planChange     PlanChange         @relation(fields: [planChangeId], references: [id], onDelete: Cascade)
+
+  @@index([planChangeId])
+  @@map("plan_change_item")
 }
 
 model ProjectSettings {

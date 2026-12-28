@@ -47,6 +47,11 @@ export class BufferLedger {
     return this.entriesSinceConfirmation.length > 1;
   }
 
+  /** 有効な確定の記録。未確定（確定の取り消し後を含む）なら null */
+  get confirmationEntry(): BufferLedgerEntry | null {
+    return this.entriesSinceConfirmation[0] ?? null;
+  }
+
   /** 有効な確定と、それ以降の記録。未確定なら空 */
   private get entriesSinceConfirmation(): ReadonlyArray<BufferLedgerEntry> {
     const types = this.entries.map((entry) => entry.type);

@@ -77,4 +77,15 @@ describe('BufferLedger', () => {
     expect(ledger.totals?.hours.drawn).toBe(0);
     expect(ledger.hasOperations).toBe(true);
   });
+
+  it('有効な確定の記録を返す。確定し直したら新しい方、取り消したらなし', () => {
+    const first = { ...entry('CONFIRM', 150), id: 1 };
+    const cancel = { ...entry('CONFIRM_CANCEL', 150), id: 2 };
+    const second = { ...entry('CONFIRM', 120), id: 3 };
+
+    expect(new BufferLedger([]).confirmationEntry).toBeNull();
+    expect(new BufferLedger([first, entry('ADDITION', 10)]).confirmationEntry).toEqual(first);
+    expect(new BufferLedger([first, cancel]).confirmationEntry).toBeNull();
+    expect(new BufferLedger([first, cancel, second]).confirmationEntry).toEqual(second);
+  });
 });

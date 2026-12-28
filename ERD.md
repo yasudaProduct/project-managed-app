@@ -256,6 +256,35 @@ erDiagram
   Decimal baseManHours
   Decimal costPerHour
 }
+"plan_change" {
+  Int id PK
+  Int wbsId FK
+  Int confirmationEntryId FK
+  DateTime changedOn
+  PlanChangeCategory category
+  Boolean isPaid "nullable"
+  String approver "nullable"
+  DateTime approvedOn "nullable"
+  String description
+  PlanChangeSource source
+  String registeredBy
+  DateTime recordedAt
+}
+"plan_change_item" {
+  Int id PK
+  Int planChangeId FK
+  PlanChangeItemType type
+  Int taskId
+  String taskNo
+  String taskName
+  DateTime beforeStart "nullable"
+  DateTime beforeEnd "nullable"
+  Decimal beforeManHours "nullable"
+  DateTime afterStart "nullable"
+  DateTime afterEnd "nullable"
+  Decimal afterManHours "nullable"
+  Decimal deltaHours
+}
 "project_settings" {
   String projectId PK
   Boolean roundToQuarter
@@ -415,6 +444,9 @@ erDiagram
 "buffer_item" }o--o| "wbs_phase" : phase
 "buffer_ledger_entry" }o--|| "buffer_plan" : plan
 "buffer_baseline_task" }o--|| "buffer_ledger_entry" : ledgerEntry
+"plan_change" }o--|| "wbs" : wbs
+"plan_change" }o--|| "buffer_ledger_entry" : confirmationEntry
+"plan_change_item" }o--|| "plan_change" : planChange
 "project_settings" |o--|| "projects" : project
 "task_dependencies" }o--|| "wbs_task" : predecessorTask
 "task_dependencies" }o--|| "wbs_task" : successorTask
@@ -727,6 +759,41 @@ erDiagram
   - `phaseId`: 
   - `baseManHours`: 
   - `costPerHour`: 
+
+### `plan_change`
+計画変更の記録。バッファ計画の確定後に行った、タスクの追加・削除・基準の変更の理由。追記のみ（docs/specs/15-buffer.md 8章）
+
+**Properties**
+  - `id`: 
+  - `wbsId`: 
+  - `confirmationEntryId`: 
+  - `changedOn`: 
+  - `category`: 
+  - `isPaid`: 
+  - `approver`: 
+  - `approvedOn`: 
+  - `description`: 
+  - `source`: 
+  - `registeredBy`: 
+  - `recordedAt`: 
+
+### `plan_change_item`
+計画変更の明細（タスク1件分）。タスクは後で削除されうるため、ID・タスクNo・名前は値として持つ（外部キーなし）
+
+**Properties**
+  - `id`: 
+  - `planChangeId`: 
+  - `type`: 
+  - `taskId`: 
+  - `taskNo`: 
+  - `taskName`: 
+  - `beforeStart`: 
+  - `beforeEnd`: 
+  - `beforeManHours`: 
+  - `afterStart`: 
+  - `afterEnd`: 
+  - `afterManHours`: 
+  - `deltaHours`: 
 
 ### `project_settings`
 

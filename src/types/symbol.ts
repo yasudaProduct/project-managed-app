@@ -129,10 +129,12 @@ export const SYMBOL = {
 
     // Standing Work（常設プロジェクトの定常枠）
     ISteadyWorkPlanRepository: Symbol.for('ISteadyWorkPlanRepository'),
-    IBufferPlanRepository: Symbol.for('IBufferPlanRepository'),
-    IBufferPlanApplicationService: Symbol.for('IBufferPlanApplicationService'),
     IStandingWorkApplicationService: Symbol.for('IStandingWorkApplicationService'),
 
+    // Buffer（バッファ計画と計画変更の記録）
+    IBufferPlanRepository: Symbol.for('IBufferPlanRepository'),
+    IBufferPlanApplicationService: Symbol.for('IBufferPlanApplicationService'),
+    IPlanChangeRepository: Symbol.for('IPlanChangeRepository'),
 
     // Infrastructure
     PrismaClient: Symbol.for('PrismaClient'),

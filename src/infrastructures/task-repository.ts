@@ -10,12 +10,10 @@ import { TaskStatus } from "@/domains/task/value-object/task-status";
 import { Task } from "@/domains/task/task";
 import { TaskNo } from "@/domains/task/value-object/task-id";
 import { WorkRecord } from "@/domains/work-record/work-record";
+import { createManualSnapshotTx, createTaskTx, replacePeriodsTx } from "@/infrastructures/task/task-tx-writer";
 import prisma from "@/lib/prisma/prisma";
 import { $Enums } from "@prisma/client";
 import { injectable } from "inversify";
-
-// $transaction コールバックが受け取る tx クライアントの型（拡張込みで推論）
-type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 @injectable()
 export class TaskRepository implements ITaskRepository {
@@ -318,11 +316,11 @@ export class TaskRepository implements ITaskRepository {
             });
 
             // 既存の期間・工数を全入れ替え（重複蓄積を防ぐ）
-            await this.replacePeriodsTx(tx, task.id!, wbsId, task.periods ?? []);
+            await replacePeriodsTx(tx, task.id!, wbsId, task.periods ?? []);
 
             // 手動編集の進捗スナップショットを同一トランザクションで追記
             if (snapshot) {
-                await this.createManualSnapshotTx(tx, snapshot, task.id!);
+                await createManualSnapshotTx(tx, snapshot, task.id!);
             }
 
             return updated;
@@ -335,70 +333,6 @@ export class TaskRepository implements ITaskRepository {
             wbsId: task.wbsId,
             assigneeId: task.assigneeId ?? undefined,
             status: new TaskStatus({ status: task.status.status }),
-        });
-    }
-
-    /**
-     * タスクの期間・工数をトランザクション内で全入れ替えする共通処理。
-     * 既存 TaskPeriod を deleteMany（TaskKosu は Cascade で連動削除）してから再create。
-     */
-    private async replacePeriodsTx(
-        tx: TxClient,
-        taskId: number,
-        wbsId: number,
-        periods: Task["periods"]
-    ): Promise<void> {
-        await tx.taskPeriod.deleteMany({ where: { taskId } });
-        for (const period of periods ?? []) {
-            const periodDb = await tx.taskPeriod.create({
-                data: {
-                    taskId,
-                    startDate: period.startDate,
-                    endDate: period.endDate,
-                    type: period.type.type,
-                },
-            });
-            for (const manHour of period.manHours) {
-                await tx.taskKosu.create({
-                    data: {
-                        periodId: periodDb.id,
-                        wbsId,
-                        kosu: Number(manHour.kosu),
-                        type: manHour.type.type,
-                    },
-                });
-            }
-        }
-    }
-
-    /** 手動編集スナップショット（syncLogId=null）を1件追記する */
-    private async createManualSnapshotTx(
-        tx: TxClient,
-        snapshot: ManualSnapshotContext,
-        taskId: number
-    ): Promise<void> {
-        const s = snapshot.input;
-        await tx.taskProgressSnapshot.create({
-            data: {
-                taskId: s.taskId ?? taskId,
-                wbsId: snapshot.wbsId,
-                taskNo: s.taskNo,
-                snapshotAt: snapshot.snapshotAt,
-                progressRate: s.progressRate,
-                status: s.status as $Enums.TaskStatus,
-                plannedManHours: s.plannedManHours,
-                baseManHours: s.baseManHours,
-                costPerHour: s.costPerHour,
-                plannedStart: s.plannedStart,
-                plannedEnd: s.plannedEnd,
-                baseStart: s.baseStart,
-                baseEnd: s.baseEnd,
-                actualStart: s.actualStart,
-                actualEnd: s.actualEnd,
-                isRemoved: s.isRemoved,
-                phaseId: s.phaseId,
-                syncLogId: null,
-            },
         });
     }
 
@@ -440,19 +374,8 @@ export class TaskRepository implements ITaskRepository {
             // 新規作成（taskNo→新id を控える）
             const createdIdByTaskNo = new Map<string, number>();
             for (const task of toCreate) {
-                const created = await tx.wbsTask.create({
-                    data: {
-                        taskNo: task.taskNo?.getValue(),
-                        name: task.name,
-                        wbsId: task.wbsId,
-                        assigneeId: task.assigneeId ?? undefined,
-                        phaseId: task.phaseId ?? undefined,
-                        status: task.status.status,
-                        progressRate: task.progressRate,
-                    },
-                });
-                if (task.taskNo) createdIdByTaskNo.set(task.taskNo.getValue(), created.id);
-                await this.replacePeriodsTx(tx, created.id, wbsId, task.periods ?? []);
+                const createdId = await createTaskTx(tx, task);
+                if (task.taskNo) createdIdByTaskNo.set(task.taskNo.getValue(), createdId);
             }
 
             // 存続/復活（id保持）。reviveは isDeleted=false/deletedAt=null を内包。
@@ -471,7 +394,7 @@ export class TaskRepository implements ITaskRepository {
                         deletedAt: null,
                     },
                 });
-                await this.replacePeriodsTx(tx, task.id!, wbsId, task.periods ?? []);
+                await replacePeriodsTx(tx, task.id!, wbsId, task.periods ?? []);
             }
 
             // 消失（有効タスクのみ論理削除。既存tombstoneは where で除外）
@@ -542,18 +465,7 @@ export class TaskRepository implements ITaskRepository {
 
                 // 新タスクを作成
                 for (const task of tasks) {
-                    const created = await tx.wbsTask.create({
-                        data: {
-                            taskNo: task.taskNo?.getValue(),
-                            name: task.name,
-                            wbsId: task.wbsId,
-                            assigneeId: task.assigneeId ?? undefined,
-                            phaseId: task.phaseId ?? undefined,
-                            status: task.status.status,
-                            progressRate: task.progressRate,
-                        },
-                    });
-                    await this.replacePeriodsTx(tx, created.id, wbsId, task.periods ?? []);
+                    await createTaskTx(tx, task);
                 }
 
                 return { deleted, added: tasks.length };
@@ -573,7 +485,7 @@ export class TaskRepository implements ITaskRepository {
         // tombstoneスナップショットの追記と削除を原子的に行う
         // （スナップショットは WbsTask への FK を持たないため削除後も残り、EVMのas-of読み出しで寄与0となる）
         await prisma.$transaction(async (tx) => {
-            await this.createManualSnapshotTx(tx, tombstone, id);
+            await createManualSnapshotTx(tx, tombstone, id);
             await tx.wbsTask.delete({ where: { id } });
         });
     }
