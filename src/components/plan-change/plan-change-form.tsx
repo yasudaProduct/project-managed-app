@@ -11,9 +11,7 @@ import { registerPlanChange } from "@/app/wbs/[id]/actions/plan-change-actions";
 import { planChangeFormSchema } from "@/app/wbs/[id]/plan-changes/schemas";
 import type { PlanChangeOverviewDto, PlanChangeTaskDto } from "@/applications/plan-change/plan-change-dto";
 import { FormButtons } from "@/components/form/form-buttons";
-import { RadioFormField } from "@/components/form/radio-form-field";
 import { runAction } from "@/components/form/run-action";
-import { TextFormField } from "@/components/form/text-form-field";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +25,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
-import { PLAN_CHANGE_CATEGORIES, PLAN_CHANGE_CATEGORY_LABELS, type PlanChangeCategory } from "@/types/plan-change";
 import { formatBufferHours, formatSignedHours } from "@/utils/buffer-format";
 import {
   calculateItemDelta,
@@ -37,18 +34,12 @@ import {
   type PlanChangeFormValues,
 } from "./plan-change-form-values";
 import { PlanChangeItemFields } from "./plan-change-item-fields";
-import { ScopeChangeApprovalFields } from "./scope-change-approval-fields";
+import { PlanChangeReasonFields } from "./plan-change-reason-fields";
 
 type PlanChangeFormProps = Pick<PlanChangeOverviewDto, "tasks" | "phases" | "assignees"> & {
   wbsId: number;
   /** 画面を開いたときの計画の版。登録するまでに計画が変わっていれば、登録できない */
   planVersion: number;
-};
-
-const CATEGORY_DESCRIPTIONS: Record<PlanChangeCategory, string> = {
-  SCOPE_CHANGE: "作る範囲が増えた、または減った。有償・無償と承認者を記録します",
-  REPLAN: "範囲は変えずに、タスクを分ける・まとめる。増減の合計が0hのときだけ登録できます",
-  CORRECTION: "重複したタスクや、間違えて入力した基準を直す。タスクの追加はできません",
 };
 
 /** 計画変更の登録（docs/specs/15-buffer.md 8章）。複数のタスクの変更を、1つの理由でまとめて登録する */
@@ -107,24 +98,7 @@ export function PlanChangeForm({ wbsId, planVersion, tasks, phases, assignees }:
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <RadioFormField
-                control={control}
-                name="category"
-                label="区分"
-                options={PLAN_CHANGE_CATEGORIES.map((value) => ({
-                  value,
-                  label: PLAN_CHANGE_CATEGORY_LABELS[value],
-                  description: CATEGORY_DESCRIPTIONS[value],
-                }))}
-              />
-              {category === "SCOPE_CHANGE" && <ScopeChangeApprovalFields />}
-              <TextFormField
-                control={control}
-                name="description"
-                label="説明"
-                kind="textarea"
-                description="何を、なぜ変えるか。BAC の内訳にも表示します"
-              />
+              <PlanChangeReasonFields />
             </CardContent>
           </Card>
 

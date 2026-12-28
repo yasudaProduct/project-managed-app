@@ -331,6 +331,25 @@ describe('ImportJobApplicationService', () => {
       }
     )
 
+    it('確定後の差分では、プレビューで決めた内容と実行者も渡す', async () => {
+      const decision = { planVersion: 4, additions: [], planChange: null, acceptsShortage: false }
+      const job = seedJob({
+        wbsId: 10,
+        createdBy: 'user-1',
+        options: { syncMode: 'diff', confirmedDeletedTaskNos: ['D1-0009'], decision },
+      })
+      await service.startJob(job.id)
+
+      service.executeJobAsync(job.id)
+      await flushBackground()
+
+      expect(wbsSyncService.syncDiff).toHaveBeenCalledWith(10, {
+        confirmedDeletedTaskNos: ['D1-0009'],
+        decision,
+        executedBy: 'user-1',
+      })
+    })
+
     it('取り込めなかった理由があれば、ジョブのエラーとして残す', async () => {
       const errorDetails = {
         message: 'プレビューで確認していない削除があるため、取り込みを中止しました',

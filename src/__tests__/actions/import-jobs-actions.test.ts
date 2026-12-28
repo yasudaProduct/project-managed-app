@@ -88,6 +88,62 @@ describe("import-jobs actions", () => {
       expect(mockImportJobService.createJob.mock.calls[0][0].createdBy).toBeUndefined();
     });
 
+    describe("バッファ計画の確定後のWBSのインポート", () => {
+      const decision = {
+        planVersion: 4,
+        additions: [
+          { taskNo: "D1-0004", manHours: 40, handling: "PLAN_CHANGE" as const },
+          {
+            taskNo: "D1-0005",
+            manHours: 30.5,
+            handling: "DRAWDOWN" as const,
+            cause: { type: "RISK_OCCURRENCE" as const, itemId: 2 },
+            reason: "作り直しが必要になった",
+          },
+          { taskNo: "D1-0006", manHours: 8, handling: "SKIP" as const },
+        ],
+        planChange: {
+          category: "SCOPE_CHANGE" as const,
+          approval: { isPaid: true, approver: "部門長", approvedOn: "2026-10-15T00:00:00.000Z" },
+          description: "帳票の追加",
+        },
+        acceptsShortage: false,
+      };
+      const input = { ...wbsInput, options: { ...wbsInput.options, decision } };
+
+      it("プレビューで決めた内容も記録してジョブを作成する", async () => {
+        const result = await createImportJob(input);
+
+        expect(result.success).toBe(true);
+        expect(mockImportJobService.createJob).toHaveBeenCalledWith({ ...input, createdBy: "user-1" });
+      });
+
+      it("計画変更や取り崩しの登録者を残せないため、ログインしていなければ受け付けない", async () => {
+        (getCurrentUserId as jest.Mock).mockResolvedValue(null);
+
+        await expect(createImportJob(input)).resolves.toEqual({ success: false, error: "ログインが必要です" });
+        expect(mockImportJobService.createJob).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["計画の版がない", { ...decision, planVersion: undefined }],
+        ["追加の扱いが不正", { ...decision, additions: [{ taskNo: "D1-0004", manHours: 40, handling: "ADD" }] }],
+        ["取り崩しの理由がない", { ...decision, additions: [{ ...decision.additions[1], reason: " " }] }],
+        ["計画変更の説明がない", { ...decision, planChange: { ...decision.planChange, description: "" } }],
+      ])("内容が不正な場合（%s）は受け付けない", async (_, invalid) => {
+        const result = await createImportJob({ ...input, options: { ...input.options, decision: invalid as typeof decision } });
+
+        expect(result.success).toBe(false);
+        expect(mockImportJobService.createJob).not.toHaveBeenCalled();
+      });
+
+      it("洗い替えには指定できない", async () => {
+        const result = await createImportJob({ ...input, options: { ...input.options, syncMode: "replace" } });
+
+        expect(result.success).toBe(false);
+      });
+    });
+
     it.each([
       ["種別が不正", { type: "UNKNOWN" }],
       ["WBSの指定がない", { ...wbsInput, wbsId: undefined }],

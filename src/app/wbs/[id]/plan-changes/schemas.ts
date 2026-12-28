@@ -47,8 +47,6 @@ export const planChangeSchema = z.object({
   items: createItemsSchema(utcDate, hours),
 });
 
-const formFields = { description: requiredText('説明'), items: createItemsSchema(slashDate, hoursText) };
-
 /** スコープ変更の承認の情報（画面のフォーム） */
 export const scopeChangeApprovalFormSchema = z.object({
   isPaid: z
@@ -58,20 +56,31 @@ export const scopeChangeApprovalFormSchema = z.object({
   approvedOn: slashDate('承認日'),
 });
 
-/** 計画変更の登録画面のフォーム。承認はスコープ変更のときだけ入力し、それ以外では送らない */
+export const PLAN_CHANGE_CATEGORY_ERROR = { errorMap: () => ({ message: '区分を選択してください' }) };
+
+const description = requiredText('説明');
+const scopeChangeReasonFormSchema = z.object({
+  category: z.literal('SCOPE_CHANGE'),
+  approval: scopeChangeApprovalFormSchema,
+  description,
+});
+const otherReasonFormSchema = z.object({
+  category: z.enum(['REPLAN', 'CORRECTION']),
+  approval: z.unknown().transform(() => null),
+  description,
+});
+
+/** 計画変更の理由の入力欄。承認はスコープ変更のときだけ入力し、それ以外では送らない */
+export const planChangeReasonFormSchema = z.discriminatedUnion(
+  'category',
+  [scopeChangeReasonFormSchema, otherReasonFormSchema],
+  PLAN_CHANGE_CATEGORY_ERROR
+);
+
+/** 計画変更の登録画面のフォーム */
+const formItems = { items: createItemsSchema(slashDate, hoursText) };
 export const planChangeFormSchema = z.discriminatedUnion(
   'category',
-  [
-    z.object({
-      category: z.literal('SCOPE_CHANGE'),
-      approval: scopeChangeApprovalFormSchema,
-      ...formFields,
-    }),
-    z.object({
-      category: z.enum(['REPLAN', 'CORRECTION']),
-      approval: z.unknown().transform(() => null),
-      ...formFields,
-    }),
-  ],
-  { errorMap: () => ({ message: '区分を選択してください' }) }
+  [scopeChangeReasonFormSchema.extend(formItems), otherReasonFormSchema.extend(formItems)],
+  PLAN_CHANGE_CATEGORY_ERROR
 );

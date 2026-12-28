@@ -15,16 +15,15 @@ import { IdSelectFormField } from "@/components/form/id-select-form-field";
 import { RadioFormField } from "@/components/form/radio-form-field";
 import { runAction } from "@/components/form/run-action";
 import { TextFormField } from "@/components/form/text-form-field";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form } from "@/components/ui/form";
 import {
   BUFFER_DRAWDOWN_CAUSES,
   BUFFER_DRAWDOWN_CAUSE_LABELS,
-  BUFFER_RISK_STATUS_LABELS,
   type BufferDrawdownCause,
 } from "@/types/buffer";
 import { formatBufferHours } from "@/utils/buffer-format";
+import { BufferShortageConfirmation } from "./buffer-shortage-confirmation";
+import { toRiskOptions } from "./to-risk-options";
 
 type BufferDrawdownFormValues = {
   cause: { type: BufferDrawdownCause | ""; itemId: number | null };
@@ -97,17 +96,7 @@ export function BufferDrawdownForm({ wbsId, operations, items, onClose }: Buffer
             control={control}
             name="cause.itemId"
             label="発生したリスク"
-            options={items.flatMap((item) =>
-              item.type === "RISK"
-                ? {
-                    id: item.id,
-                    name:
-                      item.status === "OPEN"
-                        ? item.title
-                        : `${item.title}（${BUFFER_RISK_STATUS_LABELS[item.status]}）`,
-                  }
-                : []
-            )}
+            options={toRiskOptions(items.filter((item) => item.type === "RISK"))}
           />
         )}
         <TextFormField
@@ -146,32 +135,7 @@ export function BufferDrawdownForm({ wbsId, operations, items, onClose }: Buffer
           />
         </div>
 
-        {isOverRemaining && (
-          <Alert>
-            <AlertDescription className="space-y-3">
-              <p>
-                バッファ残を超えています。今の超過が縮まらなければ、バッファが足りなくなります。上位者へのエスカレーションを検討してください。
-              </p>
-              <FormField
-                control={control}
-                name="acceptsShortage"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center gap-2">
-                      <FormControl>
-                        <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
-                      </FormControl>
-                      <FormLabel className="cursor-pointer font-normal">
-                        バッファ残を超えることを確認しました
-                      </FormLabel>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </AlertDescription>
-          </Alert>
-        )}
+        {isOverRemaining && <BufferShortageConfirmation />}
         <FormButtons isSubmitting={form.formState.isSubmitting} onCancel={onClose} submitLabel="取り崩しを登録" />
       </form>
     </Form>

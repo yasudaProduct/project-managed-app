@@ -10,6 +10,7 @@ import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-re
 import type { ITaskRepository } from '@/applications/task/itask-repository';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import type { IConfirmedWbsImportService } from '@/applications/wbs-sync/confirmed-wbs-import-service';
 import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
@@ -64,6 +65,7 @@ describe('WbsSyncApplicationService（統合・Excelスタブ）', () => {
       container.get<ITaskRepository>(SYMBOL.ITaskRepository),
       container.get<ITaskDependencyRepository>(SYMBOL.ITaskDependencyRepository),
       container.get<IBufferPlanRepository>(SYMBOL.IBufferPlanRepository),
+      container.get<IConfirmedWbsImportService>(SYMBOL.IConfirmedWbsImportService),
     );
     taskRepository = container.get<ITaskRepository>(SYMBOL.ITaskRepository);
   });

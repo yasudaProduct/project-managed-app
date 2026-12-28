@@ -1,45 +1,39 @@
 import { injectable, inject } from 'inversify';
-import { ExcelWbs, SyncResult, SyncError, SyncErrorType, UNTITLED_TASK_NAME, ValidationError } from '@/domains/sync/excel-wbs';
-import { buildWbsImportDiff, findRenumberedTasks, isStandardTaskNo } from '@/domains/sync/wbs-import-diff';
+import { ExcelWbs, SyncResult, SyncError, SyncErrorType } from '@/domains/sync/excel-wbs';
+import { buildWbsImportDiff } from '@/domains/sync/wbs-import-diff';
 import type { WbsImportDiff } from '@/domains/sync/wbs-import-diff';
+import type { BufferPlan } from '@/domains/buffer/buffer-plan';
 import { Task } from '@/domains/task/task';
-import { WbsDataMapper } from '@/domains/sync/wbs-data-mapper';
 import type { IExcelWbsRepository } from '@/applications/wbs-sync/iexcel-wbs-repository';
 import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
 import { SYMBOL } from '@/types/symbol';
 import type { IPhaseRepository } from '@/applications/task/iphase-repository';
-import type { Phase } from '@/domains/phase/phase';
 import { WbsAssignee } from '@/domains/wbs/wbs-assignee';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository, TaskSyncState, TaskProgressSnapshotInput } from '@/applications/task/itask-repository';
 import { buildProgressSnapshotInput, DEFAULT_COST_PER_HOUR } from '@/applications/task/progress-snapshot-input-builder';
-import { TaskNo } from '@/domains/task/value-object/task-id';
-import { TaskStatus } from '@/domains/task/value-object/task-status';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import type { WbsImportChangesDto, WbsImportReplaceImpactDto } from '@/types/wbs-import';
 import type { WbsSyncMode } from '@/types/wbs-sync-mode';
 import type { IWbsRepository } from '../wbs/iwbs-repository';
+import { buildImportSource } from './build-import-source';
+import type { ImportSource } from './build-import-source';
+import type { IConfirmedWbsImportService } from './confirmed-wbs-import-service';
+import { WbsImportPreviewMapper } from './wbs-import-preview-mapper';
 import type {
   IWbsSyncApplicationService,
   WbsImportOptions,
   WbsImportPreviewResult,
 } from './iwbs-sync-application-service';
 
-/** Excelの行から作ったタスクと、その組み立てに使った情報 */
-interface ImportSource {
-  tasks: Task[];
-  validationErrors: ValidationError[];
-  phases: Phase[];
-  assignees: WbsAssignee[];
-}
+/** 洗い替えは、バッファ計画の確定後の記録（基準・取り崩しで作ったタスク）を守れないため受け付けない */
+const REPLACE_REFUSED_AFTER_CONFIRMATION =
+  'バッファ計画を確定したWBSには、洗い替えでインポートできません。差分のインポートを使ってください';
 
-/**
- * バッファ計画の確定後は、記録なしで BAC が変わらないように、プレビューも取り込みも受け付けない。
- * 差分は、計画変更の記録に取り込めるようにするまでの間の制限（docs/plans/buffer-implementation-roadmap.md 段階7）
- */
-const IMPORT_REFUSED_AFTER_CONFIRMATION =
-  'バッファ計画を確定したWBSには、ExcelのWBSをインポートできません。タスクの追加・削除・基準の変更は、計画変更として登録してください';
+/** 確定の前と後では、差分の取り込み方が違う。プレビューで確認したときと状態が違えば、取り込まない */
+const CONFIRMATION_CHANGED =
+  'プレビューの後に、バッファ計画の確定の状態が変わりました。もう一度プレビューを確認してから実行してください';
 
 /**
  * ExcelのWBSのインポート
@@ -56,11 +50,13 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
     @inject(SYMBOL.ITaskRepository) private taskRepository: ITaskRepository,
     @inject(SYMBOL.ITaskDependencyRepository) private taskDependencyRepository: ITaskDependencyRepository,
     @inject(SYMBOL.IBufferPlanRepository) private bufferPlanRepository: IBufferPlanRepository,
+    @inject(SYMBOL.IConfirmedWbsImportService) private confirmedImportService: IConfirmedWbsImportService,
   ) { }
 
-  private async isBufferPlanConfirmed(wbsId: number): Promise<boolean> {
+  /** 確定済みのバッファ計画。未確定（確定の取り消し後を含む）なら null */
+  private async findConfirmedPlan(wbsId: number): Promise<BufferPlan | null> {
     const plan = await this.bufferPlanRepository.findByWbsId(wbsId);
-    return plan?.status === 'CONFIRMED';
+    return plan?.status === 'CONFIRMED' ? plan : null;
   }
 
   // プレビュー（DBは変更しない）
@@ -69,8 +65,9 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
     if (!wbs) {
       return { success: false, error: 'WBSが見つかりません' };
     }
-    if (await this.isBufferPlanConfirmed(wbsId)) {
-      return { success: false, error: IMPORT_REFUSED_AFTER_CONFIRMATION };
+    const confirmedPlan = await this.findConfirmedPlan(wbsId);
+    if (confirmedPlan && mode === 'replace') {
+      return { success: false, error: REPLACE_REFUSED_AFTER_CONFIRMATION };
     }
 
     let excelData: ExcelWbs[];
@@ -83,23 +80,26 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
       throw error;
     }
 
-    const source = await this.buildImportSource(wbsId, excelData);
-    return {
-      success: true,
-      data: {
-        mode,
-        recordCount: excelData.length,
-        validationErrors: source.validationErrors.map(({ rowNumber, taskNo, message }) => ({
-          rowNumber: rowNumber ?? null,
-          taskNo,
-          message,
-        })),
-        // 取り込めない行を除いて差分を求めると、その行のタスクが削除に見えてしまう
-        changes: source.validationErrors.length > 0
-          ? null
-          : await this.buildPreviewChanges(wbsId, mode, source),
-      },
+    const { validationErrors, ...source } = await this.loadImportSource(wbsId, excelData);
+    const preview = {
+      mode,
+      recordCount: excelData.length,
+      validationErrors: validationErrors.map(({ rowNumber, taskNo, message }) => ({
+        rowNumber: rowNumber ?? null,
+        taskNo,
+        message,
+      })),
     };
+    // 取り込めない行を除いて差分を求めると、その行のタスクが削除に見えてしまう
+    if (validationErrors.length > 0) {
+      return { success: true, data: { ...preview, changes: null } };
+    }
+    if (confirmedPlan) {
+      const changes = await this.confirmedImportService.preview({ wbsId, plan: confirmedPlan, source });
+      if (!changes.success) return changes;
+      return { success: true, data: { ...preview, changes: null, confirmedChanges: changes.data } };
+    }
+    return { success: true, data: { ...preview, changes: await this.buildPreviewChanges(wbsId, mode, source) } };
   }
 
   // 洗い替え処理（全削除→全インポート）
@@ -121,8 +121,8 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
         result.errorDetails = { message: 'WBSが見つかりません' };
         return result;
       }
-      if (await this.isBufferPlanConfirmed(wbsId)) {
-        result.errorDetails = { message: IMPORT_REFUSED_AFTER_CONFIRMATION };
+      if (await this.findConfirmedPlan(wbsId)) {
+        result.errorDetails = { message: REPLACE_REFUSED_AFTER_CONFIRMATION };
         return result;
       }
 
@@ -135,7 +135,7 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
 
       // [事前検証フェーズ] 全Excel行をドメイン構築＆検証（DB無変更）。
       // 1行でもエラーがあればmutationせず中断し、部分置換を起こさない。
-      const { tasks, validationErrors } = await this.buildImportSource(wbsId, excelData);
+      const { tasks, validationErrors } = await this.loadImportSource(wbsId, excelData);
 
       if (validationErrors.length > 0) {
         // DBを一切更新しない
@@ -216,8 +216,10 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
         result.errorDetails = { message: 'WBSが見つかりません' };
         return result;
       }
-      if (await this.isBufferPlanConfirmed(wbsId)) {
-        result.errorDetails = { message: IMPORT_REFUSED_AFTER_CONFIRMATION };
+      const { decision } = options;
+      const confirmedPlan = await this.findConfirmedPlan(wbsId);
+      if ((confirmedPlan === null) !== (decision === undefined)) {
+        result.errorDetails = { message: CONFIRMATION_CHANGED };
         return result;
       }
 
@@ -227,80 +229,36 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
       result.recordCount = excelData.length;
 
       // [事前検証フェーズ] 全Excel行をドメイン構築＆検証（DB更新なし）
-      const { tasks, validationErrors, assignees } = await this.buildImportSource(wbsId, excelData);
-      const [activeTasks, state] = await Promise.all([
-        this.taskRepository.findActiveByWbsId(wbsId),
-        // 既存の状態（id/taskNo/isDeleted、論理削除込み）
-        this.taskRepository.findSyncStateByWbsId(wbsId),
-      ]);
-      const diff = buildWbsImportDiff(tasks, activeTasks);
-      const unconfirmedError = this.findUnconfirmedDeletionError(diff, options);
+      const { validationErrors, ...source } = await this.loadImportSource(wbsId, excelData);
 
       if (validationErrors.length > 0) {
         // 1件でもエラーがあればDBを一切更新しない（原子性担保）
         result.errorDetails = { validationErrors };
-      } else if (unconfirmedError) {
-        result.errorDetails = unconfirmedError;
-      } else {
-        // [差分バケット構築（純粋計算）]
-        const existingByTaskNo = new Map(state.map((s) => [s.taskNo, s]));
-
-        const toCreate: Task[] = [];
-        const toUpdate: Task[] = [];
-        for (const task of tasks) {
-          const existing = existingByTaskNo.get(task.taskNo.getValue());
-          if (existing) {
-            // 存続/復活：id保持でupdate（reviveはapplySyncDiff側でisDeleted解除）
-            task.id = existing.id;
-            toUpdate.push(task);
-          } else {
-            toCreate.push(task);
-          }
-        }
-        // 消失：Excelに無い有効タスクのみ論理削除（既存tombstoneは対象外）。
-        // 確認済みかどうかを検査した差分から選び、検査していないタスクを削除しない
-        const deletedTaskNos = new Set(diff.deleted.map((t) => t.taskNo.getValue()));
-        const tombstoneStates = state.filter((s) => deletedTaskNos.has(s.taskNo));
-        const toSoftDeleteIds = tombstoneStates.map((s) => s.id);
-
-        result.addedCount = toCreate.length;
-        result.updatedCount = toUpdate.length;
-        result.deletedCount = toSoftDeleteIds.length;
-
-        // スナップショット入力（時点データ・自己完結）を構築
-        const snapshotInputs = this.buildSnapshotInputs(
-          [...toCreate, ...toUpdate],
-          tombstoneStates,
-          assignees,
-          // taskNo→Excel行（実績日付の参照用）
-          new Map(excelData.map((d) => [d.WBS_ID, d]))
-        );
-
-        // [適用：単一トランザクション] SyncLog採番＋差分適用＋スナップショット追記
-        await this.taskRepository.applySyncDiff(
-          wbsId,
-          { toCreate, toUpdate, toSoftDeleteIds },
-          now,
+      } else if (confirmedPlan && decision) {
+        const imported = await this.confirmedImportService.execute(
+          { wbsId, plan: confirmedPlan, source },
           {
-            syncLogData: {
-              projectId: result.projectId,
-              syncStatus: 'SUCCESS',
-              syncedAt: now,
-              recordCount: result.recordCount,
-              addedCount: result.addedCount,
-              updatedCount: result.updatedCount,
-              deletedCount: result.deletedCount,
-            },
-            snapshotInputs,
-            snapshotAt: now,
+            decision,
+            deletedTaskNos: options.confirmedDeletedTaskNos ?? [],
+            executedBy: options.executedBy,
+            projectId: result.projectId,
+            recordCount: result.recordCount,
           }
         );
-
-        result.summary = diff.summary;
-        result.success = true;
+        if (imported.success) {
+          result.summary = imported.data;
+          result.addedCount = imported.data.addedCount;
+          result.updatedCount = imported.data.changedCount;
+          result.deletedCount = imported.data.deletedCount;
+          result.success = true;
+        } else {
+          result.errorDetails = { message: imported.error };
+        }
+      } else {
+        await this.applyDiff(wbsId, { source, excelData, options, now }, result);
       }
 
-      // 取り込まなかった場合のみ FAILED ログを記録（成功時は applySyncDiff 内で採番・記録済み）
+      // 取り込まなかった場合のみ FAILED ログを記録（成功時は取り込みと同じトランザクションで記録済み）
       if (!result.success) {
         await this.syncLogRepository.recordSync({
           projectId: result.projectId,
@@ -338,34 +296,93 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
     }
   }
 
-  /** 全Excel行からタスクを組み立てる。組み立てられない行は検証エラーとして集める */
-  private async buildImportSource(wbsId: number, excelData: ExcelWbs[]): Promise<ImportSource> {
+  /** 確定前の差分を適用し、件数を result に入れる。確認していない削除があれば、何も取り込まずに理由を入れる */
+  private async applyDiff(
+    wbsId: number,
+    { source: { tasks, assignees }, excelData, options, now }: {
+      source: ImportSource;
+      excelData: ExcelWbs[];
+      options: WbsImportOptions;
+      now: Date;
+    },
+    result: SyncResult
+  ): Promise<void> {
+    const [activeTasks, state] = await Promise.all([
+      this.taskRepository.findActiveByWbsId(wbsId),
+      // 既存の状態（id/taskNo/isDeleted、論理削除込み）
+      this.taskRepository.findSyncStateByWbsId(wbsId),
+    ]);
+    const diff = buildWbsImportDiff(tasks, activeTasks);
+    const unconfirmedError = this.findUnconfirmedDeletionError(diff, options);
+    if (unconfirmedError) {
+      result.errorDetails = unconfirmedError;
+      return;
+    }
+
+    // [差分バケット構築（純粋計算）]
+    const existingByTaskNo = new Map(state.map((s) => [s.taskNo, s]));
+
+    const toCreate: Task[] = [];
+    const toUpdate: Task[] = [];
+    for (const task of tasks) {
+      const existing = existingByTaskNo.get(task.taskNo.getValue());
+      if (existing) {
+        // 存続/復活：id保持でupdate（reviveはapplySyncDiff側でisDeleted解除）
+        task.id = existing.id;
+        toUpdate.push(task);
+      } else {
+        toCreate.push(task);
+      }
+    }
+    // 消失：Excelに無い有効タスクのみ論理削除（既存tombstoneは対象外）。
+    // 確認済みかどうかを検査した差分から選び、検査していないタスクを削除しない
+    const deletedTaskNos = new Set(diff.deleted.map((t) => t.taskNo.getValue()));
+    const tombstoneStates = state.filter((s) => deletedTaskNos.has(s.taskNo));
+    const toSoftDeleteIds = tombstoneStates.map((s) => s.id);
+
+    result.addedCount = toCreate.length;
+    result.updatedCount = toUpdate.length;
+    result.deletedCount = toSoftDeleteIds.length;
+
+    // スナップショット入力（時点データ・自己完結）を構築
+    const snapshotInputs = this.buildSnapshotInputs(
+      [...toCreate, ...toUpdate],
+      tombstoneStates,
+      assignees,
+      // taskNo→Excel行（実績日付の参照用）
+      new Map(excelData.map((d) => [d.WBS_ID, d]))
+    );
+
+    // [適用：単一トランザクション] SyncLog採番＋差分適用＋スナップショット追記
+    await this.taskRepository.applySyncDiff(
+      wbsId,
+      { toCreate, toUpdate, toSoftDeleteIds },
+      now,
+      {
+        syncLogData: {
+          projectId: result.projectId,
+          syncStatus: 'SUCCESS',
+          syncedAt: now,
+          recordCount: result.recordCount,
+          addedCount: result.addedCount,
+          updatedCount: result.updatedCount,
+          deletedCount: result.deletedCount,
+        },
+        snapshotInputs,
+        snapshotAt: now,
+      }
+    );
+
+    result.summary = diff.summary;
+    result.success = true;
+  }
+
+  private async loadImportSource(wbsId: number, excelData: ExcelWbs[]) {
     const [phases, assignees] = await Promise.all([
       this.phaseRepository.findByWbsId(wbsId),
       this.wbsAssigneeRepository.findByWbsId(wbsId),
     ]);
-    const phaseNameToId = new Map<string, number>(); // <フェーズ名, フェーズID>
-    for (const phase of phases) {
-      if (phase.name && phase.id !== undefined) phaseNameToId.set(phase.name, phase.id);
-    }
-
-    const validationErrors = this.detectDuplicateTaskNos(excelData);
-    const tasks: Task[] = [];
-    for (const excelWbs of excelData) {
-      try {
-        tasks.push(this.buildTaskDomainFromExcel({ excelWbs, wbsId, phaseNameToId, assignees }));
-      } catch (error) {
-        const field = this.getErrorField(error);
-        validationErrors.push({
-          taskNo: excelWbs.WBS_ID,
-          field,
-          message: error instanceof Error ? error.message : String(error),
-          value: this.getFieldValue(excelWbs, field),
-          rowNumber: excelWbs.ROW_NO,
-        });
-      }
-    }
-    return { tasks, validationErrors, phases, assignees };
+    return buildImportSource({ wbsId, excelData, phases, assignees });
   }
 
   /**
@@ -399,19 +416,8 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
     ]);
     const diff = buildWbsImportDiff(tasks, activeTasks);
 
-    const phaseNames = new Map(phases.map((phase) => [phase.id, phase.name]));
-    const phaseNameOf = (task: Task) => phaseNames.get(task.phaseId) ?? null;
-    const toTaskDto = (task: Task) => ({
-      taskNo: task.taskNo.getValue(),
-      name: task.name,
-      phaseName: phaseNameOf(task),
-      plannedManHours: task.getYoteiKosus() ?? 0,
-    });
+    const mapper = new WbsImportPreviewMapper(phases, dependencies);
     const existingTaskNos = new Set(state.map((s) => s.taskNo));
-    const dependentTaskIds = new Set(
-      dependencies.flatMap((dependency) => [dependency.predecessorTaskId, dependency.successorTaskId])
-    );
-    const phaseCodes = phases.map((phase) => phase.code.value());
     const total = (list: Task[], kosuOf: (task: Task) => number | undefined) =>
       list.reduce((sum, task) => sum + (kosuOf(task) ?? 0), 0);
 
@@ -426,25 +432,14 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
         after: total(tasks, (task) => task.getKijunKosus()),
       },
       added: diff.added.map((task) => ({
-        ...toTaskDto(task),
+        ...mapper.toTask(task),
         // 有効なタスクにないのに番号が残っているのは、論理削除されたタスク
         isRevived: existingTaskNos.has(task.taskNo.getValue()),
       })),
-      changed: diff.changed.map(({ after, changedFields }) => ({ ...toTaskDto(after), changedFields })),
-      deleted: diff.deleted.map((task) => ({
-        ...toTaskDto(task),
-        workRecordHours: task.getJissekiKosus() ?? 0,
-        hasDependencies: task.id !== undefined && dependentTaskIds.has(task.id),
-      })),
-      renumberedTasks: findRenumberedTasks(diff).map(({ deleted, added }) => ({
-        name: deleted.name,
-        phaseName: phaseNameOf(deleted),
-        deletedTaskNo: deleted.taskNo.getValue(),
-        addedTaskNo: added.taskNo.getValue(),
-      })),
-      irregularTaskNos: tasks
-        .map((task) => task.taskNo.getValue())
-        .filter((taskNo) => !isStandardTaskNo(taskNo, phaseCodes)),
+      changed: diff.changed.map(({ after, changedFields }) => ({ ...mapper.toTask(after), changedFields })),
+      deleted: diff.deleted.map((task) => mapper.toDeletedTask(task)),
+      renumberedTasks: mapper.toRenumberedTasks(diff),
+      irregularTaskNos: mapper.listIrregularTaskNos(tasks),
       replaceImpact: mode === 'replace'
         ? await this.buildReplaceImpact(wbsId, dependencies.length)
         : null,
@@ -462,37 +457,6 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
       workRecordCount: tasks.reduce((sum, task) => sum + (task.workRecords?.length ?? 0), 0),
       dependencyCount,
     };
-  }
-
-  /**
-   * Excel内のタスクNo（WBS_ID）重複を検出する。
-   * 重複を許すと、両方新規なら (taskNo, wbsId) ユニーク制約違反でトランザクション全体が
-   * 不透明なエラーで失敗し、既存taskNoへの更新なら後勝ちの黙った上書き＋同一タスクの
-   * スナップショット二重記録（EVM二重計上）が起きるため、事前検証で全件中断する。
-   */
-  private detectDuplicateTaskNos(rows: ExcelWbs[]): ValidationError[] {
-    const rowNumbersByTaskNo = new Map<string, number[]>();
-    for (const data of rows) {
-      const rowNumber = data.ROW_NO;
-      if (!data.WBS_ID) continue; // 空のタスクNoは行検証（必須チェック）側で報告される
-      const list = rowNumbersByTaskNo.get(data.WBS_ID);
-      if (list) list.push(rowNumber);
-      else rowNumbersByTaskNo.set(data.WBS_ID, [rowNumber]);
-    }
-
-    const errors: ValidationError[] = [];
-    for (const [taskNo, rowNumbers] of rowNumbersByTaskNo) {
-      if (rowNumbers.length > 1) {
-        errors.push({
-          taskNo,
-          field: 'taskNo',
-          message: `タスクNo「${taskNo}」がExcel内で重複しています（行: ${rowNumbers.join(', ')}）`,
-          value: taskNo,
-          rowNumber: rowNumbers[0],
-        });
-      }
-    }
-    return errors;
   }
 
   // エクセル側のでwbsデータを取得
@@ -520,69 +484,6 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
         { error: error instanceof Error ? error.message : String(error) }
       );
     }
-  }
-
-  // ExcelWbsからTaskドメインを構築
-  private buildTaskDomainFromExcel(args: {
-    excelWbs: ExcelWbs,
-    wbsId: number,
-    phaseNameToId: Map<string, number>,
-    assignees: WbsAssignee[],
-  }): Task {
-    const { excelWbs, wbsId, phaseNameToId, assignees } = args;
-    const { task, periods } = WbsDataMapper.toAppWbs(excelWbs);
-
-    // 必須フィールドチェック
-    if (!task.taskNo) {
-      throw new Error('タスクNoは必須です');
-    }
-    if (!task.name || (task.name as string).trim() === '') {
-      // TODO: よくわからないデータがまぎれこんでいるので一時的に空のタスク名を許容する。 スキップするか必須とするか検討
-      task.name = UNTITLED_TASK_NAME;
-      // throw new Error('タスク名は必須です');
-    }
-    if (!excelWbs.PHASE) {
-      throw new Error('フェーズは必須です');
-    }
-
-    // フェーズの存在チェック
-    const phaseId = phaseNameToId.get(excelWbs.PHASE);
-    if (!phaseId) {
-      throw new Error(`フェーズ「${excelWbs.PHASE}」が見つかりません`);
-    }
-
-    // 担当者の存在チェック（担当者が指定されている場合のみ）
-    let assigneeId: number | undefined = undefined;
-    if (excelWbs.TANTO) {
-      const foundAssigneeId = this.findAssigneeIdFromDomain(excelWbs.TANTO, assignees);
-      if (!foundAssigneeId) {
-        throw new Error(`担当者「${excelWbs.TANTO}」が見つかりません`);
-      }
-      assigneeId = foundAssigneeId;
-    }
-
-    // ドメイン制約に合わせて変換
-    const taskNo = TaskNo.reconstruct(task.taskNo as string);
-    const name = task.name as string;
-    const status = new TaskStatus({ status: task.status as ReturnType<TaskStatus['getStatus']> });
-
-    return Task.create({
-      taskNo,
-      wbsId,
-      name,
-      status,
-      phaseId,
-      assigneeId,
-      periods,
-      progressRate: task.progressRate as number | undefined,
-    });
-  }
-
-  // 担当者名から担当者IDを取得
-  private findAssigneeIdFromDomain(tantoName: string | null, assignees: WbsAssignee[]): number | null {
-    if (!tantoName) return null;
-    const found = assignees.find(a => a.userName === tantoName);
-    return found && found.id !== undefined ? found.id : null;
   }
 
   /**
@@ -636,28 +537,5 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
     }
 
     return inputs;
-  }
-
-  // エラーからフィールド名を推測
-  private getErrorField(error: unknown): string {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.includes('タスクNo')) return 'taskNo';
-    if (message.includes('タスク名')) return 'name';
-    if (message.includes('ステータス')) return 'status';
-    if (message.includes('担当者')) return 'assignee';
-    if (message.includes('フェーズ')) return 'phase';
-    return 'unknown';
-  }
-
-  // フィールドの値を取得
-  private getFieldValue(excelWbs: ExcelWbs, field: string): unknown {
-    switch (field) {
-      case 'taskNo': return excelWbs.WBS_ID;
-      case 'name': return excelWbs.TASK;
-      case 'status': return excelWbs.STATUS;
-      case 'assignee': return excelWbs.TANTO;
-      case 'phase': return excelWbs.PHASE;
-      default: return undefined;
-    }
   }
 }
