@@ -104,7 +104,7 @@ export default function WbsImportJobButtons({
         >
           <RefreshCcw className="h-4 w-4" /> 月報
         </Button>
-        {/* modal だと、選んだ直後に開くダイアログとフォーカスを奪い合って止まらなくなる（Radix の focus-scope の版が両者で異なるため） */}
+        {/* modal だと、メニューが閉じるアニメーションの間にプレビューのダイアログも閉じたとき（すぐにエラーになった場合）、Radix が body の pointer-events: none を戻さず、画面を操作できなくなる */}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" disabled={creating}>
