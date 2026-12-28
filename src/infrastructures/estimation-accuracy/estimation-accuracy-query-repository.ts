@@ -11,11 +11,11 @@ type PeriodWithKosus = {
   kosus: { type: string; kosu: unknown }[];
 };
 
+/** 通常工数の合計。未設定（期間または工数の行がない）なら null、明示的な 0h は 0 */
 function sumNormalKosu(period?: PeriodWithKosus): number | null {
-  if (!period) return null;
-  return period.kosus
-    .filter((kosu) => kosu.type === "NORMAL")
-    .reduce((sum, kosu) => sum + Number(kosu.kosu), 0);
+  const normal = (period?.kosus ?? []).filter((kosu) => kosu.type === "NORMAL");
+  if (normal.length === 0) return null;
+  return normal.reduce((sum, kosu) => sum + Number(kosu.kosu), 0);
 }
 
 @injectable()

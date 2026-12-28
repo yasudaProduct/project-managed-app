@@ -9,9 +9,10 @@ describe('EstimationAccuracyQueryRepository', () => {
   };
   let repository: EstimationAccuracyQueryRepository;
 
-  const period = (type: 'KIJUN' | 'YOTEI', kosu: number) => ({
+  /** kosu の null は「期間はあるが工数の行がない」ことを表す */
+  const period = (type: 'KIJUN' | 'YOTEI', kosu: number | null) => ({
     type,
-    kosus: [{ type: 'NORMAL', kosu }],
+    kosus: kosu === null ? [] : [{ type: 'NORMAL', kosu }],
   });
 
   beforeEach(() => {
@@ -84,6 +85,20 @@ describe('EstimationAccuracyQueryRepository', () => {
         actualHours: 0,
       },
     ]);
+  });
+
+  it.each([
+    { name: 'KIJUN期間はあるが工数の行がなければ、予定工数で代用する', kijun: null, yotei: 12, expected: 12 },
+    { name: 'KIJUNの工数が0hなら、代用せず明示的な基準0として扱う', kijun: 0, yotei: 12, expected: 0 },
+    { name: 'KIJUN・YOTEIとも工数の行がなければ0', kijun: null, yotei: null, expected: 0 },
+  ])('$name', async ({ kijun, yotei, expected }) => {
+    prismaMock.wbsTask.findMany.mockResolvedValue([
+      { id: 100, wbsId: 1, phase: null, periods: [period('KIJUN', kijun), period('YOTEI', yotei)] },
+    ]);
+
+    const [task] = await repository.listCompletedTaskEstimates();
+
+    expect(task.baselineHours).toBe(expected);
   });
 
   it('対象のWBSがなければ問い合わせない', async () => {
