@@ -42,6 +42,8 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 |---|---|---|
 | 差分インポート | できる。Excel にないタスクは削除する（プレビューで確認） | できる。ただし次の制限がある<br>・取り込むのは計画の項目だけ（3.3）<br>・削除は、プレビューで選んだものだけ（既定は削除しない）<br>・取り崩しに紐付いたタスクは、変更も削除もしない<br>・追加・削除は、計画変更の記録（`docs/specs/15-buffer.md` 8章）として理由を付けて登録する。追加するタスクは、取り崩しとして登録することもできる<br>・追加するタスクは基準が必須（基準のない行は追加できない） |
 | 洗い替えインポート | できる（注意を表示する） | **できない**。台帳の操作が0件なら、確定を取り消してから行う |
+
+> バッファ機能の段階5から段階7までの間は、確定後の差分インポートも受け付けない。確定後のルールができる前に取り込むと、記録を通さずに BAC が変わるためである。
 | 定期インポート | 廃止 | 廃止 |
 
 ### 3.2 プレビューと注意事項
@@ -154,7 +156,7 @@ WBSのインポートは、画面のプレビューからだけ実行できる�
 |---|---|---|
 | 1 | WBSの定期インポートを廃止し、月報だけを定期実行する（**対応済み**：段階2） | `src/applications/import-schedule/`、`src/app/api/cron/import-schedules/route.ts`、`src/app/wbs/[id]/import-schedule-actions.ts`、`src/components/wbs/wbs-import-schedule-settings.tsx`、`src/app/settings/system/_components/import-schedule-overview.tsx`、`prisma/schema.prisma`（`WbsImportSchedule`） |
 | 2 | 差分インポートのルール（確定の前後、削除の選択制、取り込む項目、計画変更の記録・取り崩しとの連携）。確定前のルールは**対応済み**（段階2）、確定後は段階7 | `src/applications/wbs-sync/wbs-sync-application-service.ts`、`src/infrastructures/task-repository.ts`（`applySyncDiff`） |
-| 3 | 確定後の洗い替えの禁止（段階7） | `src/applications/wbs-sync/wbs-sync-application-service.ts`（`replaceAll`）、`src/infrastructures/task-repository.ts`（`replaceAllTasks`） |
+| 3 | 確定後の洗い替えの禁止。**対応済み**（段階5） | `src/applications/wbs-sync/wbs-sync-application-service.ts`（`replaceAll`）、`src/infrastructures/task-repository.ts`（`replaceAllTasks`） |
 | 4 | プレビューと注意事項。確定前のものは**対応済み**（段階2）、確定後は段階7 | `src/components/wbs/wbs-import-preview-dialog.tsx`、`src/domains/sync/wbs-import-diff.ts` |
 | 5 | 実行の記録（実行者を含む）（**対応済み**：段階2） | `ImportJob`、`src/app/import-jobs/` |
 | 6 | `KIJUN_KOSU_BUFFER` を取り込まない（**対応済み**：段階2） | `src/domains/sync/wbs-data-mapper.ts` |

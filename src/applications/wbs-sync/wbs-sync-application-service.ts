@@ -15,6 +15,7 @@ import type { ITaskRepository, TaskSyncState, TaskProgressSnapshotInput } from '
 import { buildProgressSnapshotInput, DEFAULT_COST_PER_HOUR } from '@/applications/task/progress-snapshot-input-builder';
 import { TaskNo } from '@/domains/task/value-object/task-id';
 import { TaskStatus } from '@/domains/task/value-object/task-status';
+import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import type { WbsImportChangesDto, WbsImportReplaceImpactDto } from '@/types/wbs-import';
 import type { WbsSyncMode } from '@/types/wbs-sync-mode';
@@ -34,6 +35,13 @@ interface ImportSource {
 }
 
 /**
+ * バッファ計画の確定後は、記録なしで BAC が変わらないように、プレビューも取り込みも受け付けない。
+ * 差分は、計画変更の記録に取り込めるようにするまでの間の制限（docs/plans/buffer-implementation-roadmap.md 段階7）
+ */
+const IMPORT_REFUSED_AFTER_CONFIRMATION =
+  'バッファ計画を確定したWBSには、ExcelのWBSをインポートできません。タスクの追加・削除・基準の変更は、計画変更として登録してください';
+
+/**
  * ExcelのWBSのインポート
  * タスク（WBS）の正はシステム。Excelは初回作成などの入力補助として取り込む（docs/plans/excel-wbs-import-as-input-aid.md）
  */
@@ -47,13 +55,22 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
     @inject(SYMBOL.IWbsAssigneeRepository) private wbsAssigneeRepository: IWbsAssigneeRepository,
     @inject(SYMBOL.ITaskRepository) private taskRepository: ITaskRepository,
     @inject(SYMBOL.ITaskDependencyRepository) private taskDependencyRepository: ITaskDependencyRepository,
+    @inject(SYMBOL.IBufferPlanRepository) private bufferPlanRepository: IBufferPlanRepository,
   ) { }
+
+  private async isBufferPlanConfirmed(wbsId: number): Promise<boolean> {
+    const plan = await this.bufferPlanRepository.findByWbsId(wbsId);
+    return plan?.status === 'CONFIRMED';
+  }
 
   // プレビュー（DBは変更しない）
   async previewImport(wbsId: number, mode: WbsSyncMode): Promise<WbsImportPreviewResult> {
     const wbs = await this.wbsRepository.findById(wbsId);
     if (!wbs) {
       return { success: false, error: 'WBSが見つかりません' };
+    }
+    if (await this.isBufferPlanConfirmed(wbsId)) {
+      return { success: false, error: IMPORT_REFUSED_AFTER_CONFIRMATION };
     }
 
     let excelData: ExcelWbs[];
@@ -102,6 +119,10 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
       if (!wbs) {
         // 予見可能な検証失敗は throw せず Result で返す（docs/08 §5・行検証エラーと統一）
         result.errorDetails = { message: 'WBSが見つかりません' };
+        return result;
+      }
+      if (await this.isBufferPlanConfirmed(wbsId)) {
+        result.errorDetails = { message: IMPORT_REFUSED_AFTER_CONFIRMATION };
         return result;
       }
 
@@ -193,6 +214,10 @@ export class WbsSyncApplicationService implements IWbsSyncApplicationService {
       if (!wbs) {
         // 予見可能な検証失敗は throw せず Result で返す（docs/08 §5・行検証エラーと統一）
         result.errorDetails = { message: 'WBSが見つかりません' };
+        return result;
+      }
+      if (await this.isBufferPlanConfirmed(wbsId)) {
+        result.errorDetails = { message: IMPORT_REFUSED_AFTER_CONFIRMATION };
         return result;
       }
 

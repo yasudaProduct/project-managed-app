@@ -41,4 +41,15 @@ describe('calculateBacBreakdown', () => {
 
     expect(breakdown.unexplainedHours).toBe(0);
   });
+
+  it('0.01h より細かい工数（Excel から取り込んだ値など）が積み重なっても、理由のない差として出さない', () => {
+    const hours = 25 / 3; // 8.333…h のタスクを4件削除
+    const breakdown = calculateBacBreakdown({
+      initialHours: 100,
+      changes: Array.from({ length: 4 }, () => ({ category: 'CORRECTION' as const, deltaHours: -hours })),
+      currentHours: 100 - hours * 4,
+    });
+
+    expect(breakdown).toMatchObject({ changedHours: { CORRECTION: -33.33 }, currentHours: 66.67, unexplainedHours: 0 });
+  });
 });

@@ -14,38 +14,49 @@ export class TaskFactory implements ITaskFactory {
     }
 
     async createTaskId(wbsId: number, phaseId: number): Promise<TaskNo> {
+        const [taskNo] = await this.createTaskIds(wbsId, [phaseId]);
+        return taskNo;
+    }
 
-        const wbsPhase = await this.phaseRepository.findById(phaseId);
-        if (!wbsPhase) {
-            throw new Error("Phase not found");
-        }
+    async createTaskIds(wbsId: number, phaseIds: ReadonlyArray<number>): Promise<TaskNo[]> {
+        if (phaseIds.length === 0) return [];
+        const phaseCodes = await this.findPhaseCodes(phaseIds);
 
         // taskNo の一意制約は (taskNo, wbsId) で工程は関係しない。
         // 工程変更で他工程へ移ったタスクや論理削除済みタスクも番号を使っているため、
         // 工程では絞らず WBS 内（論理削除込み）の同じ工程コードの番号を対象にする。
-        // 区切りの "-" まで含めて判定し、D1 と D10 を区別する。
         // 月報（Geppo）の実績はプロジェクトID＋タスクNoで紐付くため、番号は再利用しない。
-        const taskNoPrefix = `${wbsPhase.code.value()}-`;
         const allTasks = await this.taskRepository.findIncludingDeletedByWbsId(wbsId);
-        const phaseTasks = allTasks.filter(
-            (task) => task.taskNo?.getValue().startsWith(taskNoPrefix)
-        );
-        
-        // タスクNo順でソートし、最後のタスクを取得
-        const lastTask = phaseTasks
-            .sort((a, b) => {
-                const aNum = parseInt(a.taskNo!.getValue().split("-")[1] ?? "0", 10);
-                const bNum = parseInt(b.taskNo!.getValue().split("-")[1] ?? "0", 10);
-                return aNum - bNum;
-            })
-            .pop();
+        const usedTaskNos = allTasks.flatMap((task) => task.taskNo?.getValue() ?? []);
 
-        let nextNumber = 1;
-        if (lastTask) {
-            const lastNumber = parseInt(lastTask.taskNo!.getValue().split("-")[1] ?? "0", 10);
-            nextNumber = lastNumber + 1;
-        }
-
-        return TaskNo.create(wbsPhase.code.value(), nextNumber);
+        const lastNumbers = new Map<string, number>();
+        return phaseIds.map((phaseId) => {
+            const phaseCode = phaseCodes.get(phaseId)!;
+            const number = (lastNumbers.get(phaseCode) ?? findLastNumber(usedTaskNos, phaseCode)) + 1;
+            lastNumbers.set(phaseCode, number);
+            return TaskNo.create(phaseCode, number);
+        });
     }
+
+    private async findPhaseCodes(phaseIds: ReadonlyArray<number>): Promise<Map<number, string>> {
+        const codes = new Map<number, string>();
+        for (const phaseId of new Set(phaseIds)) {
+            const phase = await this.phaseRepository.findById(phaseId);
+            if (!phase) {
+                throw new Error("Phase not found");
+            }
+            codes.set(phaseId, phase.code.value());
+        }
+        return codes;
+    }
+}
+
+/** 同じ工程コードで使われている最大の番号。区切りの "-" まで含めて判定し、D1 と D10 を区別する */
+function findLastNumber(taskNos: ReadonlyArray<string>, phaseCode: string): number {
+    const prefix = `${phaseCode}-`;
+    const numbers = taskNos
+        .filter((taskNo) => taskNo.startsWith(prefix))
+        .map((taskNo) => parseInt(taskNo.slice(prefix.length), 10))
+        .filter((number) => !Number.isNaN(number));
+    return Math.max(0, ...numbers);
 }

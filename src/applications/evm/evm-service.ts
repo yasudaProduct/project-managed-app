@@ -5,6 +5,10 @@ import { EvmMetrics, type EvmHealthStatus } from '@/domains/evm/evm-metrics';
 import { TaskEvmData, type BusinessDayCounter } from '@/domains/evm/task-evm-data';
 import { CompanyCalendar } from '@/domains/calendar/company-calendar';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import { buildBacBreakdown } from '@/applications/plan-change/build-bac-breakdown';
+import type { IPlanChangeRepository } from '@/applications/plan-change/iplan-change-repository';
+import type { BacBreakdownDto } from '@/applications/plan-change/plan-change-dto';
+import type { BufferLedger } from '@/domains/buffer/buffer-ledger';
 import {
   evaluateBufferConsumption,
   type BufferConsumption,
@@ -155,6 +159,8 @@ export interface IEvmService {
     comparison: EvmComparison | null;
     /** フェーズを指定したときは null（バッファはフェーズに属さない） */
     buffer: EvmBufferStatus | null;
+    /** BAC の内訳（計算モードによらず工数）。未確定のときと、フェーズを指定したときは null */
+    bacBreakdown: BacBreakdownDto | null;
   }>;
   getEvmDashboardDataSerialized(
     wbsId: number,
@@ -182,7 +188,9 @@ export class EvmService implements IEvmService {
     @inject(SYMBOL.IWbsEvmRepository)
     private wbsEvmRepository: IWbsEvmRepository,
     @inject(SYMBOL.IBufferPlanRepository)
-    private bufferPlanRepository: IBufferPlanRepository
+    private bufferPlanRepository: IBufferPlanRepository,
+    @inject(SYMBOL.IPlanChangeRepository)
+    private planChangeRepository: IPlanChangeRepository
   ) { }
 
   /**
@@ -331,6 +339,7 @@ export class EvmService implements IEvmService {
     comparison: EvmComparison | null;
     /** フェーズを指定したときは null（バッファはフェーズに属さない） */
     buffer: EvmBufferStatus | null;
+    bacBreakdown: BacBreakdownDto | null;
   }> {
     const {
       calculationMode = 'hours',
@@ -448,11 +457,12 @@ export class EvmService implements IEvmService {
       { includeUnlinked: phaseId === undefined }
     );
 
-    // (9) バッファの消化と判定（WBS全体で見るため、フェーズ指定時は扱わない）
-    const buffer =
-      phaseId === undefined
-        ? await this.evaluateBuffer(wbsId, currentMetrics, wbsData.settings)
-        : null;
+    // (9) バッファの消化と判定、BAC の内訳（WBS全体で見るため、フェーズ指定時は扱わない）
+    const ledger =
+      phaseId === undefined ? await this.bufferPlanRepository.findLedgerByWbsId(wbsId) : null;
+    const buffer = ledger && this.evaluateBuffer(ledger, currentMetrics, wbsData.settings);
+    const bacBreakdown =
+      ledger && (await this.loadBacBreakdown(wbsId, ledger, wbsData.totalBaseManHours));
 
     return {
       currentMetrics,
@@ -464,16 +474,16 @@ export class EvmService implements IEvmService {
       assigneeBreakdown,
       comparison,
       buffer,
+      bacBreakdown,
     };
   }
 
   /** 台帳から求めた量と、現在の超過（AC − EV）から、バッファの消化と判定を求める */
-  private async evaluateBuffer(
-    wbsId: number,
+  private evaluateBuffer(
+    { totals }: BufferLedger,
     metrics: EvmMetrics,
     settings: ProjectSettingsData | null
-  ): Promise<EvmBufferStatus> {
-    const { totals } = await this.bufferPlanRepository.findLedgerByWbsId(wbsId);
+  ): EvmBufferStatus {
     if (totals === null) return { status: 'UNCONFIRMED' };
 
     const margins: BufferZoneMargins = {
@@ -488,6 +498,27 @@ export class EvmService implements IEvmService {
       margins,
     });
     return { status: 'CONFIRMED', ...consumption, ...margins };
+  }
+
+  /** 当初BACと現在のBACの差を、有効な確定に対する計画変更の記録で説明する */
+  private async loadBacBreakdown(
+    wbsId: number,
+    ledger: BufferLedger,
+    currentHours: number
+  ): Promise<BacBreakdownDto | null> {
+    const confirmationEntryId = ledger.confirmationEntry?.id;
+    if (confirmationEntryId === undefined) return null;
+    const [plan, changes] = await Promise.all([
+      this.bufferPlanRepository.findByWbsId(wbsId),
+      this.planChangeRepository.findByWbsId(wbsId),
+    ]);
+    if (!plan?.confirmation) return null;
+    return buildBacBreakdown({
+      initialHours: plan.confirmation.initialBacHours,
+      currentHours,
+      confirmationEntryId,
+      changes,
+    });
   }
 
   async getPhaseForecastDates(

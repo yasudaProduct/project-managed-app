@@ -1,4 +1,4 @@
-import { createUnconfirmedBufferPlanRepository } from '@/__tests__/helpers/buffer-plan-repository-helper';
+import { createEmptyPlanChangeRepository, createUnconfirmedBufferPlanRepository } from '@/__tests__/helpers/buffer-plan-repository-helper';
 import { EvmService } from '@/applications/evm/evm-service';
 import type {
   IWbsEvmRepository,
@@ -114,7 +114,11 @@ describe('EvmService: フェーズ別EVM', () => {
       updateProgressSnapshot: jest.fn().mockResolvedValue(undefined),
       getCompanyHolidays: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<IWbsEvmRepository>;
-    evmService = new EvmService(mockRepository, createUnconfirmedBufferPlanRepository());
+    evmService = new EvmService(
+      mockRepository,
+      createUnconfirmedBufferPlanRepository(),
+      createEmptyPlanChangeRepository()
+    );
   });
 
   afterEach(() => {

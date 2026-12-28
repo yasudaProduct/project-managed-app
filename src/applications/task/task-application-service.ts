@@ -12,7 +12,9 @@ import type { ITaskFactory } from "@/domains/task/interfaces/task-factory";
 import { TaskProgressCalculator } from "@/domains/task/task-progress-calculator";
 import type { ProgressMeasurementMethod } from "@/types/progress-measurement";
 import type { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
-import { buildProgressSnapshotInput, DEFAULT_COST_PER_HOUR } from "./progress-snapshot-input-builder";
+import type { IBufferPlanRepository } from "@/applications/buffer/ibuffer-plan-repository";
+import { calendarDateInTimeZone } from "@/utils/date-util";
+import { buildManualSnapshot, buildTombstoneSnapshot } from "./progress-snapshot-input-builder";
 
 export interface CreateTaskCommand {
     name: string;
@@ -48,6 +50,25 @@ function resolveKijunInput(
     return { startDate: startDate!, endDate: endDate!, kosu: kosu! };
 }
 
+/**
+ * 今の基準から変わるか。編集画面は変更していない基準も送るため、確定後の制限で使う。
+ * 画面が扱うのは日付だけなので、時刻の違いは変更とみなさない。
+ */
+function isKijunChanged(task: Task, kijun: KijunInput): boolean {
+    const isSameDate = (current: Date | undefined, next: Date) =>
+        current !== undefined &&
+        calendarDateInTimeZone(current).getTime() === calendarDateInTimeZone(next).getTime();
+    return (
+        task.getKijunKosus() !== kijun.kosu ||
+        !isSameDate(task.getKijunStart(), kijun.startDate) ||
+        !isSameDate(task.getKijunEnd(), kijun.endDate)
+    );
+}
+
+function planChangeRequired(refusal: string): string {
+    return `バッファ計画を確定したWBSでは、${refusal}。計画変更として登録してください`;
+}
+
 export interface ITaskApplicationService {
     getTaskById(id: number): Promise<WbsTask | null>;
     getTaskAll(wbsId: number): Promise<WbsTask[]>;
@@ -71,6 +92,7 @@ export class TaskApplicationService implements ITaskApplicationService {
         @inject(SYMBOL.ITaskRepository) private readonly taskRepository: ITaskRepository,
         @inject(SYMBOL.ITaskFactory) private readonly taskFactory: ITaskFactory,
         @inject(SYMBOL.IWbsAssigneeRepository) private readonly wbsAssigneeRepository: IWbsAssigneeRepository,
+        @inject(SYMBOL.IBufferPlanRepository) private readonly bufferPlanRepository: IBufferPlanRepository,
     ) {
     }
 
@@ -150,6 +172,9 @@ export class TaskApplicationService implements ITaskApplicationService {
         if (kijun === "incomplete") {
             return { success: false, error: KIJUN_INCOMPLETE_ERROR };
         }
+        if (await this.isBufferPlanConfirmed(wbsId)) {
+            return { success: false, error: planChangeRequired("タスクを直接追加できません") };
+        }
 
         const periods = [
             Period.create({
@@ -209,6 +234,9 @@ export class TaskApplicationService implements ITaskApplicationService {
         if (kijun === "incomplete") {
             return { success: false, error: KIJUN_INCOMPLETE_ERROR };
         }
+        if (kijun && isKijunChanged(task, kijun) && (await this.isBufferPlanConfirmed(task.wbsId))) {
+            return { success: false, error: planChangeRequired("基準を直接変更できません") };
+        }
 
         // 重複確認 ドメインサービス
         // タスク名が重複しているか確認
@@ -228,37 +256,25 @@ export class TaskApplicationService implements ITaskApplicationService {
         if (updateTask.progressRate !== undefined) task.updateProgressRate(updateTask.progressRate);
 
         // 手動編集も進捗履歴（スナップショット）として記録し、EVMの過去チャートへ反映できるようにする
-        const snapshot = await this.buildManualSnapshot(wbsId, task);
+        const snapshot = await this.buildManualSnapshot(task);
         const result = await this.taskRepository.update(wbsId, task, snapshot);
 
         return { success: true, id: result.taskNo!.getValue() };
 
     }
 
-    /**
-     * 手動編集（ガント・タスクモーダル等）用の進捗スナップショット文脈を構築する。
-     * 実績日は直近スナップショットから引き継ぐ（手動編集では自己申告実績を持たないため）。
-     */
-    private async buildManualSnapshot(wbsId: number, task: Task): Promise<ManualSnapshotContext> {
-        const assignees = await this.wbsAssigneeRepository.findByWbsId(wbsId);
-        const costPerHour =
-            task.assigneeId !== undefined
-                ? (assignees.find(a => a.id === task.assigneeId)?.getCostPerHour() ?? DEFAULT_COST_PER_HOUR)
-                : DEFAULT_COST_PER_HOUR;
+    private async buildManualSnapshot(task: Task): Promise<ManualSnapshotContext> {
+        const assignees = await this.wbsAssigneeRepository.findByWbsId(task.wbsId);
         const actuals = task.id !== undefined
             ? await this.taskRepository.findLatestSnapshotActuals(task.id)
             : null;
+        return buildManualSnapshot({ task, assignees, actuals, snapshotAt: new Date() });
+    }
 
-        return {
-            wbsId,
-            input: buildProgressSnapshotInput({
-                task,
-                costPerHour,
-                actualStart: actuals?.actualStart ?? null,
-                actualEnd: actuals?.actualEnd ?? null,
-            }),
-            snapshotAt: new Date(),
-        };
+    /** 確定後は、BAC か基準が変わる変更を、計画変更の記録を通してだけ受け付ける（docs/specs/15-buffer.md 8章） */
+    private async isBufferPlanConfirmed(wbsId: number): Promise<boolean> {
+        const plan = await this.bufferPlanRepository.findByWbsId(wbsId);
+        return plan?.status === "CONFIRMED";
     }
 
     public async deleteTask(id: number): Promise<{ success: boolean; error?: string }> {
@@ -268,29 +284,11 @@ export class TaskApplicationService implements ITaskApplicationService {
                 return { success: false, error: "タスクが存在しません" };
             }
 
-            // 削除も履歴に tombstone として残し、削除以降のEVM寄与を0にする
-            // （スナップショットはタスクへのFKを持たないため削除後も保持される）
-            const tombstone: ManualSnapshotContext = {
-                wbsId: task.wbsId,
-                input: {
-                    taskId: id,
-                    taskNo: task.taskNo.getValue(),
-                    progressRate: null,
-                    status: 'NOT_STARTED',
-                    plannedManHours: 0,
-                    baseManHours: 0,
-                    costPerHour: 0,
-                    plannedStart: null,
-                    plannedEnd: null,
-                    baseStart: null,
-                    baseEnd: null,
-                    actualStart: null,
-                    actualEnd: null,
-                    isRemoved: true,
-                    phaseId: null,
-                },
-                snapshotAt: new Date(),
-            };
+            if (await this.isBufferPlanConfirmed(task.wbsId)) {
+                return { success: false, error: planChangeRequired("タスクを直接削除できません") };
+            }
+
+            const tombstone = buildTombstoneSnapshot(task, new Date());
             await this.taskRepository.delete(id, tombstone);
             return { success: true };
         } catch (error) {

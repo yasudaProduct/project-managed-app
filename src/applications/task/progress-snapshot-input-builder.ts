@@ -1,7 +1,9 @@
+import { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
 import { Task } from '@/domains/task/task';
-import type { TaskProgressSnapshotInput } from './itask-repository';
+import type { WbsAssignee } from '@/domains/wbs/wbs-assignee';
+import type { ManualSnapshotContext, TaskProgressSnapshotInput } from './itask-repository';
 
-export { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
+export { DEFAULT_COST_PER_HOUR };
 
 /**
  * Task ドメインから進捗スナップショット入力（時点データ・自己完結）を構築する。
@@ -40,6 +42,59 @@ export function buildProgressSnapshotInput(args: {
     actualEnd,
     isRemoved: false,
     phaseId: task.phaseId ?? null,
+  };
+}
+
+/**
+ * 画面での変更（ガント・タスクの編集・計画変更）を進捗履歴に残すためのスナップショット。
+ * 画面では実績日を入力しないため、直近のスナップショットの実績日（actuals）を引き継ぐ。
+ */
+export function buildManualSnapshot(args: {
+  task: Task;
+  assignees: ReadonlyArray<WbsAssignee>;
+  actuals: { actualStart: Date | null; actualEnd: Date | null } | null;
+  snapshotAt: Date;
+}): ManualSnapshotContext {
+  const { task, assignees, actuals, snapshotAt } = args;
+  const assignee =
+    task.assigneeId === undefined ? undefined : assignees.find((candidate) => candidate.id === task.assigneeId);
+  return {
+    wbsId: task.wbsId,
+    input: buildProgressSnapshotInput({
+      task,
+      costPerHour: assignee?.getCostPerHour() ?? DEFAULT_COST_PER_HOUR,
+      actualStart: actuals?.actualStart ?? null,
+      actualEnd: actuals?.actualEnd ?? null,
+    }),
+    snapshotAt,
+  };
+}
+
+/**
+ * タスクの削除を進捗履歴に残すためのスナップショット（tombstone）。削除以降の EVM への寄与を0にする。
+ * スナップショットはタスクへの外部キーを持たないため、タスクを削除した後も残る。
+ */
+export function buildTombstoneSnapshot(task: Task, snapshotAt: Date): ManualSnapshotContext {
+  return {
+    wbsId: task.wbsId,
+    input: {
+      taskId: task.id ?? null,
+      taskNo: task.taskNo.getValue(),
+      progressRate: null,
+      status: 'NOT_STARTED',
+      plannedManHours: 0,
+      baseManHours: 0,
+      costPerHour: 0,
+      plannedStart: null,
+      plannedEnd: null,
+      baseStart: null,
+      baseEnd: null,
+      actualStart: null,
+      actualEnd: null,
+      isRemoved: true,
+      phaseId: null,
+    },
+    snapshotAt,
   };
 }
 
