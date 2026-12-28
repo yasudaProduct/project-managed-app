@@ -7,13 +7,13 @@ jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 
 import { revalidatePath } from 'next/cache';
 import type { PlanChangeInput } from '@/applications/plan-change/plan-change-dto';
-import { getPlanChanges, registerPlanChange } from '@/app/wbs/[id]/actions/plan-change-actions';
+import { getPlanChanges, isPlanChangeRequired, registerPlanChange } from '@/app/wbs/[id]/actions/plan-change-actions';
 import { getCurrentUserId } from '@/lib/get-current-user-id';
 import { container } from '@/lib/inversify.config';
 
 /** 計画変更の Server Action（入力の検証・ログイン） */
 describe('plan-change-actions', () => {
-  const service = { getPlanChanges: jest.fn(), register: jest.fn() };
+  const service = { getPlanChanges: jest.fn(), isPlanChangeRequired: jest.fn(), register: jest.fn() };
   const ok = { success: true, data: undefined };
   const baseline = { startDate: '2026-10-05T00:00:00.000Z', endDate: '2026-10-09T00:00:00.000Z', manHours: 30 };
   const input: PlanChangeInput = {
@@ -74,6 +74,13 @@ describe('plan-change-actions', () => {
 
     await expect(registerPlanChange(3, input)).resolves.toEqual({ success: false, error: 'ログインが必要です' });
     expect(service.register).not.toHaveBeenCalled();
+  });
+
+  it('計画変更としての登録が必要かを返す', async () => {
+    service.isPlanChangeRequired.mockResolvedValue(true);
+
+    await expect(isPlanChangeRequired(3)).resolves.toBe(true);
+    expect(service.isPlanChangeRequired).toHaveBeenCalledWith(3);
   });
 
   it('一覧を取得する', async () => {

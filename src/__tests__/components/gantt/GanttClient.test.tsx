@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 // jsdom 非対応APIのポリフィル
@@ -17,10 +17,16 @@ jest.mock("@/app/wbs/[id]/gantt/actions", () => ({
   getAssigneeOptions: jest.fn(),
 }));
 jest.mock("@/app/wbs/[id]/actions/wbs-task-actions", () => ({
+  createTask: jest.fn(),
   updateTask: jest.fn(),
+  deleteTask: jest.fn(),
 }));
 jest.mock("@/app/wbs/[id]/actions/milestone-actions", () => ({
   updateMilestone: jest.fn(),
+  deleteMilestone: jest.fn(),
+}));
+jest.mock("@/app/wbs/[id]/actions/plan-change-actions", () => ({
+  isPlanChangeRequired: jest.fn(),
 }));
 jest.mock("@/app/wbs/[id]/gantt/dependency-actions", () => ({
   createGanttDependency: jest.fn(),
@@ -38,13 +44,19 @@ jest.mock("@/components/gantt/gantt-chart", () => ({
   GanttChart: ({
     tasks,
     onEditDependencies,
+    onEnterEditMode,
+    onDeleteTask,
   }: {
     tasks: unknown[];
     onEditDependencies: (id: string) => void;
+    onEnterEditMode: () => void;
+    onDeleteTask?: (id: string) => void;
   }) => (
     <div data-testid="gantt-chart">
       <span>gantt-tasks:{tasks.length}</span>
       <button onClick={() => onEditDependencies("1")}>edit-deps</button>
+      <button onClick={onEnterEditMode}>enter-edit</button>
+      <button onClick={() => onDeleteTask?.("1")}>delete-in-chart</button>
     </div>
   ),
 }));
@@ -61,7 +73,18 @@ jest.mock("@/components/gantt/view-switcher", () => ({
   ),
 }));
 jest.mock("@/components/gantt/quick-actions", () => ({
-  QuickActions: () => <div data-testid="quick-actions" />,
+  QuickActions: ({
+    onDeleteTasks,
+    onDuplicateTasks,
+  }: {
+    onDeleteTasks: () => void;
+    onDuplicateTasks: () => void;
+  }) => (
+    <div data-testid="quick-actions">
+      <button onClick={onDeleteTasks}>delete-selected</button>
+      <button onClick={onDuplicateTasks}>duplicate-selected</button>
+    </div>
+  ),
 }));
 jest.mock("@/components/gantt/task-filter-control", () => ({
   TaskFilterControl: () => <div data-testid="task-filter" />,
@@ -71,8 +94,19 @@ jest.mock("@/components/gantt/task-detail-sidebar", () => ({
 }));
 
 jest.mock("@/components/gantt/task-table", () => ({
-  TaskTable: ({ tasks }: { tasks: unknown[] }) => (
-    <div data-testid="task-table">table-tasks:{tasks.length}</div>
+  TaskTable: ({
+    tasks,
+    onSelectionChange,
+  }: {
+    tasks: { id: string }[];
+    onSelectionChange: (ids: Set<string>) => void;
+  }) => (
+    <div>
+      <div data-testid="task-table">table-tasks:{tasks.length}</div>
+      {tasks.map(({ id }) => (
+        <button key={id} onClick={() => onSelectionChange(new Set([id]))}>{`select-${id}`}</button>
+      ))}
+    </div>
   ),
 }));
 jest.mock("@/components/gantt/dependency-edit-modal", () => ({
@@ -90,6 +124,10 @@ import {
   getPhases,
   getAssigneeOptions,
 } from "@/app/wbs/[id]/gantt/actions";
+import { deleteMilestone } from "@/app/wbs/[id]/actions/milestone-actions";
+import { isPlanChangeRequired } from "@/app/wbs/[id]/actions/plan-change-actions";
+import { createTask, deleteTask } from "@/app/wbs/[id]/actions/wbs-task-actions";
+import { toast } from "@/hooks/use-toast";
 import { makeTask, makePhase } from "./_fixtures";
 
 const mockGetGanttTasks = getGanttTasks as jest.Mock;
@@ -106,6 +144,10 @@ beforeEach(() => {
   mockGetGanttTasks.mockResolvedValue(sampleTasks);
   mockGetPhases.mockResolvedValue([makePhase({ id: "p1", name: "設計" })]);
   mockGetAssigneeOptions.mockResolvedValue([]);
+  (isPlanChangeRequired as jest.Mock).mockResolvedValue(false);
+  for (const action of [createTask, deleteTask, deleteMilestone]) {
+    (action as jest.Mock).mockResolvedValue({ success: true, data: undefined });
+  }
 });
 
 describe("GanttClient（統合スモーク）", () => {
@@ -146,5 +188,65 @@ describe("GanttClient（統合スモーク）", () => {
     fireEvent.click(screen.getByText("edit-deps"));
 
     expect(await screen.findByTestId("dep-modal")).toBeInTheDocument();
+  });
+
+  // docs/specs/15-buffer.md 8章。確定後は、タスクの追加・削除を計画変更として登録する
+  describe("バッファ計画の確定後", () => {
+    const noticed = expect.objectContaining({ title: "計画変更として登録してください" });
+    const renderConfirmed = async () => {
+      (isPlanChangeRequired as jest.Mock).mockResolvedValue(true);
+      mockGetGanttTasks.mockResolvedValue([...sampleTasks, makeTask({ id: "9", name: "設計完了", isMilestone: true })]);
+      render(<GanttClient wbsId={3} />);
+      await screen.findByText("gantt-tasks:3");
+      expect(isPlanChangeRequired).toHaveBeenCalledWith(3);
+    };
+    const click = async (name: string) => {
+      await act(async () => fireEvent.click(screen.getByText(name)));
+    };
+
+    it("表の選択からの削除と複製は、行わずに計画変更を案内する", async () => {
+      await renderConfirmed();
+      await click("to-table");
+      await click("select-1");
+
+      await click("delete-selected");
+      expect(toast).toHaveBeenCalledWith(noticed);
+      (toast as jest.Mock).mockClear();
+      await click("duplicate-selected");
+      expect(toast).toHaveBeenCalledWith(noticed);
+
+      expect(deleteTask).not.toHaveBeenCalled();
+      expect(createTask).not.toHaveBeenCalled();
+      expect(screen.getByText("table-tasks:3")).toBeInTheDocument();
+    });
+
+    it("チャートの編集中の削除も、下書きから消さずに案内する", async () => {
+      await renderConfirmed();
+      await click("enter-edit");
+      await click("delete-in-chart");
+
+      expect(toast).toHaveBeenCalledWith(noticed);
+      expect(screen.getByText("gantt-tasks:3")).toBeInTheDocument();
+    });
+
+    it("マイルストーンは、これまでどおり削除できる", async () => {
+      await renderConfirmed();
+      await click("to-table");
+      await click("select-9");
+      await click("delete-selected");
+
+      expect(deleteMilestone).toHaveBeenCalledTimes(1);
+      expect(toast).not.toHaveBeenCalledWith(noticed);
+    });
+  });
+
+  it("確定前は、タスクを直接削除できる", async () => {
+    render(<GanttClient wbsId={3} />);
+    await screen.findByTestId("gantt-chart");
+    fireEvent.click(screen.getByText("to-table"));
+    fireEvent.click(screen.getByText("select-1"));
+    await act(async () => fireEvent.click(screen.getByText("delete-selected")));
+
+    expect(deleteTask).toHaveBeenCalledTimes(1);
   });
 });

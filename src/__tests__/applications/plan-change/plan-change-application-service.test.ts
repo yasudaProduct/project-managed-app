@@ -155,6 +155,18 @@ describe('PlanChangeApplicationService', () => {
   });
   afterEach(() => jest.useRealTimers());
 
+  describe('計画変更としての登録が必要か（タスクの編集画面とガントの案内で使う）', () => {
+    it.each([
+      ['確定後は必要', planOf(true), true],
+      ['計画中（取り消し後を含む）は不要', planOf(false), false],
+      ['バッファ計画がなければ不要', null, false],
+    ])('%s', async (_name, plan, expected) => {
+      bufferPlanRepository.findByWbsId.mockResolvedValue(plan);
+
+      await expect(service.isPlanChangeRequired(wbsId)).resolves.toBe(expected);
+    });
+  });
+
   describe('画面に渡す内容', () => {
     const changeOf = (id: number, confirmationEntryId: number, registeredBy: string) =>
       PlanChange.createFromDb({
