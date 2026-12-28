@@ -43,5 +43,15 @@ describe('SystemSettingsRepository Integration Tests', () => {
       expect(updated.standardWorkingHours).toBe(7.5);
       expect(updated.defaultUserCostPerHour).toBeNull();
     });
+
+    it('バッファの発生確率の値を更新できる', async () => {
+      const pcts = { HIGH: 80, MEDIUM: 50, LOW: 20 };
+      await repository.update(SystemSettings.create(7.5, null, pcts));
+
+      expect((await repository.get()).bufferProbabilityPcts).toEqual(pcts);
+
+      await repository.update(SystemSettings.createDefault());
+      expect((await repository.get()).bufferProbabilityPcts).toEqual({ HIGH: 70, MEDIUM: 40, LOW: 10 });
+    });
   });
 });

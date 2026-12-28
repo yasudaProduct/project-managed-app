@@ -133,6 +133,31 @@ describe("ProjectSettingsApplicationService", () => {
       expect(result.success).toBe(false);
       expect(repository.upsertEvmSettings).not.toHaveBeenCalled();
     });
+
+    it("バッファの判定の境界を更新できること（同じ値なら「注意」を設けない）", async () => {
+      for (const margins of [
+        { bufferHealthyMarginPt: 5, bufferCriticalMarginPt: 25 },
+        { bufferHealthyMarginPt: 10, bufferCriticalMarginPt: 10 },
+      ]) {
+        const result = await service.updateEvmSettings("p1", margins);
+
+        expect(repository.upsertEvmSettings).toHaveBeenLastCalledWith("p1", margins);
+        expect(result).toEqual({ success: true, data: undefined });
+      }
+    });
+
+    it("バッファの健全の境界が危険の境界を上回る場合、success: falseを返すこと", async () => {
+      const result = await service.updateEvmSettings("p1", {
+        bufferHealthyMarginPt: 30,
+        bufferCriticalMarginPt: 20,
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: "バッファの判定は、健全の境界を危険の境界以下にしてください。",
+      });
+      expect(repository.upsertEvmSettings).not.toHaveBeenCalled();
+    });
   });
 
   describe("getSchedulingSettings", () => {

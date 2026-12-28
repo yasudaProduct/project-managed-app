@@ -1,5 +1,8 @@
+import { resolveBaselines } from '@/domains/buffer/buffer-baseline';
 import { RatioBufferItem, RiskBufferItem } from '@/domains/buffer/buffer-item';
 import { BufferPlanRepository } from '@/infrastructures/buffer/buffer-plan-repository';
+import { WbsEvmRepository } from '@/infrastructures/evm/wbs-evm-repository';
+import { WbsQueryRepository } from '@/infrastructures/wbs/wbs-query-repository';
 import { cleanupTestData, seedTestProject, testIds } from '../helpers';
 
 /**
@@ -126,12 +129,115 @@ describe('BufferPlanRepository Integration Tests', () => {
     });
   });
 
+  describe('確定時の基準の補完', () => {
+    const period = (type: 'KIJUN' | 'YOTEI', start: string, end: string, kosu: number | null) => ({
+      type,
+      startDate: d(start),
+      endDate: d(end),
+      kosus: kosu === null ? undefined : { create: [{ wbsId: testIds.wbsId, kosu, type: 'NORMAL' as const }] },
+    });
+    const createTask = (taskNo: string, periods: ReturnType<typeof period>[], extra = {}) =>
+      global.prisma.wbsTask.create({
+        data: {
+          taskNo,
+          wbsId: testIds.wbsId,
+          phaseId: testIds.phaseId,
+          name: `タスク${taskNo}`,
+          status: 'NOT_STARTED',
+          periods: { create: periods },
+          ...extra,
+        },
+      });
+
+    afterEach(async () => {
+      await global.prisma.wbsTask.deleteMany({ where: { wbsId: testIds.wbsId } });
+      await global.prisma.wbsAssignee.deleteMany({ where: { wbsId: testIds.wbsId } });
+      await global.prisma.users.deleteMany({ where: { id: 'buffer-test-user' } });
+    });
+
+    it('基準の有無（未設定と 0h）を区別し、担当者の単価と一緒に読み込む', async () => {
+      await global.prisma.users.create({
+        data: { id: 'buffer-test-user', name: 't', displayName: 'T', email: 'buffer-test@example.com' },
+      });
+      const assignee = await global.prisma.wbsAssignee.create({
+        data: { wbsId: testIds.wbsId, assigneeId: 'buffer-test-user', costPerHour: 7000 },
+      });
+      const yotei = period('YOTEI', '2026-10-01', '2026-10-05', 10);
+      await createTask('T-1', [yotei], { assigneeId: assignee.id });
+      await createTask('T-2', [yotei, period('KIJUN', '2026-10-01', '2026-10-05', 0)]);
+      await createTask('T-3', [yotei, period('KIJUN', '2026-10-02', '2026-10-06', null)]);
+      await createTask('T-4', []);
+      await createTask('T-5', [yotei], { isDeleted: true });
+
+      const tasks = await repository.findSourceTasks(testIds.wbsId);
+
+      const plan = { startDate: d('2026-10-01'), endDate: d('2026-10-05'), manHours: 10 };
+      expect(tasks.map(({ taskNo, costPerHour, baseline, plan }) => ({ taskNo, costPerHour, baseline, plan }))).toEqual([
+        { taskNo: 'T-1', costPerHour: 7000, baseline: null, plan },
+        { taskNo: 'T-2', costPerHour: 5000, baseline: { ...plan, manHours: 0 }, plan },
+        {
+          taskNo: 'T-3',
+          costPerHour: 5000,
+          baseline: { startDate: d('2026-10-02'), endDate: d('2026-10-06'), manHours: null },
+          plan,
+        },
+        { taskNo: 'T-4', costPerHour: 5000, baseline: null, plan: null },
+      ]);
+      expect(tasks[0]).toMatchObject({ name: 'タスクT-1', phaseId: testIds.phaseId });
+    });
+
+    it('確定と同時に基準を書き込み、当初BACが EVM の BAC と一致する', async () => {
+      await createTask('T-1', [period('YOTEI', '2026-10-01', '2026-10-05', 10)]);
+      await createTask('T-2', [
+        period('YOTEI', '2026-10-01', '2026-10-05', 20),
+        period('KIJUN', '2026-10-02', '2026-10-06', null),
+      ]);
+      await createTask('T-3', [
+        period('YOTEI', '2026-10-01', '2026-10-05', 30),
+        period('KIJUN', '2026-10-01', '2026-10-05', 25),
+      ]);
+      await repository.addItem(testIds.wbsId, ratio());
+      const { baselineTasks, fills } = resolveBaselines(await repository.findSourceTasks(testIds.wbsId));
+      expect(fills).toHaveLength(2);
+
+      const confirmed = (await loadPlan()).confirm({ ...confirmInput, tasks: baselineTasks });
+      await expect(repository.confirm(confirmed, fills)).resolves.toBe(true);
+
+      const after = await repository.findSourceTasks(testIds.wbsId);
+      expect(after.map((task) => task.baseline)).toEqual([
+        { startDate: d('2026-10-01'), endDate: d('2026-10-05'), manHours: 10 },
+        { startDate: d('2026-10-02'), endDate: d('2026-10-06'), manHours: 20 },
+        { startDate: d('2026-10-01'), endDate: d('2026-10-05'), manHours: 25 },
+      ]);
+      expect(resolveBaselines(after).fills).toEqual([]);
+      const evm = await new WbsEvmRepository(new WbsQueryRepository()).getWbsEvmData(testIds.wbsId);
+      expect(evm.totalBaseManHours).toBe(55);
+      expect((await loadPlan()).confirmation?.initialBacHours).toBe(55);
+    });
+
+    it('確認した後に基準が入力されていたら、確定も基準の書き込みもしない', async () => {
+      const task = await createTask('T-1', [period('YOTEI', '2026-10-01', '2026-10-05', 10)]);
+      await repository.addItem(testIds.wbsId, ratio());
+      const { baselineTasks, fills } = resolveBaselines(await repository.findSourceTasks(testIds.wbsId));
+      const confirmed = (await loadPlan()).confirm({ ...confirmInput, tasks: baselineTasks });
+      await global.prisma.taskPeriod.create({
+        data: { taskId: task.id, ...period('KIJUN', '2026-10-01', '2026-10-05', 99) },
+      });
+
+      await expect(repository.confirm(confirmed, fills)).resolves.toBe(false);
+
+      expect((await loadPlan()).status).toBe('PLANNING');
+      expect((await repository.findSourceTasks(testIds.wbsId))[0].baseline?.manHours).toBe(99);
+      await expect(global.prisma.taskPeriod.count({ where: { taskId: task.id, type: 'KIJUN' } })).resolves.toBe(1);
+    });
+  });
+
   describe('確定', () => {
     const addItemsAndConfirm = async () => {
       await repository.addItem(testIds.wbsId, risk());
       await repository.addItem(testIds.wbsId, ratio());
       const result = (await loadPlan()).confirm(confirmInput);
-      await expect(repository.confirm(result)).resolves.toBe(true);
+      await expect(repository.confirm(result, [])).resolves.toBe(true);
     };
 
     it('固定した値・台帳・確定時のタスク一覧をまとめて記録する', async () => {
@@ -183,7 +289,7 @@ describe('BufferPlanRepository Integration Tests', () => {
       const result = (await loadPlan()).confirm(confirmInput);
       await repository.addItem(testIds.wbsId, ratio()); // 別の人が明細を追加した
 
-      await expect(repository.confirm(result)).resolves.toBe(false);
+      await expect(repository.confirm(result, [])).resolves.toBe(false);
 
       expect((await loadPlan()).status).toBe('PLANNING');
       expect((await repository.findLedgerByWbsId(testIds.wbsId)).entries).toEqual([]);
@@ -194,8 +300,8 @@ describe('BufferPlanRepository Integration Tests', () => {
       const plan = await loadPlan();
 
       const results = await Promise.all([
-        repository.confirm(plan.confirm(confirmInput)),
-        repository.confirm(plan.confirm(confirmInput)),
+        repository.confirm(plan.confirm(confirmInput), []),
+        repository.confirm(plan.confirm(confirmInput), []),
       ]);
 
       expect(results.sort()).toEqual([false, true]);

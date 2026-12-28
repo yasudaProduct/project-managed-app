@@ -121,6 +121,25 @@ describe("ProjectSettingsRepository", () => {
     });
   });
 
+  describe("upsertEvmSettings", () => {
+    it("バッファの判定の境界と換算単価の決め方をupsertし、0ptも保存すること", async () => {
+      prismaMock.projectSettings.upsert.mockResolvedValue(dbRow);
+      const settings = {
+        evmBufferCostMethod: "DEFAULT_RATE" as const,
+        bufferHealthyMarginPt: 0,
+        bufferCriticalMarginPt: 15,
+      };
+
+      await repository.upsertEvmSettings("p1", settings);
+
+      expect(prismaMock.projectSettings.upsert).toHaveBeenCalledWith({
+        where: { projectId: "p1" },
+        create: { projectId: "p1", ...settings },
+        update: settings,
+      });
+    });
+  });
+
   describe("upsertDashboardSettings", () => {
     it("期限アラート日数と超過閾値をupsertすること", async () => {
       prismaMock.projectSettings.upsert.mockResolvedValue(dbRow);
