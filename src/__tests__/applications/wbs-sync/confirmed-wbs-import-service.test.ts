@@ -235,7 +235,7 @@ describe('ConfirmedWbsImportService', () => {
 
     const execute = (
       decision: Partial<WbsImportDecision> = {},
-      { deletedTaskNos = ['D1-0002'], executedBy = 'pm-1' as string | undefined, args = target() } = {}
+      { deletedTaskNos = ['D1-0002'], executedBy = 'pm-1' as string | null, args = target() } = {}
     ) =>
       service.execute(args, {
         decision: {
@@ -246,7 +246,7 @@ describe('ConfirmedWbsImportService', () => {
           ...decision,
         },
         deletedTaskNos,
-        executedBy,
+        executedBy: executedBy ?? undefined,
         projectId: 'PJ-1',
         recordCount: 4,
       });
@@ -402,7 +402,7 @@ describe('ConfirmedWbsImportService', () => {
     });
 
     it('実行者が分からなければ、記録を残せないため取り込まない', async () => {
-      await expectRefused(execute({}, { executedBy: undefined }), '実行者');
+      await expectRefused(execute({}, { executedBy: null }), '実行者');
     });
   });
 });

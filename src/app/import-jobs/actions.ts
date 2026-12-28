@@ -1,6 +1,6 @@
 "use server";
 
-import { z } from "zod";
+import type { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { container } from "@/lib/inversify.config";
 import { SYMBOL } from "@/types/symbol";
@@ -11,6 +11,7 @@ import type { IWbsApplicationService } from "@/applications/wbs/wbs-application-
 import { getCurrentUserId } from "@/lib/get-current-user-id";
 import type { ImportJobDto } from "@/types/import-job";
 import type { ActionResult } from "@/types/action-result";
+import { createImportJobSchema } from "./schemas";
 
 function getImportJobService(): IImportJobApplicationService {
   return container.get<IImportJobApplicationService>(
@@ -92,30 +93,12 @@ export async function getImportJobs(): Promise<ImportJobDto[]> {
   return jobs.map((job) => formatJob(job, wbsMap, userNames));
 }
 
-const createImportJobSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("WBS"),
-    wbsId: z.number().int().positive(),
-    options: z.object({
-      syncMode: z.enum(["diff", "replace"]),
-      // プレビューで確認した削除。実行時にこれ以外の削除があれば取り込みを中止する
-      confirmedDeletedTaskNos: z.array(z.string()),
-    }),
-  }),
-  z.object({
-    type: z.literal("GEPPO"),
-    targetProjectIds: z.array(z.string()).optional(),
-    targetMonth: z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-      .optional(),
-    options: z.record(z.unknown()),
-  }),
-]);
-
 type CreateImportJobInput = z.infer<typeof createImportJobSchema>;
 
-/** インポートジョブを作成する。実行の記録のため、ログインしていれば実行者を残す */
+/**
+ * インポートジョブを作成する。実行の記録のため、ログインしていれば実行者を残す。
+ * バッファ計画の確定後のWBSのインポートでは、実行者が計画変更と取り崩しの登録者になるため、ログインを必須にする
+ */
 export async function createImportJob(
   input: CreateImportJobInput
 ): Promise<ActionResult<{ id: string }>> {
@@ -124,10 +107,15 @@ export async function createImportJob(
     return { success: false, error: "入力値が不正です。" };
   }
 
+  const userId = await getCurrentUserId();
+  if (parsed.data.type === "WBS" && parsed.data.options.decision && !userId) {
+    return { success: false, error: "ログインが必要です" };
+  }
+
   const importJobService = getImportJobService();
   const job = await importJobService.createJob({
     ...parsed.data,
-    createdBy: (await getCurrentUserId()) ?? undefined,
+    createdBy: userId ?? undefined,
   });
 
   revalidatePath("/import-jobs");

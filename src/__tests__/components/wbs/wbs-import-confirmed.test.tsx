@@ -1,9 +1,16 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
 import type { ConfirmedImportChangesDto } from "@/types/wbs-import";
 
+// ダイアログと選択欄では Radix の focus-scope の版が異なり、jsdom ではフォーカスを奪い合って止まらなくなる。
+// 選択欄の側（直下の版）だけ、フォーカスを閉じ込めない部品に置き換える
+jest.mock("@radix-ui/react-focus-scope", () => {
+  const { Slot } = jest.requireActual("@radix-ui/react-slot");
+  return { FocusScope: ({ children }: { children: ReactNode }) => <Slot>{children}</Slot> };
+});
 jest.mock("@/app/import-jobs/actions", () => ({ createImportJob: jest.fn() }));
 jest.mock("@/app/wbs/[id]/actions/wbs-import-actions", () => ({ previewWbsImport: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
@@ -149,8 +156,8 @@ describe("WBSのインポート - バッファ計画の確定後", () => {
     await user.click(additionOf("D1-0005").getByRole("radio", { name: "追加しない" }));
     await user.click(additionOf("D1-0004").getByRole("radio", { name: "バッファの取り崩しとして追加" }));
     await user.click(additionOf("D1-0004").getByRole("radio", { name: "リスクの発生" }));
-    await user.click(additionOf("D1-0004").getByRole("combobox", { name: "発生したリスク" }));
-    await user.click(await screen.findByRole("option", { name: "外部API仕様の確定遅れ" }));
+    fireEvent.keyDown(additionOf("D1-0004").getByRole("combobox", { name: "発生したリスク" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "外部API仕様の確定遅れ" }));
     await user.type(additionOf("D1-0004").getByRole("textbox", { name: "理由" }), "移行元の仕様が変わった");
     expect(dialog.getByText("追加 2件")).toBeInTheDocument();
     expect(figure(dialog, "BAC")).toHaveTextContent("540h → 630.5h（+90.5h）");

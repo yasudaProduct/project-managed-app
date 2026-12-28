@@ -1,16 +1,10 @@
 import type { PlanChangeTaskDto, TaskBaselineDto } from "@/applications/plan-change/plan-change-dto";
-import type { PlanChangeCategory, PlanChangeItemType } from "@/types/plan-change";
+import type { PlanChangeItemType } from "@/types/plan-change";
 import { utcDateKey } from "@/utils/date-util";
-import { EMPTY_APPROVAL, type ScopeChangeApprovalFormValues } from "./scope-change-approval-fields";
+import { EMPTY_REASON, type PlanChangeReasonFormValues } from "./plan-change-reason-fields";
 
 /** 登録フォームの値。日付（YYYY/MM/DD）と工数は、入力欄の文字列のまま持つ */
-export type PlanChangeFormValues = {
-  category: PlanChangeCategory | "";
-  /** スコープ変更のときだけ入力する */
-  approval: ScopeChangeApprovalFormValues;
-  description: string;
-  items: PlanChangeItemFormValues[];
-};
+export type PlanChangeFormValues = PlanChangeReasonFormValues & { items: PlanChangeItemFormValues[] };
 
 /** タスク1件分の変更。種類によって使わない項目は、送信するときに取り除く */
 export type PlanChangeItemFormValues = {
@@ -29,12 +23,7 @@ type BaselineFormValues = { startDate: string; endDate: string; manHours: string
 
 const EMPTY_BASELINE: BaselineFormValues = { startDate: "", endDate: "", manHours: "" };
 
-export const EMPTY_FORM_VALUES: PlanChangeFormValues = {
-  category: "",
-  approval: EMPTY_APPROVAL,
-  description: "",
-  items: [],
-};
+export const EMPTY_FORM_VALUES: PlanChangeFormValues = { ...EMPTY_REASON, items: [] };
 
 export function createItemFormValues(type: PlanChangeItemType): PlanChangeItemFormValues {
   return { type, taskId: null, name: "", phaseId: null, assigneeId: null, baseline: EMPTY_BASELINE };

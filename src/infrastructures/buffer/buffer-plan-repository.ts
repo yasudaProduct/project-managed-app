@@ -18,7 +18,8 @@ import {
 import { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
 import type { Task } from '@/domains/task/task';
 import { createPlanChangeTx } from '@/infrastructures/plan-change/plan-change-tx-writer';
-import { createManualSnapshotTx, createTaskTx, type TxClient } from '@/infrastructures/task/task-tx-writer';
+import { createSnapshotTx, createTaskTx, type TxClient } from '@/infrastructures/task/task-tx-writer';
+import { createDrawdownTx, saveMutableItemColumnsTx } from './buffer-drawdown-tx-writer';
 import { lockConfirmedPlanTx } from './buffer-plan-lock';
 import {
   requireColumn,
@@ -27,7 +28,6 @@ import {
   toItemColumns,
   toLedgerColumns,
   toLedgerEntry,
-  toMutableItemColumns,
   toNumberOrNull,
 } from './buffer-plan-mapper';
 
@@ -147,7 +147,7 @@ export class BufferPlanRepository implements IBufferPlanRepository {
       if ([...baselinePeriods.values()].some((period) => period.hasManHours)) return false;
       if (!(await this.changeStatus(tx, plan, 'PLANNING', 'CONFIRMED'))) return false;
       await this.fillBaselines(tx, plan.wbsId, fills, baselinePeriods);
-      await this.saveMutableColumns(tx, plan.items);
+      await saveMutableItemColumnsTx(tx, plan.items);
       const { id: ledgerEntryId } = await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns(entry) } });
       await tx.bufferBaselineTask.createMany({
         data: baselineTasks.map((task) => ({
@@ -167,7 +167,7 @@ export class BufferPlanRepository implements IBufferPlanRepository {
     const planId = requirePlanId(plan);
     return prisma.$transaction(async (tx) => {
       if (!(await this.changeStatus(tx, plan, 'CONFIRMED', 'PLANNING'))) return false;
-      await this.saveMutableColumns(tx, plan.items);
+      await saveMutableItemColumnsTx(tx, plan.items);
       await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns(entry) } });
       return true;
     });
@@ -180,13 +180,9 @@ export class BufferPlanRepository implements IBufferPlanRepository {
     });
   }
 
-  async recordDrawdown({ plan, entry, occurredRisk }: DrawnBuffer, task: Task): Promise<boolean> {
-    return this.recordOperation(plan, async (tx, planId) => {
-      const taskId = await createTaskTx(tx, task);
-      if (occurredRisk) await this.saveMutableColumns(tx, [occurredRisk]);
-      await tx.bufferLedgerEntry.create({
-        data: { planId, ...toLedgerColumns({ ...entry, task: { ...entry.task, taskId } }) },
-      });
+  async recordDrawdown(drawn: DrawnBuffer, task: Task): Promise<boolean> {
+    return this.recordOperation(drawn.plan, async (tx, planId) => {
+      await createDrawdownTx(tx, planId, drawn, await createTaskTx(tx, task));
     });
   }
 
@@ -200,7 +196,7 @@ export class BufferPlanRepository implements IBufferPlanRepository {
     }
     return this.recordOperation(plan, async (tx, planId) => {
       if (write.type === 'DELETE') {
-        await createManualSnapshotTx(tx, write.tombstone, taskId);
+        await createSnapshotTx(tx, write.tombstone, taskId);
         await tx.wbsTask.delete({ where: { id: taskId, wbsId: plan.wbsId } });
       } else {
         await createPlanChangeTx(tx, write.change);
@@ -216,7 +212,7 @@ export class BufferPlanRepository implements IBufferPlanRepository {
   }
 
   async recordRiskReview({ plan, item }: ReviewedRisk): Promise<boolean> {
-    return this.recordOperation(plan, (tx) => this.saveMutableColumns(tx, [item]));
+    return this.recordOperation(plan, (tx) => saveMutableItemColumnsTx(tx, [item]));
   }
 
   /** 確定後の操作を1つのトランザクションで反映する。読み込んだ後に計画が変わっていれば、何も書き込まず false */
@@ -306,12 +302,6 @@ export class BufferPlanRepository implements IBufferPlanRepository {
         kosu: fill.manHours,
       })),
     });
-  }
-
-  private async saveMutableColumns(tx: TxClient, items: ReadonlyArray<BufferItem>): Promise<void> {
-    for (const item of items) {
-      await tx.bufferItem.update({ where: { id: item.id }, data: toMutableItemColumns(item) });
-    }
   }
 }
 

@@ -69,6 +69,9 @@ import { ITaskDependencyService, TaskDependencyService } from "@/applications/ta
 
 // WBS Sync関連
 import { WbsSyncApplicationService } from "@/applications/wbs-sync/wbs-sync-application-service";
+import { ConfirmedWbsImportService, type IConfirmedWbsImportService } from "@/applications/wbs-sync/confirmed-wbs-import-service";
+import type { IConfirmedWbsImportRepository } from "@/applications/wbs-sync/iconfirmed-wbs-import-repository";
+import { ConfirmedWbsImportRepository } from "@/infrastructures/sync/confirmed-wbs-import-repository";
 import type { IExcelWbsRepository } from "@/applications/wbs-sync/iexcel-wbs-repository";
 import { ExcelWbsRepository } from "@/infrastructures/sync/excel-wbs-repository";
 import type { ISyncLogRepository } from "@/applications/wbs-sync/isync-log-repository";
@@ -221,6 +224,8 @@ container.bind<IPushNotificationService>(SYMBOL.IPushNotificationService).to(Pus
 container.bind<NotificationEventDetector>(SYMBOL.NotificationEventDetector).to(NotificationEventDetector).inSingletonScope();
 container.bind<ISchedulingApplicationService>(SYMBOL.ISchedulingApplicationService).to(SchedulingApplicationService).inSingletonScope();
 container.bind<IWbsSyncApplicationService>(SYMBOL.IWbsSyncApplicationService).to(WbsSyncApplicationService).inSingletonScope();
+container.bind<IConfirmedWbsImportService>(SYMBOL.IConfirmedWbsImportService).to(ConfirmedWbsImportService).inSingletonScope();
+container.bind<IConfirmedWbsImportRepository>(SYMBOL.IConfirmedWbsImportRepository).to(ConfirmedWbsImportRepository).inSingletonScope();
 container.bind<ISystemSettingsApplicationService>(SYMBOL.ISystemSettingsApplicationService).to(SystemSettingsApplicationService).inSingletonScope();
 container.bind<IWbsTagApplicationService>(SYMBOL.IWbsTagApplicationService).to(WbsTagApplicationService).inSingletonScope();
 container.bind<IWbsAnalyticsApplicationService>(SYMBOL.IWbsAnalyticsApplicationService).to(WbsAnalyticsApplicationService).inSingletonScope();

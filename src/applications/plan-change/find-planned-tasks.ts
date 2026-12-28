@@ -22,6 +22,15 @@ export async function findPlannedTasks(
     bufferPlanRepository.findSourceTasks(wbsId),
     taskRepository.findActiveByWbsId(wbsId),
   ]);
+  return toPlannedTasks(sourceTasks, tasks, ledger);
+}
+
+/** findPlannedTasks の、読み込んだタスクから組み立てる部分 */
+export function toPlannedTasks(
+  sourceTasks: ReadonlyArray<BufferSourceTask>,
+  tasks: ReadonlyArray<Task>,
+  ledger: BufferLedger
+): Map<number, TargetTask> {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   return new Map(
     sourceTasks.flatMap((source): [number, TargetTask][] => {

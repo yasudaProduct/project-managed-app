@@ -77,17 +77,20 @@ export const bufferAdditionFormSchema = z.discriminatedUnion('type', [
   scopeChangeRatioItemSchema.extend(additionFormFields),
 ]);
 
+/** 取り崩しの理由の区分。リスクの発生なら、発生したリスクの明細も選ぶ */
+export const bufferDrawdownCauseSchema = z.discriminatedUnion(
+  'type',
+  [
+    z.object({ type: z.literal('RISK_OCCURRENCE'), itemId: requiredId('発生したリスクを選択してください') }),
+    z.object({ type: z.literal('OMISSION') }),
+  ],
+  { errorMap: () => ({ message: '理由の区分を選択してください' }) }
+);
+
 const createDrawdownSchema = (date: typeof utcDate | typeof slashDate) =>
   z.object({
     hours: positiveNumber(HOURS_MESSAGE),
-    cause: z.discriminatedUnion(
-      'type',
-      [
-        z.object({ type: z.literal('RISK_OCCURRENCE'), itemId: requiredId('発生したリスクを選択してください') }),
-        z.object({ type: z.literal('OMISSION') }),
-      ],
-      { errorMap: () => ({ message: '理由の区分を選択してください' }) }
-    ),
+    cause: bufferDrawdownCauseSchema,
     reason: requiredText('理由'),
     task: z.object({
       name: requiredText('タスク名'),

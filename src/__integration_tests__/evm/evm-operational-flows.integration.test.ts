@@ -16,6 +16,7 @@ import type { IPhaseRepository } from '@/applications/task/iphase-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository } from '@/applications/task/itask-repository';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import type { IConfirmedWbsImportService } from '@/applications/wbs-sync/confirmed-wbs-import-service';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import type { ITaskApplicationService } from '@/applications/task/task-application-service';
 import { ExcelWbs } from '@/domains/sync/excel-wbs';
@@ -148,6 +149,7 @@ describe('EVM 運用フロー結合テスト', () => {
       taskRepository,
       container.get<ITaskDependencyRepository>(SYMBOL.ITaskDependencyRepository),
       container.get<IBufferPlanRepository>(SYMBOL.IBufferPlanRepository),
+      container.get<IConfirmedWbsImportService>(SYMBOL.IConfirmedWbsImportService),
     );
 
     const geppoStub: IGeppoRepository = {

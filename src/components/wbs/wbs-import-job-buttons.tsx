@@ -6,6 +6,7 @@ import { RefreshCcw, ChevronDown } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import GeppoImportModal from "./geppo-import-modal";
 import { WbsImportPreviewDialog } from "./wbs-import-preview-dialog";
+import type { ConfirmedWbsImport } from "./wbs-import-preview-parts";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -65,13 +66,13 @@ export default function WbsImportJobButtons({
     });
   };
 
-  const executeImport = async (syncMode: WbsSyncMode, confirmedDeletedTaskNos: string[]) => {
+  const executeImport = async (syncMode: WbsSyncMode, confirmed: ConfirmedWbsImport) => {
     setCreating(true);
     try {
       const result = await createImportJob({
         type: "WBS",
         wbsId,
-        options: { syncMode, confirmedDeletedTaskNos },
+        options: { syncMode, ...confirmed },
       });
       if (result.success) {
         closePreview();
@@ -140,7 +141,7 @@ export default function WbsImportJobButtons({
           preview={preview}
           isSubmitting={creating}
           onClose={closePreview}
-          onExecute={(confirmedDeletedTaskNos) => executeImport(previewMode, confirmedDeletedTaskNos)}
+          onExecute={(confirmed) => executeImport(previewMode, confirmed)}
         />
       )}
     </>

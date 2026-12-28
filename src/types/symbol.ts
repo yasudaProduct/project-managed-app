@@ -54,6 +54,8 @@ export const SYMBOL = {
     IExcelWbsRepository: Symbol.for('IExcelWbsRepository'),
     ISyncLogRepository: Symbol.for('ISyncLogRepository'),
     IWbsSyncApplicationService: Symbol.for('IWbsSyncApplicationService'),
+    IConfirmedWbsImportService: Symbol.for('IConfirmedWbsImportService'),
+    IConfirmedWbsImportRepository: Symbol.for('IConfirmedWbsImportRepository'),
 
     ITaskFactory: Symbol.for('ITaskFactory'),
 

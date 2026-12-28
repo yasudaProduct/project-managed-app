@@ -6,7 +6,7 @@ import { PlanChange, type ScopeChangeApproval } from '@/domains/plan-change/plan
 import type { PlanChangeItem, TaskBaseline } from '@/domains/plan-change/plan-change-item';
 import { lockConfirmedPlanTx } from '@/infrastructures/buffer/buffer-plan-lock';
 import {
-  createManualSnapshotTx,
+  createSnapshotTx,
   createTaskTx,
   replaceBaselinePeriodsTx,
   type TxClient,
@@ -55,10 +55,10 @@ export class PlanChangeRepository implements IPlanChangeRepository {
         select: { id: true },
       });
       await replaceBaselinePeriodsTx(tx, id, task);
-      await createManualSnapshotTx(tx, snapshot, id);
+      await createSnapshotTx(tx, snapshot, id);
     }
     for (const { taskId, tombstone } of removes) {
-      await createManualSnapshotTx(tx, tombstone, taskId);
+      await createSnapshotTx(tx, tombstone, taskId);
       await tx.wbsTask.delete({ where: { id: taskId, wbsId } });
     }
     return createdIds;
