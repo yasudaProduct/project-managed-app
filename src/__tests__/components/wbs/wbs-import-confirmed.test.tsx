@@ -1,16 +1,9 @@
-import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
 import type { ConfirmedImportChangesDto } from "@/types/wbs-import";
 
-// ダイアログと選択欄では Radix の focus-scope の版が異なり、jsdom ではフォーカスを奪い合って止まらなくなる。
-// 選択欄の側（直下の版）だけ、フォーカスを閉じ込めない部品に置き換える
-jest.mock("@radix-ui/react-focus-scope", () => {
-  const { Slot } = jest.requireActual("@radix-ui/react-slot");
-  return { FocusScope: ({ children }: { children: ReactNode }) => <Slot>{children}</Slot> };
-});
 jest.mock("@/app/import-jobs/actions", () => ({ createImportJob: jest.fn() }));
 jest.mock("@/app/wbs/[id]/actions/wbs-import-actions", () => ({ previewWbsImport: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
