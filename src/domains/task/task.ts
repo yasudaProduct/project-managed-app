@@ -161,6 +161,18 @@ export class Task {
         return this.status.getStatus();
     }
 
+    /**
+     * 着手済みか（docs/specs/15-buffer.md 3章）。状態が未着手以外・作業実績がある・進捗率が0%より大きい、のいずれか。
+     * 作業実績も見るため、workRecords を読み込んだタスクで使う（findById では読み込まれない）。
+     */
+    public isStarted(): boolean {
+        return (
+            this.getStatus() !== 'NOT_STARTED' ||
+            (this.getJissekiKosus() ?? 0) > 0 ||
+            (this.progressRate ?? 0) > 0
+        );
+    }
+
     public getKijunStart(): Date | undefined {
         // TODO: 同一typeが複数ある想定ある？バリデーションを設けておくべきかも
         return this.periods?.findLast(
