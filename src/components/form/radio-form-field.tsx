@@ -13,6 +13,8 @@ type RadioFormFieldProps<T extends FieldValues> = {
   options: RadioOption[];
   /** 選択肢を横に並べる（説明のない、短い選択肢のとき） */
   isInline?: boolean;
+  /** ラベルを表示しない（囲みの見出しなどで、何を選ぶかが分かるとき）。読み上げには使う */
+  isLabelHidden?: boolean;
 };
 
 /** ラベル・エラー付きの、1つだけ選ぶ選択肢 */
@@ -22,6 +24,7 @@ export function RadioFormField<T extends FieldValues>({
   label,
   options,
   isInline = false,
+  isLabelHidden = false,
 }: RadioFormFieldProps<T>) {
   return (
     <FormField
@@ -29,9 +32,11 @@ export function RadioFormField<T extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem>
-          <Label asChild>
-            <span>{label}</span>
-          </Label>
+          {!isLabelHidden && (
+            <Label asChild>
+              <span>{label}</span>
+            </Label>
+          )}
           <RadioGroup
             value={field.value ?? ""}
             onValueChange={field.onChange}

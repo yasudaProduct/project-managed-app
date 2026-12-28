@@ -5,6 +5,7 @@ import { ImportJob, ImportJobOptions, ImportJobProgress } from '@/domains/import
 import { ImportJobStatuses } from '@/domains/import-job/import-job-enums'
 import type { IGeppoImportApplicationService } from '@/applications/geppo-import/geppo-import-application-service'
 import type { IWbsSyncApplicationService } from '@/applications/wbs-sync/iwbs-sync-application-service'
+import { resolveWbsImportDecision } from '@/applications/wbs-sync/wbs-import-decision'
 import { resolveConfirmedDeletedTaskNos, resolveWbsSyncMode } from '@/applications/wbs-sync/wbs-sync-mode'
 import type { INotificationService } from '@/applications/notification/inotification-service'
 import { NotificationType } from '@/types/notification'
@@ -377,7 +378,12 @@ export class ImportJobApplicationService implements IImportJobApplicationService
       level: 'info',
     })
 
-    const importOptions = { confirmedDeletedTaskNos: resolveConfirmedDeletedTaskNos(job.options) }
+    const importOptions = {
+      confirmedDeletedTaskNos: resolveConfirmedDeletedTaskNos(job.options),
+      // バッファ計画の確定後の差分だけにある。計画変更と取り崩しの登録者として、実行者も渡す
+      decision: resolveWbsImportDecision(job.options),
+      executedBy: job.createdBy ?? undefined,
+    }
     const result = syncMode === 'replace'
       ? await this.wbsSyncService.replaceAll(job.wbsId, importOptions)
       : await this.wbsSyncService.syncDiff(job.wbsId, importOptions)

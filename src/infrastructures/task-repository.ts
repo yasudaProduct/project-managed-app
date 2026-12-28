@@ -10,7 +10,7 @@ import { TaskStatus } from "@/domains/task/value-object/task-status";
 import { Task } from "@/domains/task/task";
 import { TaskNo } from "@/domains/task/value-object/task-id";
 import { WorkRecord } from "@/domains/work-record/work-record";
-import { createManualSnapshotTx, createTaskTx, replacePeriodsTx } from "@/infrastructures/task/task-tx-writer";
+import { createSnapshotTx, createTaskTx, overwriteTaskTx, replacePeriodsTx } from "@/infrastructures/task/task-tx-writer";
 import prisma from "@/lib/prisma/prisma";
 import { $Enums } from "@prisma/client";
 import { injectable } from "inversify";
@@ -320,7 +320,7 @@ export class TaskRepository implements ITaskRepository {
 
             // 手動編集の進捗スナップショットを同一トランザクションで追記
             if (snapshot) {
-                await createManualSnapshotTx(tx, snapshot, task.id!);
+                await createSnapshotTx(tx, snapshot, task.id!);
             }
 
             return updated;
@@ -380,21 +380,7 @@ export class TaskRepository implements ITaskRepository {
 
             // 存続/復活（id保持）。reviveは isDeleted=false/deletedAt=null を内包。
             for (const task of toUpdate) {
-                await tx.wbsTask.update({
-                    where: { id: task.id, wbsId },
-                    data: {
-                        name: task.name,
-                        // 差分インポートはExcelの値で上書きする。値が無いnullableは undefined（=変更しない）ではなく
-                        // 明示的にクリアする（担当者/進捗を外したときに古い値が残らないようにする）。
-                        assigneeId: task.assigneeId ?? null,
-                        phaseId: task.phaseId ?? null,
-                        status: task.status.status,
-                        progressRate: task.progressRate ?? 0, // 未設定は0（@default(0)・create挙動に一致）
-                        isDeleted: false,
-                        deletedAt: null,
-                    },
-                });
-                await replacePeriodsTx(tx, task.id!, wbsId, task.periods ?? []);
+                await overwriteTaskTx(tx, task.id!, task);
             }
 
             // 消失（有効タスクのみ論理削除。既存tombstoneは where で除外）
@@ -485,7 +471,7 @@ export class TaskRepository implements ITaskRepository {
         // tombstoneスナップショットの追記と削除を原子的に行う
         // （スナップショットは WbsTask への FK を持たないため削除後も残り、EVMのas-of読み出しで寄与0となる）
         await prisma.$transaction(async (tx) => {
-            await createManualSnapshotTx(tx, tombstone, id);
+            await createSnapshotTx(tx, tombstone, id);
             await tx.wbsTask.delete({ where: { id } });
         });
     }

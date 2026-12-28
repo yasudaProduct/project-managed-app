@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -16,39 +15,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import type {
-  WbsImportChangedField,
-  WbsImportChangesDto,
-  WbsImportManHoursDto,
-  WbsImportPreviewDto,
-} from "@/types/wbs-import";
+import { TableCell, TableRow } from "@/components/ui/table";
+import type { WbsImportChangesDto, WbsImportPreviewDto } from "@/types/wbs-import";
 import type { WbsSyncMode } from "@/types/wbs-sync-mode";
 import { WBS_IMPORT_MODE_LABELS } from "@/utils/wbs-import-labels";
-
-const CHANGED_FIELD_LABELS: Record<WbsImportChangedField, string> = {
-  name: "タスク名",
-  phase: "工程",
-  assignee: "担当者",
-  status: "状態",
-  progressRate: "進捗率",
-  baseline: "基準",
-  plan: "予定",
-};
-
-const formatHours = (hours: number) => `${Number(hours.toFixed(2))}h`;
-
-const formatManHours = ({ before, after }: WbsImportManHoursDto) => {
-  const difference = Number((after - before).toFixed(2));
-  return `${formatHours(before)} → ${formatHours(after)}（${difference > 0 ? "+" : ""}${difference}h）`;
-};
+import { ConfirmedWbsImportForm } from "./confirmed-wbs-import-form";
+import {
+  DeletionWarnings,
+  formatChangedFields,
+  formatManHours,
+  IrregularTaskNosAlert,
+  PreviewTable,
+  RenumberedTasksAlert,
+  Section,
+  TaskCells,
+  type ConfirmedWbsImport,
+} from "./wbs-import-preview-parts";
 
 type Props = {
   mode: WbsSyncMode;
@@ -56,7 +38,7 @@ type Props = {
   preview: WbsImportPreviewDto | null;
   isSubmitting: boolean;
   onClose: () => void;
-  onExecute: (confirmedDeletedTaskNos: string[]) => void;
+  onExecute: (confirmed: ConfirmedWbsImport) => void;
 };
 
 /**
@@ -81,49 +63,60 @@ export function WbsImportPreviewDialog({ mode, preview, isSubmitting, onClose, o
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto text-sm">
-          {!preview && (
-            <p className="flex items-center gap-2 py-6 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              ExcelのWBSを確認しています...
-            </p>
-          )}
-          {preview && preview.validationErrors.length > 0 && (
-            <ValidationErrors errors={preview.validationErrors} />
-          )}
-          {changes && <Changes changes={changes} />}
-        </div>
+        {preview?.confirmedChanges ? (
+          <ConfirmedWbsImportForm
+            changes={preview.confirmedChanges}
+            isSubmitting={isSubmitting}
+            onClose={onClose}
+            onExecute={onExecute}
+          />
+        ) : (
+          <>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto text-sm">
+              {!preview && (
+                <p className="flex items-center gap-2 py-6 text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  ExcelのWBSを確認しています...
+                </p>
+              )}
+              {preview && preview.validationErrors.length > 0 && (
+                <ValidationErrors errors={preview.validationErrors} />
+              )}
+              {changes && <Changes changes={changes} />}
+            </div>
 
-        {changes && needsConfirmation && (
-          <div className="flex items-center gap-2 border-t pt-4">
-            <Checkbox
-              id="confirm-wbs-import"
-              checked={isConfirmed}
-              onCheckedChange={(checked) => setIsConfirmed(checked === true)}
-            />
-            <Label htmlFor="confirm-wbs-import">
-              {[
-                ...(mode === "replace" ? ["失われるもの"] : []),
-                ...(deletedCount > 0 ? [`${deletedCount}件のタスクを削除すること`] : []),
-              ].join("と、")}
-              を確認しました
-            </Label>
-          </div>
+            {changes && needsConfirmation && (
+              <div className="flex items-center gap-2 border-t pt-4">
+                <Checkbox
+                  id="confirm-wbs-import"
+                  checked={isConfirmed}
+                  onCheckedChange={(checked) => setIsConfirmed(checked === true)}
+                />
+                <Label htmlFor="confirm-wbs-import">
+                  {[
+                    ...(mode === "replace" ? ["失われるもの"] : []),
+                    ...(deletedCount > 0 ? [`${deletedCount}件のタスクを削除すること`] : []),
+                  ].join("と、")}
+                  を確認しました
+                </Label>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+                キャンセル
+              </Button>
+              <Button
+                variant={mode === "replace" ? "destructive" : "default"}
+                disabled={!canExecute}
+                onClick={() => onExecute({ confirmedDeletedTaskNos: changes?.deleted.map((task) => task.taskNo) ?? [] })}
+              >
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {mode === "replace" ? "洗い替えを実行" : "インポートを実行"}
+              </Button>
+            </DialogFooter>
+          </>
         )}
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
-            キャンセル
-          </Button>
-          <Button
-            variant={mode === "replace" ? "destructive" : "default"}
-            disabled={!canExecute}
-            onClick={() => onExecute(changes?.deleted.map((task) => task.taskNo) ?? [])}
-          >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === "replace" ? "洗い替えを実行" : "インポートを実行"}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -191,35 +184,8 @@ function Changes({ changes }: { changes: WbsImportChangesDto }) {
         </Alert>
       )}
 
-      {renumberedTasks.length > 0 && (
-        <Alert>
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>タスクNoを付け替えた可能性があります</AlertTitle>
-          <AlertDescription>
-            <p>
-              名前と工程が同じで、タスクNoだけが違います。このまま取り込むと「削除＋追加」になり、作業実績や依存関係は新しいタスクに引き継がれません。
-            </p>
-            <ul className="mt-1 list-disc pl-5">
-              {renumberedTasks.map((task) => (
-                <li key={task.deletedTaskNo}>
-                  {task.deletedTaskNo} → {task.addedTaskNo}（{task.name}）
-                </li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {irregularTaskNos.length > 0 && (
-        <Alert>
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>形式から外れるタスクNoが{irregularTaskNos.length}件あります</AlertTitle>
-          <AlertDescription>
-            <p>「工程コード-4桁の連番」（例：D1-0001）ではありません。このままでも取り込めます。</p>
-            <p className="break-all">{irregularTaskNos.join("、")}</p>
-          </AlertDescription>
-        </Alert>
-      )}
+      <RenumberedTasksAlert tasks={renumberedTasks} />
+      <IrregularTaskNosAlert taskNos={irregularTaskNos} />
 
       {deleted.length > 0 && (
         <Section title="削除されるタスク" note="Excelにないため削除されます。">
@@ -228,12 +194,7 @@ function Changes({ changes }: { changes: WbsImportChangesDto }) {
               <TableRow key={task.taskNo}>
                 <TaskCells task={task} />
                 <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {task.workRecordHours > 0 && (
-                      <Badge variant="destructive">実績 {formatHours(task.workRecordHours)}</Badge>
-                    )}
-                    {task.hasDependencies && <Badge variant="destructive">依存関係あり</Badge>}
-                  </div>
+                  <DeletionWarnings task={task} />
                 </TableCell>
               </TableRow>
             ))}
@@ -247,9 +208,7 @@ function Changes({ changes }: { changes: WbsImportChangesDto }) {
             {changed.map((task) => (
               <TableRow key={task.taskNo}>
                 <TaskCells task={task} />
-                <TableCell>
-                  {task.changedFields.map((field) => CHANGED_FIELD_LABELS[field]).join("、")}
-                </TableCell>
+                <TableCell>{formatChangedFields(task.changedFields)}</TableCell>
               </TableRow>
             ))}
           </PreviewTable>
@@ -270,48 +229,6 @@ function Changes({ changes }: { changes: WbsImportChangesDto }) {
           </PreviewTable>
         </Section>
       )}
-    </>
-  );
-}
-
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="space-y-1">
-      <h3 className="font-medium">{title}</h3>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-      {children}
-    </section>
-  );
-}
-
-function PreviewTable({ headers, children }: { headers: string[]; children: ReactNode }) {
-  return (
-    <div className="max-h-60 overflow-y-auto rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {headers.map((header) => (
-              <TableHead key={header}>{header}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>{children}</TableBody>
-      </Table>
-    </div>
-  );
-}
-
-function TaskCells({
-  task,
-}: {
-  task: { taskNo: string; name: string; phaseName: string | null; plannedManHours: number };
-}) {
-  return (
-    <>
-      <TableCell className="whitespace-nowrap">{task.taskNo}</TableCell>
-      <TableCell>{task.name}</TableCell>
-      <TableCell>{task.phaseName ?? "—"}</TableCell>
-      <TableCell className="whitespace-nowrap">{formatHours(task.plannedManHours)}</TableCell>
     </>
   );
 }

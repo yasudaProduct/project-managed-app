@@ -46,8 +46,8 @@ export function buildProgressSnapshotInput(args: {
 }
 
 /**
- * 画面での変更（ガント・タスクの編集・計画変更）を進捗履歴に残すためのスナップショット。
- * 画面では実績日を入力しないため、直近のスナップショットの実績日（actuals）を引き継ぐ。
+ * 実績日を持たない変更（ガント・タスクの編集・計画変更・バッファ計画の確定後のインポート）を、
+ * 進捗履歴に残すためのスナップショット。実績日は、直近のスナップショットの値（actuals）を引き継ぐ。
  */
 export function buildManualSnapshot(args: {
   task: Task;
