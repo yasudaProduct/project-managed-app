@@ -14,7 +14,7 @@ import { getCurrentUserId } from '@/lib/get-current-user-id';
 import { container } from '@/lib/inversify.config';
 import type { ActionResult } from '@/types/action-result';
 import { SYMBOL } from '@/types/symbol';
-import { bufferConfirmationSummarySchema, bufferItemSchema } from '../buffer/schemas';
+import { bufferConfirmationSummarySchema, bufferItemSchema, cancelReasonSchema } from '../buffer/schemas';
 
 const idSchema = z.number().int().positive();
 const CONFIRMATION_DISABLED = { success: false, error: 'バッファ計画の確定は、まだ利用できません' } as const;
@@ -97,9 +97,7 @@ export async function confirmBufferPlan(
 
 export async function cancelBufferConfirmation(wbsId: number, reason: string): Promise<ActionResult<void>> {
   if (!isBufferConfirmationEnabled()) return CONFIRMATION_DISABLED;
-  const parsed = z
-    .object({ wbsId: idSchema, reason: z.string().trim().min(1, '取り消しの理由を入力してください') })
-    .safeParse({ wbsId, reason });
+  const parsed = cancelReasonSchema.extend({ wbsId: idSchema }).safeParse({ wbsId, reason });
   if (!parsed.success) return invalidInput(parsed.error);
   const userId = await getCurrentUserId();
   if (!userId) return LOGIN_REQUIRED;

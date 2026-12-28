@@ -1,11 +1,16 @@
 export const dynamic = "force-dynamic";
 
+import { BufferProbabilitySettingsForm } from "@/components/settings/buffer-probability-settings-form";
 import { SystemSettingsForm } from "@/components/settings/system-settings-form";
 import { getImportScheduleOverview } from "./import-schedule-actions";
+import { getSystemSettings } from "./system-settings-actions";
 import { ImportScheduleOverview } from "./_components/import-schedule-overview";
 
 export default async function SystemSettingsPage() {
-  const importSchedule = await getImportScheduleOverview();
+  const [importSchedule, { bufferProbabilityPcts }] = await Promise.all([
+    getImportScheduleOverview(),
+    getSystemSettings(),
+  ]);
 
   return (
     <div className="container mx-auto p-6 max-w-6xl">
@@ -16,8 +21,9 @@ export default async function SystemSettingsPage() {
         </p>
       </div>
 
-      <div className="max-w-4xl">
+      <div className="max-w-4xl space-y-6">
         <SystemSettingsForm />
+        <BufferProbabilitySettingsForm pcts={bufferProbabilityPcts} />
       </div>
 
       <ImportScheduleOverview

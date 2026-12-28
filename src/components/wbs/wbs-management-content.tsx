@@ -13,11 +13,13 @@ import {
   Settings,
   TrendingUp,
   Repeat,
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { TaskModal } from "@/components/wbs/task-modal";
 import { ProjectSettings } from "@/components/wbs/project-settings";
+import { BufferSettings } from "@/components/wbs/buffer-settings";
 import { WbsImportScheduleSettings } from "@/components/wbs/wbs-import-schedule-settings";
 import { ProjectInfoCard } from "@/components/wbs/project-info-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -148,6 +150,13 @@ export function WbsManagementContent({
           <Link href={`/wbs/${wbsId}/progress-history`}>
             <Button className="bg-white text-black ml-2" title="進捗履歴の訂正">
               <History className="h-4 w-4" />
+            </Button>
+          </Link>
+        )}
+        {!isStanding && (
+          <Link href={`/wbs/${wbsId}/buffer`}>
+            <Button className="bg-white text-black ml-2" title="バッファ計画">
+              <ShieldCheck className="h-4 w-4" />
             </Button>
           </Link>
         )}
@@ -288,6 +297,7 @@ export function WbsManagementContent({
           )}
           <TabsContent value="settings" className="space-y-4">
             <ProjectSettings projectId={project.id} />
+            {!isStanding && <BufferSettings projectId={project.id} />}
             {!isStanding && <WbsImportScheduleSettings wbsId={wbsId} schedule={importSchedule} />}
           </TabsContent>
         </Tabs>
