@@ -703,6 +703,8 @@ EVMダッシュボードのメトリクスカードの下に、前回の確認�
 | `progressMeasurementMethod` | enum / SELF_REPORTED | 進捗測定方式（4章） |
 | `evmForecastMethod` | enum / CPI_ONLY | EAC/ETC予測方式（6章） |
 | `evmBufferCostMethod` | enum / AVERAGE_RATE | バッファの換算単価の決め方（`AVERAGE_RATE`／`DEFAULT_RATE`）。EVM の計算には使わない。バッファ計画の確定時に使い、画面での設定は段階4で出す（[15-buffer](./15-buffer.md) 10章）。旧方式の `EXCLUDE` は廃止し、`AVERAGE_RATE` に読み替えた |
+| `bufferHealthyMarginPt` | Int / 0 | バッファの判定の境界（健全）。消化率が「出来高率 ＋ この値」以下なら健全（[15-buffer](./15-buffer.md) 9章） |
+| `bufferCriticalMarginPt` | Int / 20 | バッファの判定の境界（危険）。消化率が「出来高率 ＋ この値」を超えたら危険（同上） |
 | `evmPvDistribution` | enum / CALENDAR | PV按分方式（暦日/営業日、4.4） |
 | `evmHealthyThresholdPct` | Int / 90 | ヘルス判定healthyしきい値（8章） |
 | `evmWarningThresholdPct` | Int / 80 | ヘルス判定warningしきい値（8章） |

@@ -94,6 +94,8 @@ export async function updateDashboardSettings(
 const updateEvmSettingsSchema = z.object({
     projectId: z.string().min(1),
     evmBufferCostMethod: z.enum(["AVERAGE_RATE", "DEFAULT_RATE"]).optional(),
+    bufferHealthyMarginPt: z.number().int().min(0).max(100).optional(),
+    bufferCriticalMarginPt: z.number().int().min(0).max(100).optional(),
     evmPvDistribution: z.enum(["CALENDAR", "BUSINESS_DAYS"]).optional(),
     evmHealthyThresholdPct: z.number().int().min(0).max(200).optional(),
     evmWarningThresholdPct: z.number().int().min(0).max(200).optional(),
@@ -103,6 +105,8 @@ export async function updateEvmSettings(
     projectId: string,
     settings: {
         evmBufferCostMethod?: import("@/types/evm-buffer-cost-method").EvmBufferCostMethod;
+        bufferHealthyMarginPt?: number;
+        bufferCriticalMarginPt?: number;
         evmPvDistribution?: import("@/types/evm-pv-distribution").EvmPvDistribution;
         evmHealthyThresholdPct?: number;
         evmWarningThresholdPct?: number;

@@ -21,6 +21,8 @@ export interface UpsertDashboardSettingsInput {
 
 export interface UpsertEvmSettingsInput {
   evmBufferCostMethod?: EvmBufferCostMethod;
+  bufferHealthyMarginPt?: number;
+  bufferCriticalMarginPt?: number;
   evmPvDistribution?: EvmPvDistribution;
   evmHealthyThresholdPct?: number;
   evmWarningThresholdPct?: number;

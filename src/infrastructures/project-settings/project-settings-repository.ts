@@ -33,6 +33,8 @@ export class ProjectSettingsRepository implements IProjectSettingsRepository {
       forecastCalculationMethod: settings.forecastCalculationMethod,
       evmForecastMethod: settings.evmForecastMethod,
       evmBufferCostMethod: settings.evmBufferCostMethod,
+      bufferHealthyMarginPt: settings.bufferHealthyMarginPt,
+      bufferCriticalMarginPt: settings.bufferCriticalMarginPt,
       evmPvDistribution: settings.evmPvDistribution,
       evmHealthyThresholdPct: settings.evmHealthyThresholdPct,
       evmWarningThresholdPct: settings.evmWarningThresholdPct,
@@ -95,6 +97,12 @@ export class ProjectSettingsRepository implements IProjectSettingsRepository {
       create: {
         projectId,
         ...(data.evmBufferCostMethod && { evmBufferCostMethod: data.evmBufferCostMethod }),
+        ...(data.bufferHealthyMarginPt !== undefined && {
+          bufferHealthyMarginPt: data.bufferHealthyMarginPt,
+        }),
+        ...(data.bufferCriticalMarginPt !== undefined && {
+          bufferCriticalMarginPt: data.bufferCriticalMarginPt,
+        }),
         ...(data.evmPvDistribution && { evmPvDistribution: data.evmPvDistribution }),
         ...(data.evmHealthyThresholdPct !== undefined && {
           evmHealthyThresholdPct: data.evmHealthyThresholdPct,
@@ -105,6 +113,12 @@ export class ProjectSettingsRepository implements IProjectSettingsRepository {
       },
       update: {
         ...(data.evmBufferCostMethod && { evmBufferCostMethod: data.evmBufferCostMethod }),
+        ...(data.bufferHealthyMarginPt !== undefined && {
+          bufferHealthyMarginPt: data.bufferHealthyMarginPt,
+        }),
+        ...(data.bufferCriticalMarginPt !== undefined && {
+          bufferCriticalMarginPt: data.bufferCriticalMarginPt,
+        }),
         ...(data.evmPvDistribution && { evmPvDistribution: data.evmPvDistribution }),
         ...(data.evmHealthyThresholdPct !== undefined && {
           evmHealthyThresholdPct: data.evmHealthyThresholdPct,

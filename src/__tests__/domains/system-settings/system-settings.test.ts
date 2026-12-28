@@ -45,4 +45,35 @@ describe('SystemSettings', () => {
       expect(settings.defaultUserCostPerHour).toBeNull();
     });
   });
+
+  describe('バッファの発生確率の値', () => {
+    it('指定しなければ初期値（高70%・中40%・低10%）になる', () => {
+      expect(SystemSettings.create(7.5).bufferProbabilityPcts).toEqual({ HIGH: 70, MEDIUM: 40, LOW: 10 });
+      expect(SystemSettings.createDefault().bufferProbabilityPcts).toEqual({ HIGH: 70, MEDIUM: 40, LOW: 10 });
+    });
+
+    it('指定した値で作成できる', () => {
+      const pcts = { HIGH: 80, MEDIUM: 50, LOW: 20 };
+      expect(SystemSettings.create(7.5, null, pcts).bufferProbabilityPcts).toEqual(pcts);
+    });
+
+    it.each([
+      { HIGH: 101, MEDIUM: 40, LOW: 10 },
+      { HIGH: 70, MEDIUM: 40, LOW: 0 },
+      { HIGH: 70, MEDIUM: 40.5, LOW: 10 },
+    ])('1〜100 の整数でなければエラーになる: %p', (pcts) => {
+      expect(() => SystemSettings.create(7.5, null, pcts)).toThrow(
+        'bufferProbabilityPcts must be integers between 1 and 100'
+      );
+    });
+
+    it.each([
+      { HIGH: 40, MEDIUM: 40, LOW: 10 },
+      { HIGH: 70, MEDIUM: 10, LOW: 40 },
+    ])('高 > 中 > 低 の順でなければエラーになる: %p', (pcts) => {
+      expect(() => SystemSettings.create(7.5, null, pcts)).toThrow(
+        'bufferProbabilityPcts must be in descending order (HIGH > MEDIUM > LOW)'
+      );
+    });
+  });
 });

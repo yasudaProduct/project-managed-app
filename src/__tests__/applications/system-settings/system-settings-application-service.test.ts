@@ -9,7 +9,7 @@ describe('SystemSettingsApplicationService', () => {
 
   beforeEach(() => {
     mockRepository = {
-      get: jest.fn(),
+      get: jest.fn().mockResolvedValue(SystemSettings.createDefault()),
       update: jest.fn(),
     };
     service = new SystemSettingsApplicationService(mockRepository);
@@ -46,6 +46,15 @@ describe('SystemSettingsApplicationService', () => {
       expect(updatedSettings.defaultUserCostPerHour).toBeNull();
     });
 
+    it('バッファの発生確率の値は、今の値を引き継ぐ', async () => {
+      const pcts = { HIGH: 80, MEDIUM: 50, LOW: 20 };
+      mockRepository.get.mockResolvedValue(SystemSettings.create(7.5, null, pcts));
+
+      await service.updateSystemSettings(8.0, 6000);
+
+      expect(mockRepository.update.mock.calls[0][0].bufferProbabilityPcts).toEqual(pcts);
+    });
+
     it('不正な基本稼働時間の場合はエラーになる', async () => {
       await expect(service.updateSystemSettings(0, 5000)).rejects.toThrow(
         'standardWorkingHours must be positive'
@@ -58,6 +67,18 @@ describe('SystemSettingsApplicationService', () => {
         'defaultUserCostPerHour must be non-negative'
       );
       expect(mockRepository.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateBufferProbabilityPcts', () => {
+    it('発生確率の値だけを更新し、ほかの設定は引き継ぐ', async () => {
+      mockRepository.get.mockResolvedValue(SystemSettings.create(8.0, 6000));
+
+      await service.updateBufferProbabilityPcts({ HIGH: 80, MEDIUM: 50, LOW: 20 });
+
+      expect(mockRepository.update).toHaveBeenCalledWith(
+        SystemSettings.create(8.0, 6000, { HIGH: 80, MEDIUM: 50, LOW: 20 })
+      );
     });
   });
 });

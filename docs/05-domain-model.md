@@ -125,7 +125,7 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 ### SystemSettings
 - `system_settings`
 - 責務: システム全体設定（シングルトン）
-- 主要エンティティ: `SystemSettings`（standardWorkingHours, defaultUserCostPerHour）
+- 主要エンティティ: `SystemSettings`（standardWorkingHours, defaultUserCostPerHour, bufferProbabilityPcts＝バッファの発生確率の値）
 
 ### Sync 集約
 - `sync_logs`
@@ -295,7 +295,7 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
   - `ISyncLogRepository`, `IExcelWbsRepository`
   - `ITaskDependencyRepository`
   - `ITargetWbsQueryRepository`（未開始・進行中プロジェクトの最新WBSを解決。担当者別作業負荷ヒートマップの横断集計で使用。`kinds` で案件のみに絞れる）
-  - `IBufferPlanRepository`（バッファ計画。確定・取り消しは、計画・明細・台帳・確定時のタスク一覧を1つのトランザクションで保存する）
+  - `IBufferPlanRepository`（バッファ計画。確定・取り消しは、計画・明細・台帳・確定時のタスク一覧を1つのトランザクションで保存する。確定では、未設定の基準の補完も同じトランザクションに含める）
   - `ISteadyWorkPlanRepository`（定常枠。範囲と交差する枠を所属タスク情報付きで返す `findActiveByWbsIds`）
 
 ## 境界づけられたコンテキスト

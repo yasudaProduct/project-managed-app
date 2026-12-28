@@ -110,6 +110,16 @@ export class ProjectSettingsApplicationService
         error: "warningしきい値はhealthyしきい値以下にしてください。",
       };
     }
+    if (
+      settings.bufferHealthyMarginPt !== undefined &&
+      settings.bufferCriticalMarginPt !== undefined &&
+      settings.bufferHealthyMarginPt > settings.bufferCriticalMarginPt
+    ) {
+      return {
+        success: false,
+        error: "バッファの判定は、健全の境界を危険の境界以下にしてください。",
+      };
+    }
 
     await this.projectSettingsRepository.upsertEvmSettings(projectId, settings);
     return { success: true, data: undefined };

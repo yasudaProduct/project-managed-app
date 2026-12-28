@@ -1,3 +1,4 @@
+import { createUnconfirmedBufferPlanRepository } from '@/__tests__/helpers/buffer-plan-repository-helper';
 import { EvmService } from '@/applications/evm/evm-service';
 import { IWbsEvmRepository } from '@/applications/evm/iwbs-evm-repository';
 import { TaskEvmData } from '@/domains/evm/task-evm-data';
@@ -22,7 +23,7 @@ describe('EvmService', () => {
       getCompanyHolidays: jest.fn().mockResolvedValue([]),
     } as jest.Mocked<IWbsEvmRepository>;
 
-    evmService = new EvmService(mockRepository);
+    evmService = new EvmService(mockRepository, createUnconfirmedBufferPlanRepository());
   });
 
   describe('calculateCurrentEvmMetrics', () => {

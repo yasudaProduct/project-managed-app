@@ -29,6 +29,8 @@ describe("ProjectSettingsApplicationService", () => {
         forecastCalculationMethod: "CONSERVATIVE" as const,
         evmForecastMethod: "CPI_SPI" as const,
         evmBufferCostMethod: "AVERAGE_RATE" as const,
+        bufferHealthyMarginPt: 0,
+        bufferCriticalMarginPt: 20,
         evmPvDistribution: "CALENDAR" as const,
         evmHealthyThresholdPct: 90,
         evmWarningThresholdPct: 80,
@@ -133,6 +135,31 @@ describe("ProjectSettingsApplicationService", () => {
       expect(result.success).toBe(false);
       expect(repository.upsertEvmSettings).not.toHaveBeenCalled();
     });
+
+    it("バッファの判定の境界を更新できること（同じ値なら「注意」を設けない）", async () => {
+      for (const margins of [
+        { bufferHealthyMarginPt: 5, bufferCriticalMarginPt: 25 },
+        { bufferHealthyMarginPt: 10, bufferCriticalMarginPt: 10 },
+      ]) {
+        const result = await service.updateEvmSettings("p1", margins);
+
+        expect(repository.upsertEvmSettings).toHaveBeenLastCalledWith("p1", margins);
+        expect(result).toEqual({ success: true, data: undefined });
+      }
+    });
+
+    it("バッファの健全の境界が危険の境界を上回る場合、success: falseを返すこと", async () => {
+      const result = await service.updateEvmSettings("p1", {
+        bufferHealthyMarginPt: 30,
+        bufferCriticalMarginPt: 20,
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: "バッファの判定は、健全の境界を危険の境界以下にしてください。",
+      });
+      expect(repository.upsertEvmSettings).not.toHaveBeenCalled();
+    });
   });
 
   describe("getSchedulingSettings", () => {
@@ -166,6 +193,8 @@ describe("ProjectSettingsApplicationService", () => {
         forecastCalculationMethod: "REALISTIC",
         evmForecastMethod: "CPI_ONLY",
         evmBufferCostMethod: "AVERAGE_RATE",
+        bufferHealthyMarginPt: 0,
+        bufferCriticalMarginPt: 20,
         evmPvDistribution: "CALENDAR",
         evmHealthyThresholdPct: 90,
         evmWarningThresholdPct: 80,

@@ -127,6 +127,8 @@ export class WbsEvmRepository implements IWbsEvmRepository {
       forecastCalculationMethod: settings.forecastCalculationMethod,
       evmForecastMethod: settings.evmForecastMethod,
       evmPvDistribution: settings.evmPvDistribution,
+      bufferHealthyMarginPt: settings.bufferHealthyMarginPt,
+      bufferCriticalMarginPt: settings.bufferCriticalMarginPt,
       evmHealthyThresholdPct: settings.evmHealthyThresholdPct,
       evmWarningThresholdPct: settings.evmWarningThresholdPct,
     };

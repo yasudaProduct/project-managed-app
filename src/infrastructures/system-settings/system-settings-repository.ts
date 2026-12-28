@@ -22,22 +22,27 @@ export class SystemSettingsRepository implements ISystemSettingsRepository {
 
     return SystemSettings.create(
       record.standardWorkingHours,
-      record.defaultUserCostPerHour
+      record.defaultUserCostPerHour,
+      {
+        HIGH: record.bufferProbabilityHighPct,
+        MEDIUM: record.bufferProbabilityMediumPct,
+        LOW: record.bufferProbabilityLowPct,
+      }
     );
   }
 
   async update(settings: SystemSettings): Promise<void> {
+    const columns = {
+      standardWorkingHours: settings.standardWorkingHours,
+      defaultUserCostPerHour: settings.defaultUserCostPerHour,
+      bufferProbabilityHighPct: settings.bufferProbabilityPcts.HIGH,
+      bufferProbabilityMediumPct: settings.bufferProbabilityPcts.MEDIUM,
+      bufferProbabilityLowPct: settings.bufferProbabilityPcts.LOW,
+    };
     await prisma.systemSettings.upsert({
       where: { id: 1 },
-      update: {
-        standardWorkingHours: settings.standardWorkingHours,
-        defaultUserCostPerHour: settings.defaultUserCostPerHour,
-      },
-      create: {
-        id: 1,
-        standardWorkingHours: settings.standardWorkingHours,
-        defaultUserCostPerHour: settings.defaultUserCostPerHour,
-      },
+      update: columns,
+      create: { id: 1, ...columns },
     });
   }
 }
