@@ -123,13 +123,25 @@ export class BufferLedger {
     return taskId !== undefined && this.activeDrawdowns.some(({ task }) => task.taskId === taskId);
   }
 
+  /** 解放の記録 */
+  get releases(): ReadonlyArray<BufferReleaseEntry> {
+    return this.entriesSinceConfirmation.flatMap((entry) => (entry.type === 'RELEASE' ? entry : []));
+  }
+
   /** 明細ごとの、解放した工数の合計 */
   releasedHoursOf(itemId: number): number {
     return roundHours(
-      this.entriesSinceConfirmation.reduce(
-        (sum, entry) => (entry.type === 'RELEASE' && entry.itemId === itemId ? sum + entry.hours : sum),
-        0
-      )
+      this.releases.reduce((sum, entry) => (entry.itemId === itemId ? sum + entry.hours : sum), 0)
+    );
+  }
+
+  /**
+   * ある日付（日付のみ、UTC 0時）時点の台帳。その日の記録を含む。
+   * フィーバーチャートの軌跡に使うため、有効な確定より前の日付は未確定とみなす
+   */
+  asOf(date: Date): BufferLedger {
+    return new BufferLedger(
+      this.entriesSinceConfirmation.filter((entry) => entry.entryDate.getTime() <= date.getTime())
     );
   }
 

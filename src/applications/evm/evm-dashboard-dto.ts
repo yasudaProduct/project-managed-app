@@ -9,11 +9,16 @@ import type {
   ScheduleForecast,
   ScheduleForecastStatus,
   EvmComparison,
-  EvmBufferStatus,
 } from '@/applications/evm/evm-service';
+import type {
+  BufferConsumptionBreakdown,
+  BufferMonitoring,
+  BufferTrajectoryPoint,
+  EvmBufferStatus,
+} from '@/applications/evm/buffer-monitoring';
 import type { BacBreakdownDto } from '@/applications/plan-change/plan-change-dto';
 
-export type { EvmBreakdownRow, EvmBufferStatus };
+export type { BufferConsumptionBreakdown, BufferTrajectoryPoint, EvmBreakdownRow, EvmBufferStatus };
 
 export type EvmMetricsData = {
   date: string;
@@ -101,6 +106,8 @@ export type EvmDashboardData = {
   buffer: EvmBufferStatus | null;
   /** BAC の内訳（工数）。未確定のときと、フェーズを指定したときは null */
   bacBreakdown: BacBreakdownDto | null;
+  /** バッファの監視（軌跡・消化の内訳など）。未確定のときと、フェーズを指定したときは null */
+  bufferMonitoring: BufferMonitoring | null;
 };
 
 export function serializeEvmMetrics(metrics: EvmMetrics): EvmMetricsData {
@@ -171,6 +178,7 @@ export function serializeEvmDashboardData(result: {
   comparison?: EvmComparison | null;
   buffer?: EvmBufferStatus | null;
   bacBreakdown?: BacBreakdownDto | null;
+  bufferMonitoring?: BufferMonitoring | null;
 }): EvmDashboardData {
   // タスク明細のEVは、合計EVと同じ「解決済みの測定方式」で算出する（明細と合計の不一致を防ぐ）
   const progressMethod = result.currentMetrics.progressMethod;
@@ -204,5 +212,6 @@ export function serializeEvmDashboardData(result: {
       : null,
     buffer: result.buffer ?? null,
     bacBreakdown: result.bacBreakdown ?? null,
+    bufferMonitoring: result.bufferMonitoring ?? null,
   };
 }

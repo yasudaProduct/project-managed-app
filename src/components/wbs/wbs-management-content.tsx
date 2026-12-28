@@ -40,6 +40,7 @@ import type { TaskDelayDto } from "@/applications/task-delay/task-delay-applicat
 import type { DataFreshnessDto } from "@/applications/data-freshness/data-freshness-application-service";
 import type { MilestoneForecastDto } from "@/applications/milestone/milestone-application-service";
 import type { EvmTrendDto } from "@/applications/trend/evm-trend-application-service";
+import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
 import { DataFreshnessPanel } from "@/components/wbs/data-freshness-panel";
 import type { WbsImportScheduleDto } from "@/types/import-schedule";
 import type { ProjectKind, StandingCategory } from "@/types/project";
@@ -77,6 +78,8 @@ type WbsManagementContentProps = {
   previousReviewDate?: string | null;
   /** 悪化トレンド（EVMタブに表示） */
   evmTrend?: EvmTrendDto | null;
+  /** バッファの判定と残り（サマリータブに表示）。常設プロジェクトでは null */
+  bufferStatus?: EvmBufferStatus | null;
   importSchedule: WbsImportScheduleDto;
   defaultTab?: string;
   showEvm?: boolean;
@@ -104,6 +107,7 @@ export function WbsManagementContent({
   dataFreshness = null,
   previousReviewDate = null,
   evmTrend = null,
+  bufferStatus = null,
   importSchedule,
   defaultTab,
   showEvm = true,
@@ -237,6 +241,7 @@ export function WbsManagementContent({
             <div className="space-y-4">
               {showTags && <WbsTagInput wbsId={wbsId} />}
               <ProjectInfoCard
+                wbsId={wbsId}
                 project={{
                   description: project.description ?? null,
                   status: project.status,
@@ -253,6 +258,7 @@ export function WbsManagementContent({
                 previousReviewDate={previousReviewDate}
                 deadlineAlertDays={deadlineAlertDays}
                 costOverrunThresholdPct={costOverrunThresholdPct}
+                buffer={bufferStatus}
               />
               {dataFreshness && <DataFreshnessPanel freshness={dataFreshness} />}
             </div>

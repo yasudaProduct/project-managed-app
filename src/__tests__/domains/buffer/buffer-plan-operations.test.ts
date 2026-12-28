@@ -44,6 +44,18 @@ describe('BufferPlan の確定後の操作', () => {
   const riskOf = (target: BufferPlan) => target.items.find((item) => item.id === 2) as RiskBufferItem;
   const notConfirmed = new BufferRuleError('バッファ計画が確定していないため、この操作はできません');
 
+  it('スコープ変更で増えた範囲を対象にした明細があるかを見分ける', () => {
+    const forScopeChange = RatioBufferItem.createForScopeChange(
+      { id: 3, title: '追加機能の見積もりのブレ', ratioPct: 10, ratioReason: '当初の範囲と同じ' },
+      { id: 5, deltaHours: 200 }
+    );
+    const added = BufferPlan.createFromDb({ ...plan, id: 7, items: [...plan.items, forScopeChange] });
+
+    expect(added.hasBufferForScopeChange(5)).toBe(true);
+    expect(added.hasBufferForScopeChange(6)).toBe(false);
+    expect(plan.hasBufferForScopeChange(5)).toBe(false);
+  });
+
   describe('追加', () => {
     const input = (overrides: Partial<AddBufferInput> = {}): AddBufferInput => ({
       item: RatioBufferItem.createForScopeChange(

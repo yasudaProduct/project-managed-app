@@ -428,6 +428,7 @@ describe('EVM Integration Tests', () => {
       expect(settings!.progressMeasurementMethod).toBe('FIFTY_FIFTY');
       expect(settings!.forecastCalculationMethod).toBe('REALISTIC');
       expect(settings!.evmForecastMethod).toBe('CPI_ONLY'); // デフォルト値
+      expect(settings!.progressReviewCycle).toBe('WEEKLY'); // デフォルト値
     });
 
     it('getTasksEvmData でタスク別EVMデータを取得できる', async () => {

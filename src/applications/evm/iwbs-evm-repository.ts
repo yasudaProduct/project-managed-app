@@ -2,6 +2,7 @@ import type { ProgressMeasurementMethod } from '@/types/progress-measurement';
 import type { ForecastCalculationMethod } from '@/types/forecast-calculation-method';
 import type { EvmForecastMethod } from '@/types/evm-forecast-method';
 import type { EvmPvDistribution } from '@/types/evm-pv-distribution';
+import type { ProgressReviewCycle } from '@/types/progress-review-cycle';
 import type { TaskStatus } from '@/types/wbs';
 import { TaskEvmData } from '@/domains/evm/task-evm-data';
 import { EvmCalculationMode } from '@/domains/evm/evm-metrics';
@@ -99,6 +100,7 @@ export interface ProjectSettingsData {
   forecastCalculationMethod: ForecastCalculationMethod;
   evmForecastMethod: EvmForecastMethod;
   evmPvDistribution?: EvmPvDistribution;
+  progressReviewCycle?: ProgressReviewCycle;
   bufferHealthyMarginPt?: number;
   bufferCriticalMarginPt?: number;
   evmHealthyThresholdPct?: number;

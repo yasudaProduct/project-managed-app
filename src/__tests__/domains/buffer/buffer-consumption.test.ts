@@ -1,4 +1,9 @@
-import { calculateBufferBalance, evaluateBufferConsumption, judgeDrawdown } from '@/domains/buffer/buffer-consumption';
+import {
+  calculateBufferBalance,
+  evaluateBufferConsumption,
+  forecastRemainingAtCompletion,
+  judgeDrawdown,
+} from '@/domains/buffer/buffer-consumption';
 
 /** バッファの消化と判定（docs/specs/15-buffer.md 7.2・9章。数値は付録の計算例） */
 describe('evaluateBufferConsumption', () => {
@@ -133,6 +138,21 @@ describe('calculateBufferBalance', () => {
 
   it('不足はマイナスで表す', () => {
     expect(calculateBufferBalance(totals, { ev: 540, ac: 640.5 })).toEqual({ unused: 90, overrun: 100.5, remaining: -10.5 });
+  });
+});
+
+/** 着地見込み（docs/specs/15-buffer.md 9章。数値は付録の例：未使用の枠 90h、EAC 1,150h、BAC 1,080h） */
+describe('forecastRemainingAtCompletion', () => {
+  it('未使用の枠から、完了時に見込まれる超過を引く', () => {
+    expect(forecastRemainingAtCompletion(90, { eac: 1150, bac: 1080 })).toBe(20);
+  });
+
+  it('予算内で終わる見込みでも、余りはバッファ残に足さない', () => {
+    expect(forecastRemainingAtCompletion(90, { eac: 1000, bac: 1080 })).toBe(90);
+  });
+
+  it('足りない見込みはマイナスで表す', () => {
+    expect(forecastRemainingAtCompletion(90, { eac: 1200.5, bac: 1080 })).toBe(-30.5);
   });
 });
 

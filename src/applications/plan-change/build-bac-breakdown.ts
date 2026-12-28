@@ -5,16 +5,17 @@ import type { PlanChange } from '@/domains/plan-change/plan-change';
 import { PLAN_CHANGE_CATEGORIES } from '@/types/plan-change';
 import type { BacBreakdownDto } from './plan-change-dto';
 
-/** 台帳と計画変更の記録から、画面に渡す BAC の内訳を組み立てる。確定し直す前の記録は数えない */
+/** 台帳と計画変更の記録から、画面に渡す BAC の内訳を組み立てる */
 export function buildBacBreakdown(args: {
   initialHours: number;
   currentHours: number;
   /** 確定中の台帳 */
   ledger: BufferLedger;
+  /** 有効な確定に対する計画変更（selectCurrentChanges） */
   changes: ReadonlyArray<PlanChange>;
 }): BacBreakdownDto {
-  const { activeDrawdowns, confirmationEntry } = args.ledger;
-  const changes = args.changes.filter((change) => change.confirmationEntryId === confirmationEntry?.id);
+  const { changes } = args;
+  const { activeDrawdowns } = args.ledger;
   const { changedHours, drawnHours, ...totals } = calculateBacBreakdown({
     initialHours: args.initialHours,
     drawnHours: activeDrawdowns.reduce((sum, entry) => sum + entry.hours, 0),

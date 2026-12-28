@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify';
 import type { IEvmService } from '@/applications/evm/evm-service';
 import { findPlannedTasks } from '@/applications/plan-change/find-planned-tasks';
 import type { IPlanChangeRepository } from '@/applications/plan-change/iplan-change-repository';
+import { selectCurrentChanges } from '@/applications/plan-change/select-current-changes';
 import { toActionResult } from '@/applications/shared/to-action-result';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
 import { buildPlannedTask } from '@/applications/task/build-planned-task';
@@ -120,7 +121,7 @@ export class BufferOperationApplicationService implements IBufferOperationApplic
           changedOn: change.changedOn.toISOString(),
           description: change.description,
           deltaHours: roundHours(change.deltaHours),
-          hasBuffer: plan.items.some((item) => item.type === 'RATIO' && item.scopeChangeId === change.id),
+          hasBuffer: plan.hasBufferForScopeChange(change.id),
         }))
         .reverse(),
       ...toTaskInputOptions(phases, assignees),
@@ -256,10 +257,8 @@ export class BufferOperationApplicationService implements IBufferOperationApplic
 
   /** 有効な確定に対するスコープ変更（記録した順） */
   private async findScopeChanges(wbsId: number, ledger: BufferLedger): Promise<PlanChange[]> {
-    const confirmationEntryId = ledger.confirmationEntry?.id;
-    return (await this.planChangeRepository.findByWbsId(wbsId)).filter(
-      (change) => change.category === 'SCOPE_CHANGE' && change.confirmationEntryId === confirmationEntryId
-    );
+    const changes = await this.planChangeRepository.findByWbsId(wbsId);
+    return selectCurrentChanges(changes, ledger).filter(({ category }) => category === 'SCOPE_CHANGE');
   }
 
   private async buildAdditionItem(wbsId: number, input: BufferAdditionItemInput): Promise<BufferItem> {

@@ -10,7 +10,9 @@ import {
   Flag,
   Copy,
   Check,
+  ShieldCheck,
 } from "lucide-react";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -25,10 +27,14 @@ import {
 } from "@/types/project";
 import { useMemo, useState, useCallback } from "react";
 import { copyToClipboard } from "@/utils/export-table";
+import { formatEvmValue } from "@/utils/evm-format";
+import { BufferStatusBadge } from "@/components/buffer/buffer-status-badge";
 import { TaskDelayList } from "@/components/wbs/task-delay-list";
+import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
 import type { TaskDelayDto } from "@/applications/task-delay/task-delay-application-service";
 
 interface ProjectInfoCardProps {
+  wbsId: number;
   project: {
     description: string | null;
     status: ProjectStatus;
@@ -48,6 +54,8 @@ interface ProjectInfoCardProps {
   previousReviewDate?: string | null;
   deadlineAlertDays: number;
   costOverrunThresholdPct: number;
+  /** バッファの判定と残り（工数）。常設プロジェクトなど、バッファを扱わないときは null */
+  buffer?: EvmBufferStatus | null;
 }
 
 const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -79,6 +87,7 @@ function getDaysUntil(targetDate: Date): number {
 }
 
 export function ProjectInfoCard({
+  wbsId,
   project,
   phases,
   assignees,
@@ -88,6 +97,7 @@ export function ProjectInfoCard({
   previousReviewDate = null,
   deadlineAlertDays,
   costOverrunThresholdPct,
+  buffer = null,
 }: ProjectInfoCardProps) {
   // 予定日から「本来あるべきステータス」を算出
   function getPlannedStatus(task: WbsTask): TaskStatus | null {
@@ -294,6 +304,33 @@ export function ProjectInfoCard({
                 </div>
               </div>
             </div>
+
+            {/* Buffer */}
+            {buffer && (
+              <div className="bg-white p-4 rounded-lg border border-gray-100">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-blue-50 rounded-lg">
+                    <ShieldCheck className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="text-sm font-semibold text-gray-600">バッファ</p>
+                      <Link href={`/wbs/${wbsId}/buffer`} className="text-sm underline">
+                        バッファ計画
+                      </Link>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <BufferStatusBadge buffer={buffer} />
+                      {buffer.status === "CONFIRMED" && (
+                        <span className="text-gray-700">
+                          {`残り ${formatEvmValue(buffer.remaining, "hours")} / 確保量 ${formatEvmValue(buffer.secured, "hours")}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Column */}
