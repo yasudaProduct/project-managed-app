@@ -15,7 +15,6 @@ export const SYMBOL = {
     IProjectRepository: Symbol.for('IProjectRepository'),
     IWbsRepository: Symbol.for('IWbsRepository'),
     IWbsAssigneeRepository: Symbol.for('IWbsAssigneeRepository'),
-    IWbsBufferRepository: Symbol.for('IWbsBufferRepository'),
     IPhaseRepository: Symbol.for('IPhaseRepository'),
     ITaskRepository: Symbol.for('ITaskRepository'),
     IDashboardQueryRepository: Symbol.for('IDashboardQueryRepository'),
@@ -127,6 +126,11 @@ export const SYMBOL = {
     // Cross WBS Workload
     ICrossWbsWorkloadService: Symbol.for('ICrossWbsWorkloadService'),
     ITargetWbsQueryRepository: Symbol.for('ITargetWbsQueryRepository'),
+
+    // Standing Work（常設プロジェクトの定常枠）
+    ISteadyWorkPlanRepository: Symbol.for('ISteadyWorkPlanRepository'),
+    IBufferPlanRepository: Symbol.for('IBufferPlanRepository'),
+    IStandingWorkApplicationService: Symbol.for('IStandingWorkApplicationService'),
 
 
     // Infrastructure

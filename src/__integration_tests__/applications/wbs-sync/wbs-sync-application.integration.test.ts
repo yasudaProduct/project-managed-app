@@ -8,13 +8,14 @@ import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repos
 import type { IPhaseRepository } from '@/applications/task/iphase-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository } from '@/applications/task/itask-repository';
+import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * WbsSyncApplicationService.syncDiff をアプリケーションサービス層から検証する統合テスト。
  * Excelソース(IExcelWbsRepository)はスタブにし、他は実リポジトリ＋実DBで通す。
  */
-describe('WbsSyncApplicationService.syncDiff（統合・Excelスタブ）', () => {
+describe('WbsSyncApplicationService（統合・Excelスタブ）', () => {
   let service: WbsSyncApplicationService;
   let taskRepository: ITaskRepository;
   // スタブが返すExcel行（テストごとに差し替える）
@@ -60,6 +61,7 @@ describe('WbsSyncApplicationService.syncDiff（統合・Excelスタブ）', () =
       container.get<IPhaseRepository>(SYMBOL.IPhaseRepository),
       container.get<IWbsAssigneeRepository>(SYMBOL.IWbsAssigneeRepository),
       container.get<ITaskRepository>(SYMBOL.ITaskRepository),
+      container.get<ITaskDependencyRepository>(SYMBOL.ITaskDependencyRepository),
     );
     taskRepository = container.get<ITaskRepository>(SYMBOL.ITaskRepository);
   });
@@ -77,7 +79,7 @@ describe('WbsSyncApplicationService.syncDiff（統合・Excelスタブ）', () =
     await cleanupTestData(global.prisma);
   });
 
-  it('初回同期：全件createされ、スナップショットが記録される', async () => {
+  it('初回のインポート：全件createされ、スナップショットが記録される', async () => {
     excelRows = [
       makeRow({ WBS_ID: 'D1-0001', ROW_NO: 1, PROGRESS_RATE: 30, STATUS: '着手中' }),
       makeRow({ WBS_ID: 'D1-0002', ROW_NO: 2, PROGRESS_RATE: 0, STATUS: '未着手' }),
@@ -101,13 +103,43 @@ describe('WbsSyncApplicationService.syncDiff（統合・Excelスタブ）', () =
     expect(snaps.every((s) => !s.isRemoved)).toBe(true);
   });
 
-  it('再同期：消失タスクはsoft-delete、存続はupdate、2世代目スナップショットが追記される', async () => {
+  it('同じExcelを取り込み直すプレビューでは、DBへの保存を挟んでも「変更なし」になる', async () => {
+    const preview = await service.previewImport(testIds.wbsId, 'diff');
+
+    expect(preview.success && preview.data.changes?.summary).toEqual({
+      addedCount: 0,
+      changedCount: 0,
+      unchangedCount: 2,
+      deletedCount: 0,
+    });
+  });
+
+  it('プレビューで確認していない削除があれば、DBを変更せず失敗として記録する', async () => {
+    excelRows = [makeRow({ WBS_ID: 'D1-0001', ROW_NO: 1, PROGRESS_RATE: 60 })];
+
+    const result = await service.syncDiff(testIds.wbsId);
+
+    expect(result.success).toBe(false);
+    expect(result.errorDetails).toEqual(expect.objectContaining({ unconfirmedDeletedTaskNos: ['D1-0002'] }));
+    const active = await taskRepository.findActiveByWbsId(testIds.wbsId);
+    expect(active.map((t) => t.taskNo.getValue()).sort()).toEqual(['D1-0001', 'D1-0002']);
+    expect(active.find((t) => t.taskNo.getValue() === 'D1-0001')!.progressRate).toBe(30);
+  });
+
+  it('再インポート：消失タスクはsoft-delete、存続はupdate、2世代目スナップショットが追記される', async () => {
     excelRows = [
       // D1-0002 を除外（消失）、D1-0001 は進捗更新
       makeRow({ WBS_ID: 'D1-0001', ROW_NO: 1, PROGRESS_RATE: 60, STATUS: '着手中' }),
     ];
 
-    const result = await service.syncDiff(testIds.wbsId);
+    const preview = await service.previewImport(testIds.wbsId, 'diff');
+    const changes = preview.success ? preview.data.changes : null;
+    expect(changes?.changed.map((t) => [t.taskNo, t.changedFields])).toEqual([['D1-0001', ['progressRate']]]);
+    expect(changes?.deleted.map((t) => t.taskNo)).toEqual(['D1-0002']);
+
+    const result = await service.syncDiff(testIds.wbsId, {
+      confirmedDeletedTaskNos: changes!.deleted.map((t) => t.taskNo),
+    });
 
     expect(result.success).toBe(true);
     expect(result.updatedCount).toBe(1);

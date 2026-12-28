@@ -26,6 +26,17 @@ describe('TaskApplicationService', () => {
   const startDate = new Date('2025-05-01');
   const endDate = new Date('2025-05-31');
   const wbsId = 1;
+  const kijunStart = new Date('2025-05-01T00:00:00.000Z');
+  const kijunEnd = new Date('2025-05-20T00:00:00.000Z');
+
+  /** 指定した種類（予定／基準）の期間を、NORMAL工数1件で作る */
+  const buildPeriod = (type: 'YOTEI' | 'KIJUN', start: Date, end: Date, kosu: number) =>
+    Period.create({
+      startDate: start,
+      endDate: end,
+      type: new PeriodType({ type }),
+      manHours: [ManHour.create({ kosu, type: new ManHourType({ type: 'NORMAL' }) })],
+    });
 
   beforeEach(() => {
     // モックリポジトリとファクトリを作成
@@ -110,6 +121,28 @@ describe('TaskApplicationService', () => {
       expect(result?.yoteiKosu).toBe(10);
     });
 
+    it('基準（日程・工数）も取得できること', async () => {
+      const mockTask = Task.create({
+        taskNo: TaskNo.reconstruct('D1-0001'),
+        wbsId,
+        name: 'テストタスク',
+        phaseId: 1,
+        status: new TaskStatus({ status: 'NOT_STARTED' }),
+        periods: [
+          buildPeriod('YOTEI', startDate, endDate, 10),
+          buildPeriod('KIJUN', kijunStart, kijunEnd, 8),
+        ],
+      });
+      Object.defineProperty(mockTask, 'id', { value: 1 });
+      taskRepository.findById.mockResolvedValue(mockTask);
+
+      const result = await taskApplicationService.getTaskById(1);
+
+      expect(result?.kijunStart).toEqual(kijunStart);
+      expect(result?.kijunEnd).toEqual(kijunEnd);
+      expect(result?.kijunKosu).toBe(8);
+    });
+
     it('存在しないIDの場合はnullを返すこと', async () => {
       // モックが null を返すように設定
       taskRepository.findById.mockResolvedValue(null);
@@ -179,6 +212,27 @@ describe('TaskApplicationService', () => {
       expect(results?.[1].status).toBe('IN_PROGRESS');
     });
 
+    it('基準（日程・工数）も取得できること', async () => {
+      const task = Task.create({
+        taskNo: TaskNo.reconstruct('D1-0001'),
+        wbsId,
+        name: 'タスク1',
+        phaseId: 1,
+        status: new TaskStatus({ status: 'NOT_STARTED' }),
+        periods: [
+          buildPeriod('YOTEI', startDate, endDate, 10),
+          buildPeriod('KIJUN', kijunStart, kijunEnd, 8),
+        ],
+      });
+      taskRepository.findAll.mockResolvedValue([task]);
+
+      const results = await taskApplicationService.getTaskAll(wbsId);
+
+      expect(results[0].kijunStart).toEqual(kijunStart);
+      expect(results[0].kijunEnd).toEqual(kijunEnd);
+      expect(results[0].kijunKosu).toBe(8);
+    });
+
     it('タスクが存在しない場合は空の配列を返すこと', async () => {
       taskRepository.findAll.mockResolvedValue([]);
 
@@ -232,6 +286,50 @@ describe('TaskApplicationService', () => {
       expect(createdTask.periods?.[0].startDate).toEqual(yoteiStartDate);
       expect(createdTask.periods?.[0].endDate).toEqual(yoteiEndDate);
       expect(createdTask.periods?.[0].manHours[0].kosu).toBe(10);
+    });
+
+    it('基準を指定すると、予定と基準の両方を持つタスクを作成できること', async () => {
+      taskFactory.createTaskId.mockResolvedValue(TaskNo.reconstruct('D1-0001'));
+      taskRepository.create.mockImplementation((task) => Promise.resolve(task));
+
+      const result = await taskApplicationService.createTask({
+        name: '新規タスク',
+        wbsId,
+        phaseId: 1,
+        yoteiStartDate: startDate,
+        yoteiEndDate: endDate,
+        yoteiKosu: 10,
+        kijunStartDate: kijunStart,
+        kijunEndDate: kijunEnd,
+        kijunKosu: 8,
+        status: 'NOT_STARTED',
+      });
+
+      expect(result.success).toBe(true);
+      const createdTask = taskRepository.create.mock.calls[0][0];
+      expect(createdTask.getYoteiKosus()).toBe(10);
+      expect(createdTask.getKijunStart()).toEqual(kijunStart);
+      expect(createdTask.getKijunEnd()).toEqual(kijunEnd);
+      expect(createdTask.getKijunKosus()).toBe(8);
+    });
+
+    it('基準の一部だけを指定するとエラーを返し、タスクを作成しないこと', async () => {
+      taskFactory.createTaskId.mockResolvedValue(TaskNo.reconstruct('D1-0001'));
+
+      const result = await taskApplicationService.createTask({
+        name: '新規タスク',
+        wbsId,
+        phaseId: 1,
+        yoteiStartDate: startDate,
+        yoteiEndDate: endDate,
+        yoteiKosu: 10,
+        kijunStartDate: kijunStart,
+        status: 'NOT_STARTED',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('基準は開始日・終了日・工数をすべて指定してください');
+      expect(taskRepository.create).not.toHaveBeenCalled();
     });
   });
 
@@ -445,6 +543,103 @@ describe('TaskApplicationService', () => {
           isRemoved: false,
         }),
       );
+    });
+  });
+
+  describe('updateTask（基準）', () => {
+    const buildExistingTask = (periods: Period[]) => {
+      const task = Task.create({
+        taskNo: TaskNo.reconstruct('D1-0001'),
+        wbsId,
+        name: 'タスク',
+        phaseId: 1,
+        assigneeId: 1,
+        status: new TaskStatus({ status: 'NOT_STARTED' }),
+        periods,
+      });
+      Object.defineProperty(task, 'id', { value: 1 });
+      return task;
+    };
+
+    it('基準を指定するとタスクの基準が更新されること', async () => {
+      taskRepository.findById.mockResolvedValue(
+        buildExistingTask([buildPeriod('YOTEI', startDate, endDate, 10)])
+      );
+      taskRepository.update.mockImplementation((_, task) => Promise.resolve(task));
+
+      const result = await taskApplicationService.updateTask({
+        wbsId,
+        updateTask: {
+          id: 1,
+          name: 'タスク',
+          status: 'NOT_STARTED',
+          assigneeId: 1,
+          phaseId: 1,
+          kijunStart,
+          kijunEnd,
+          kijunKosu: 8,
+        },
+      });
+
+      expect(result.success).toBe(true);
+      const updatedTask = taskRepository.update.mock.calls[0][1];
+      expect(updatedTask.getKijunStart()).toEqual(kijunStart);
+      expect(updatedTask.getKijunEnd()).toEqual(kijunEnd);
+      expect(updatedTask.getKijunKosus()).toBe(8);
+      expect(updatedTask.getYoteiKosus()).toBe(10);
+    });
+
+    it('基準を指定しなければ既存の基準を維持すること', async () => {
+      taskRepository.findById.mockResolvedValue(
+        buildExistingTask([
+          buildPeriod('YOTEI', startDate, endDate, 10),
+          buildPeriod('KIJUN', kijunStart, kijunEnd, 8),
+        ])
+      );
+      taskRepository.update.mockImplementation((_, task) => Promise.resolve(task));
+
+      const result = await taskApplicationService.updateTask({
+        wbsId,
+        updateTask: {
+          id: 1,
+          name: 'タスク',
+          status: 'IN_PROGRESS',
+          assigneeId: 1,
+          phaseId: 1,
+          yoteiStart: startDate,
+          yoteiEnd: endDate,
+          yoteiKosu: 12,
+        },
+      });
+
+      expect(result.success).toBe(true);
+      const updatedTask = taskRepository.update.mock.calls[0][1];
+      expect(updatedTask.getKijunStart()).toEqual(kijunStart);
+      expect(updatedTask.getKijunEnd()).toEqual(kijunEnd);
+      expect(updatedTask.getKijunKosus()).toBe(8);
+      expect(updatedTask.getYoteiKosus()).toBe(12);
+    });
+
+    it('基準の一部だけを指定するとエラーを返し、更新しないこと', async () => {
+      taskRepository.findById.mockResolvedValue(
+        buildExistingTask([buildPeriod('YOTEI', startDate, endDate, 10)])
+      );
+
+      const result = await taskApplicationService.updateTask({
+        wbsId,
+        updateTask: {
+          id: 1,
+          name: 'タスク',
+          status: 'NOT_STARTED',
+          assigneeId: 1,
+          phaseId: 1,
+          kijunKosu: 8,
+        },
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('基準は開始日・終了日・工数をすべて指定してください');
+      expect(taskRepository.update).not.toHaveBeenCalled();
     });
   });
 

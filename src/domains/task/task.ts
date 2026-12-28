@@ -117,32 +117,43 @@ export class Task {
     }
 
     public updateYotei(args: { startDate: Date; endDate: Date; kosu: number }) {
+        this.upsertNormalPeriod('YOTEI', args);
+    }
 
-        // 自身の期間モデルを取得
-        const period = this.periods?.findLast(
-            p => p.type.type === 'YOTEI'
-        );
+    /**
+     * 基準（KIJUN）の日程と工数を設定する。基準がなければ追加し、あれば書き換える。
+     * 既存の期間・工数を書き換えると Period / ManHour の検証が走らないため、書き換える前に検証する。
+     */
+    public updateKijun(args: { startDate: Date; endDate: Date; kosu: number }) {
+        if (args.startDate > args.endDate) {
+            throw new Error('期間が不正です');
+        }
+        if (args.kosu < 0) {
+            throw new Error('工数は0以上である必要があります');
+        }
+        this.upsertNormalPeriod('KIJUN', args);
+    }
+
+    /** 指定した種類の最新の期間とその通常工数を書き換える。期間がなければ追加する */
+    private upsertNormalPeriod(
+        type: 'YOTEI' | 'KIJUN',
+        args: { startDate: Date; endDate: Date; kosu: number }
+    ) {
+        const period = this.periods?.findLast(p => p.type.type === type);
 
         if (period) {
-            // 期間モデルが存在する場合
             period.startDate = args.startDate;
             period.endDate = args.endDate;
 
-            // 工数モデルを取得
-            const manHour = period.manHours.findLast(
-                m => m.type.type === 'NORMAL'
-            );
-
-            // 工数モデルが存在する場合
+            const manHour = period.manHours.findLast(m => m.type.type === 'NORMAL');
             if (manHour) {
                 manHour.kosu = args.kosu;
             } else {
                 period.manHours.push(ManHour.create({ type: new ManHourType({ type: 'NORMAL' }), kosu: args.kosu }));
             }
         } else {
-            // 期間モデルが存在しない場合
             const manHour = ManHour.create({ type: new ManHourType({ type: 'NORMAL' }), kosu: args.kosu });
-            this.periods?.push(Period.create({ type: new PeriodType({ type: 'YOTEI' }), startDate: args.startDate, endDate: args.endDate, manHours: [manHour] }));
+            this.periods?.push(Period.create({ type: new PeriodType({ type }), startDate: args.startDate, endDate: args.endDate, manHours: [manHour] }));
         }
     }
 

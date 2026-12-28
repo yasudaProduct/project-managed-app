@@ -34,8 +34,6 @@ describe('ImportScheduleApplicationService', () => {
       isEnabled: true,
       cronExpression: '0 9,12,17 * * *',
       timezone: 'Asia/Tokyo',
-      syncMode: 'diff',
-      includeActuals: false,
       nextRunAt: new Date('2026-10-24T03:00:00.000Z'),
       lastRunAt: new Date('2026-10-24T00:00:05.000Z'),
       ...overrides,
@@ -83,8 +81,8 @@ describe('ImportScheduleApplicationService', () => {
   })
 
   describe('runDueSchedules', () => {
-    it('期限が来た予定ごとに WBS 同期ジョブを作成し、次回実行日時を進める', async () => {
-      scheduleRepository.findDue.mockResolvedValue([dueSchedule({ syncMode: 'replace' })])
+    it('期限が来た予定ごとに、そのWBSの前月・当月の月報（Geppo）ジョブだけを作成し、次回実行日時を進める', async () => {
+      scheduleRepository.findDue.mockResolvedValue([dueSchedule()])
 
       const result = await service.runDueSchedules(NOW)
 
@@ -93,26 +91,12 @@ describe('ImportScheduleApplicationService', () => {
         expect.objectContaining({ wbsId: 1, lastRunAt: NOW, nextRunAt: new Date('2026-10-24T08:00:00.000Z') }),
         new Date('2026-10-24T03:00:00.000Z'),
       )
-      expect(importJobService.createJob).toHaveBeenCalledTimes(1)
-      expect(importJobService.createJob).toHaveBeenCalledWith({
-        type: 'WBS',
-        wbsId: 1,
-        options: { syncMode: 'replace' },
-      })
-      expect(result).toEqual({ isSkipped: false, createdJobIds: ['job-1'] })
-    })
-
-    it('実績も取り込む設定では、WBS同期の後にそのWBSの前月・当月の実績（Geppo）ジョブを作成する', async () => {
-      scheduleRepository.findDue.mockResolvedValue([dueSchedule({ includeActuals: true })])
-
-      const result = await service.runDueSchedules(NOW)
-
+      // WBS のジョブは作らない（タスクの正はシステム。WBSは画面でプレビューを確認してから取り込む）
       expect(importJobService.createJob.mock.calls.map(([options]) => options)).toEqual([
-        { type: 'WBS', wbsId: 1, options: { syncMode: 'diff' } },
         { type: 'GEPPO', wbsId: 1, targetMonth: '2026-09', targetProjectIds: ['新規機能開発A'], options: {} },
         { type: 'GEPPO', wbsId: 1, targetMonth: '2026-10', targetProjectIds: ['新規機能開発A'], options: {} },
       ])
-      expect(result.createdJobIds).toEqual(['job-1', 'job-2', 'job-3'])
+      expect(result).toEqual({ isSkipped: false, createdJobIds: ['job-1', 'job-2'] })
     })
 
     it('次回実行日時を進められなかった（他の呼び出しが先に起動した）予定はジョブを作成しない', async () => {
@@ -157,39 +141,35 @@ describe('ImportScheduleApplicationService', () => {
       scheduleRepository.findDue.mockResolvedValue([dueSchedule({ wbsId: 1 }), dueSchedule({ wbsId: 2 })])
       importJobService.createJob
         .mockRejectedValueOnce(new Error('DB error'))
-        .mockImplementationOnce(async (options) => Object.assign(ImportJob.create(options), { id: 'job-2' }))
 
       const result = await service.runDueSchedules(NOW)
 
-      expect(importJobService.createJob).toHaveBeenCalledTimes(2)
-      expect(result.createdJobIds).toEqual(['job-2'])
+      // WBS 1 は1件目（前月）で失敗して中断し、WBS 2 は前月・当月の2件を作成する
+      expect(importJobService.createJob).toHaveBeenCalledTimes(3)
+      expect(result.createdJobIds).toEqual(['job-1', 'job-2'])
     })
   })
 
   describe('getWbsImportSchedule', () => {
-    it('未設定のWBSは既定値（無効・毎日3:00・差分・実績なし）を返す', async () => {
+    it('未設定のWBSは既定値（無効・毎日3:00）を返す', async () => {
       await expect(service.getWbsImportSchedule(1)).resolves.toEqual({
         wbsId: 1,
         isEnabled: false,
         cronExpression: '0 3 * * *',
         timezone: 'Asia/Tokyo',
-        syncMode: 'diff',
-        includeActuals: false,
         nextRunAt: null,
         lastRunAt: null,
       })
     })
 
     it('設定済みのWBSは日時を ISO 8601 文字列で返す', async () => {
-      scheduleRepository.findByWbsId.mockResolvedValue(dueSchedule({ includeActuals: true }))
+      scheduleRepository.findByWbsId.mockResolvedValue(dueSchedule())
 
       await expect(service.getWbsImportSchedule(1)).resolves.toEqual({
         wbsId: 1,
         isEnabled: true,
         cronExpression: '0 9,12,17 * * *',
         timezone: 'Asia/Tokyo',
-        syncMode: 'diff',
-        includeActuals: true,
         nextRunAt: '2026-10-24T03:00:00.000Z',
         lastRunAt: '2026-10-24T00:00:05.000Z',
       })
@@ -201,8 +181,6 @@ describe('ImportScheduleApplicationService', () => {
       wbsId: 1,
       isEnabled: true,
       cronExpression: '0 * * * *',
-      syncMode: 'replace' as const,
-      includeActuals: true,
     }
 
     it('新規に保存すると、有効なら次回実行日時を計算して保存する', async () => {
@@ -214,8 +192,6 @@ describe('ImportScheduleApplicationService', () => {
           wbsId: 1,
           isEnabled: true,
           cronExpression: '0 * * * *',
-          syncMode: 'replace',
-          includeActuals: true,
           nextRunAt: new Date('2026-10-24T04:00:00.000Z'),
           lastRunAt: null,
         })

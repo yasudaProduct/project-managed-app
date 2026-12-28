@@ -488,5 +488,68 @@ describe('Task', () => {
         expect(task.getYoteiKosus()).toBe(newKosu);
       });
     });
+
+    describe('updateKijun', () => {
+      const kijunStart = new Date('2025-02-01T00:00:00.000Z');
+      const kijunEnd = new Date('2025-02-20T00:00:00.000Z');
+      const kijunKosu = 32;
+
+      it('基準がない場合、新しい基準を追加できること', () => {
+        task.updateKijun({ startDate: kijunStart, endDate: kijunEnd, kosu: kijunKosu });
+
+        expect(task.periods?.length).toBe(1);
+        expect(task.getKijunStart()).toEqual(kijunStart);
+        expect(task.getKijunEnd()).toEqual(kijunEnd);
+        expect(task.getKijunKosus()).toBe(kijunKosu);
+      });
+
+      it('既存の基準を更新できること', () => {
+        task.updateKijun({ startDate: kijunStart, endDate: kijunEnd, kosu: kijunKosu });
+
+        const newStart = new Date('2025-03-01T00:00:00.000Z');
+        const newEnd = new Date('2025-03-15T00:00:00.000Z');
+        task.updateKijun({ startDate: newStart, endDate: newEnd, kosu: 24 });
+
+        expect(task.periods?.length).toBe(1);
+        expect(task.getKijunStart()).toEqual(newStart);
+        expect(task.getKijunEnd()).toEqual(newEnd);
+        expect(task.getKijunKosus()).toBe(24);
+      });
+
+      it('基準を更新しても予定は変わらないこと', () => {
+        task.updateYotei({ startDate: yoteiStart, endDate: yoteiEnd, kosu: yoteiKosu });
+
+        task.updateKijun({ startDate: kijunStart, endDate: kijunEnd, kosu: kijunKosu });
+
+        expect(task.periods?.length).toBe(2);
+        expect(task.getYoteiStart()).toEqual(yoteiStart);
+        expect(task.getYoteiEnd()).toEqual(yoteiEnd);
+        expect(task.getYoteiKosus()).toBe(yoteiKosu);
+      });
+
+      it('開始日が終了日より後の場合、エラーを返し基準を変えないこと', () => {
+        task.updateKijun({ startDate: kijunStart, endDate: kijunEnd, kosu: kijunKosu });
+
+        expect(() =>
+          task.updateKijun({
+            startDate: new Date('2025-03-15T00:00:00.000Z'),
+            endDate: new Date('2025-03-01T00:00:00.000Z'),
+            kosu: 10,
+          })
+        ).toThrow('期間が不正です');
+        expect(task.getKijunStart()).toEqual(kijunStart);
+        expect(task.getKijunEnd()).toEqual(kijunEnd);
+        expect(task.getKijunKosus()).toBe(kijunKosu);
+      });
+
+      it('工数が負の場合、エラーを返し基準を変えないこと', () => {
+        task.updateKijun({ startDate: kijunStart, endDate: kijunEnd, kosu: kijunKosu });
+
+        expect(() =>
+          task.updateKijun({ startDate: kijunStart, endDate: kijunEnd, kosu: -1 })
+        ).toThrow('工数は0以上である必要があります');
+        expect(task.getKijunKosus()).toBe(kijunKosu);
+      });
+    });
   });
 });

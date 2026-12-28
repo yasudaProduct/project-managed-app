@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { container } from "@/lib/inversify.config"
 import { SYMBOL } from "@/types/symbol"
 import type { IWbsApplicationService } from "@/applications/wbs/wbs-application-service"
-import type { Assignee, Wbs, WbsBuffer } from '@/types/wbs'
+import type { Assignee, Wbs } from '@/types/wbs'
 import type { ActionResult } from "@/types/action-result"
 
 function getWbsApplicationService(): IWbsApplicationService {
@@ -129,10 +129,6 @@ export async function updateWbsAssignee(id: number, assigneeId: string, rate: nu
     }
 
     return { success: true, data: { id: result.id } };
-}
-
-export async function getWbsBuffers(wbsId: number): Promise<WbsBuffer[]> {
-    return getWbsApplicationService().getBuffers(Number(wbsId));
 }
 
 export async function getAssignees(wbsId: number): Promise<Assignee[]> {

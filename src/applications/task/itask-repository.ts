@@ -1,13 +1,13 @@
 import { Task } from "../../domains/task/task";
 
-/** 差分同期の照合用の軽量な同期状態（フルドメインを組まない） */
+/** 差分インポートの照合用の軽量なタスクの状態（フルドメインを組まない） */
 interface TaskSyncState {
     id: number;
     taskNo: string;
     isDeleted: boolean;
 }
 
-/** 差分同期で適用するバケット */
+/** 差分インポートで適用するバケット */
 interface SyncDiffBuckets {
     toCreate: Task[];        // 新規（id無し）
     toUpdate: Task[];        // 存続/復活（id保持。reviveはisDeleted解除で内包）
@@ -78,9 +78,9 @@ interface ITaskRepository {
         wbsIds: number[],
         options?: { periodOverlaps?: { start: Date; end: Date } }
     ): Promise<Task[]>;
-    /** 論理削除済みを含む全タスク（sync照合・replaceAll全削除用） */
+    /** 論理削除済みを含む全タスク（sync照合・replaceAll全削除・タスクNo採番用） */
     findIncludingDeletedByWbsId(wbsId: number): Promise<Task[]>;
-    /** 差分照合用の軽量な同期状態（id/taskNo/isDeletedのみ、論理削除込み） */
+    /** 差分照合用の軽量なタスクの状態（id/taskNo/isDeletedのみ、論理削除込み） */
     findSyncStateByWbsId(wbsId: number): Promise<TaskSyncState[]>;
     findTasksByPeriod(startDate: Date, endDate: Date): Promise<Task[]>;
     /** 手動スナップショット用：対象タスクの直近スナップショットの実績日（無ければnull） */

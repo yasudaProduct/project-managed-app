@@ -18,6 +18,8 @@ model Projects {
   id          String        @id @default(uuid())
   name        String
   status      ProjectStatus @default(ACTIVE)
+  kind        ProjectKind   @default(PROJECT) // 種別（案件 / 常設）。作成後は変更しない
+  category    StandingCategory? // 常設プロジェクトの分類（常設のみ）
   description String?
   startDate   DateTime      @db.Date
   endDate     DateTime      @db.Date
@@ -71,13 +73,13 @@ model Wbs {
   tasks     WbsTask[]
   assignees WbsAssignee[]
   kosus     TaskKosu[]
-  buffers   WbsBuffer[]
   milestones Milestone[]
   taskDependencies TaskDependency[]
   importJobs ImportJob[]
   tags      WbsTag[]
   workRecords WorkRecord[]
   importSchedule WbsImportSchedule?
+  bufferPlan BufferPlan?
   createdAt DateTime   @default(now()) @db.Timestamptz
   updatedAt DateTime   @updatedAt @db.Timestamptz
 
@@ -122,6 +124,7 @@ model WbsPhase {
   template   PhaseTemplate?  @relation(fields: [templateId], references: [id])
   tasks      WbsTask[]
   milestones Milestone[]
+  bufferItems BufferItem[]
   createdAt  DateTime        @default(now()) @db.Timestamptz
   updatedAt  DateTime        @updatedAt @db.Timestamptz
 
@@ -138,19 +141,6 @@ model PhaseTemplate {
   wbsPhases WbsPhase[]
 
   @@map("phase_template")
-}
-
-model WbsBuffer {
-  id         Int        @id @default(autoincrement())
-  wbsId      Int
-  name       String
-  buffer     Int
-  bufferType BufferType @default(OTHER)
-  wbs        Wbs        @relation(fields: [wbsId], references: [id])
-  createdAt  DateTime   @default(now()) @db.Timestamptz
-  updatedAt  DateTime   @updatedAt @db.Timestamptz
-
-  @@map("wbs_buffer")
 }
 
 model WbsTask {
@@ -175,6 +165,7 @@ model WbsTask {
   predecessors     TaskDependency[] @relation("PredecessorTask")
   successors       TaskDependency[] @relation("SuccessorTask")
   milestoneTasks   MilestoneTask[]
+  steadyWorkPlans  SteadyWorkPlan[]
 
   @@unique(fields: [taskNo,wbsId])
   @@index([wbsId, isDeleted])
@@ -306,9 +297,39 @@ enum ProjectStatus {
   PENDING
 }
 
-enum BufferType {
-  RISK
-  OTHER
+// プロジェクトの種別
+enum ProjectKind {
+  PROJECT  // 案件（開始・終了が決まった案件。従来どおり）
+  STANDING // 常設（定常・不定期作業の受け皿。EVM等の案件分析の対象外）
+}
+
+// 常設プロジェクトの分類
+enum StandingCategory {
+  MAINTENANCE // 保守
+  INTERNAL    // 社内
+  OTHER       // その他
+}
+
+// 定常枠の単位
+enum SteadyPlanUnit {
+  PER_DAY   // 1営業日あたり（稼働日に固定値）
+  PER_MONTH // 1か月あたり（その月の稼働可能時間の比で日別按分）
+}
+
+// 定常枠: 常設プロジェクトの定常タスクについて、担当者が使う予定量（docs/plans/non-project-work-management.md）
+model SteadyWorkPlan {
+  id        Int            @id @default(autoincrement())
+  taskId    Int
+  unit      SteadyPlanUnit
+  hours     Decimal        // 単位あたりの時間（≥ 0）
+  validFrom DateTime       @db.Date // 有効期間の開始日（含む）
+  validTo   DateTime?      @db.Date // 有効期間の終了日（含む）。NULL は無期限
+  task      WbsTask        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now()) @db.Timestamptz
+  updatedAt DateTime       @updatedAt @db.Timestamptz
+
+  @@index([taskId, validFrom])
+  @@map("steady_work_plan")
 }
 
 enum PeriodType {
@@ -428,10 +449,10 @@ enum EvmForecastMethod {
   PLANNED   // EAC = AC + (BAC - EV)：残作業は計画通りのコストで完了
 }
 
+// バッファの金額換算に使う単価の決め方（バッファ計画の確定時に固定する。docs/specs/15-buffer.md 10章）
 enum EvmBufferCostMethod {
-  AVERAGE_RATE // WBS担当者の平均単価でバッファ工数を金額換算
-  DEFAULT_RATE // デフォルト単価（5,000円/h）で金額換算
-  EXCLUDE      // 金額モードのBACにバッファを含めない
+  AVERAGE_RATE // WBS担当者の平均単価
+  DEFAULT_RATE // デフォルト単価（5,000円/h）
 }
 
 enum EvmPvDistribution {
@@ -445,13 +466,123 @@ enum ProgressReviewCycle {
   MONTHLY // 月次
 }
 
+/// バッファ計画の状態
+enum BufferPlanStatus {
+  PLANNING // 計画中
+  CONFIRMED // 確定済み
+}
+
+/// バッファの明細の種別
+enum BufferItemType {
+  RISK // リスク（発生確率 × 影響工数）
+  RATIO // 比率（対象工数 × 比率）
+}
+
+/// 発生確率の段階（%はシステム設定で決める）
+enum BufferProbabilityLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+/// バッファの台帳の種類
+enum BufferLedgerEntryType {
+  CONFIRM // 確定
+  CONFIRM_CANCEL // 確定の取り消し
+  ADDITION // 追加
+  DRAWDOWN // 取り崩し
+  DRAWDOWN_CANCEL // 取り崩しの取り消し
+  RELEASE // 解放
+}
+
+/// バッファ計画（WBSに1件）。確定時に固定する値を持つ（docs/specs/15-buffer.md 15章）
+model BufferPlan {
+  id               Int                  @id @default(autoincrement())
+  wbsId            Int                  @unique
+  status           BufferPlanStatus     @default(PLANNING)
+  initialBacHours  Decimal? // 当初BAC（工数）。計画中はNULL
+  initialBacAmount Decimal? // 当初BAC（金額）。計画中はNULL
+  hourlyRate       Decimal? // 換算単価（円/h）。計画中はNULL
+  rateMethod       EvmBufferCostMethod? // 換算単価の決め方。計画中はNULL
+  version          Int                  @default(0) // 楽観ロック用。明細・状態の変更のたびに増やす
+  wbs              Wbs                  @relation(fields: [wbsId], references: [id], onDelete: Cascade)
+  items            BufferItem[]
+  ledgerEntries    BufferLedgerEntry[]
+  createdAt        DateTime             @default(now()) @db.Timestamptz
+  updatedAt        DateTime             @updatedAt @db.Timestamptz
+
+  @@map("buffer_plan")
+}
+
+/// バッファの明細。リスクと比率で使う列が違い、使わない列はNULLにする
+model BufferItem {
+  id                Int                     @id @default(autoincrement())
+  planId            Int
+  type              BufferItemType
+  title             String // 内容
+  releaseCondition  String? // 不要になる条件（比率では任意）
+  securedHours      Decimal? // 確定時に固定した確保量。計画中はNULL（表示のたびに計算する）
+  riskDescription   String? // リスク：原因 → 事象 → 影響
+  impactHours       Decimal? // リスク：影響工数
+  impactBreakdown   String? // リスク：影響工数の内訳
+  probabilityLevel  BufferProbabilityLevel? // リスク：登録時の発生確率の段階
+  probabilityPct    Int? // リスク：登録時の発生確率(%)
+  probabilityReason String? // リスク：発生確率の根拠
+  phaseId           Int? // 比率：対象の工程。NULLはWBS全体
+  ratioPct          Decimal? // 比率(%)
+  ratioReason       String? // 比率の理由
+  targetHours       Decimal? // 比率：確定時に固定した対象工数。計画中はNULL
+  plan              BufferPlan              @relation(fields: [planId], references: [id], onDelete: Cascade)
+  // 工程の削除で対象が「WBS全体」に変わらないように、対象の工程は削除させない
+  phase             WbsPhase?               @relation(fields: [phaseId], references: [id], onDelete: Restrict)
+  createdAt         DateTime                @default(now()) @db.Timestamptz
+  updatedAt         DateTime                @updatedAt @db.Timestamptz
+
+  @@index([planId])
+  @@map("buffer_item")
+}
+
+/// バッファの台帳。追記のみ（更新・削除しない）。量はこの記録の合計で求める
+model BufferLedgerEntry {
+  id            Int                   @id @default(autoincrement())
+  planId        Int
+  type          BufferLedgerEntryType
+  entryDate     DateTime              @db.Date // 日付
+  hours         Decimal // 工数（正の値。増減の向きは種類で決まる）
+  amount        Decimal // 金額（同上）
+  reason        String?
+  decidedBy     String // 判断者（ユーザーID）
+  plan          BufferPlan            @relation(fields: [planId], references: [id], onDelete: Cascade)
+  baselineTasks BufferBaselineTask[]
+  recordedAt    DateTime              @default(now()) @db.Timestamptz // 記録日時
+
+  @@index([planId])
+  @@map("buffer_ledger_entry")
+}
+
+/// 確定時のタスク一覧（確定した時点の全タスク）。タスクは後で削除されうるため、IDは値として持つ（外部キーなし）
+model BufferBaselineTask {
+  ledgerEntryId Int // 確定の記録
+  taskId        Int
+  taskNo        String
+  phaseId       Int?
+  baseManHours  Decimal // 基準工数
+  costPerHour   Decimal // 単価（円/h）
+  ledgerEntry   BufferLedgerEntry @relation(fields: [ledgerEntryId], references: [id], onDelete: Cascade)
+
+  @@id([ledgerEntryId, taskId])
+  @@map("buffer_baseline_task")
+}
+
 model ProjectSettings {
   projectId                 String                     @id
   roundToQuarter            Boolean                    @default(false)
   progressMeasurementMethod ProgressMeasurementMethod  @default(SELF_REPORTED)
   forecastCalculationMethod ForecastCalculationMethod  @default(REALISTIC)
   evmForecastMethod         EvmForecastMethod          @default(CPI_ONLY)  // EVM予測計算方式
-  evmBufferCostMethod       EvmBufferCostMethod        @default(AVERAGE_RATE) // バッファの金額換算方式
+  evmBufferCostMethod       EvmBufferCostMethod        @default(AVERAGE_RATE) // バッファの換算単価の決め方
+  bufferHealthyMarginPt     Int                        @default(0)    // バッファの判定：消化率が出来高率＋この値(pt)以下なら健全
+  bufferCriticalMarginPt    Int                        @default(20)   // バッファの判定：消化率が出来高率＋この値(pt)を超えたら危険
   evmPvDistribution         EvmPvDistribution          @default(CALENDAR)     // PV按分方式（暦日/営業日）
   evmHealthyThresholdPct    Int                        @default(90)   // ヘルス判定healthyしきい値(%)
   evmWarningThresholdPct    Int                        @default(80)   // ヘルス判定warningしきい値(%)
@@ -627,8 +758,6 @@ model WbsImportSchedule {
   isEnabled      Boolean   @default(false)
   cronExpression String    // 実行タイミング（cron式「分 時 日 月 曜日」。画面ではプリセットから選択）
   timezone       String    @default("Asia/Tokyo") // cron式を解釈するタイムゾーン
-  syncMode       String    @default("diff") // WBS同期モード（diff: 差分 / replace: 洗い替え）
-  includeActuals Boolean   @default(false) // WBS同期の後に実績（Geppo）の前月・当月分も取り込む
   // 次回実行日時（無効の場合は NULL）。次回実行日時の一致で二重起動を防ぐため、JS の Date と同じミリ秒精度で持つ
   nextRunAt      DateTime? @db.Timestamptz(3)
   lastRunAt      DateTime? @db.Timestamptz(3) // 前回実行日時
@@ -657,6 +786,9 @@ model SystemSettings {
   id                      Int      @id @default(1)
   standardWorkingHours    Float    @default(7.5)   // 1日の基本稼働時間
   defaultUserCostPerHour  Float?                   // デフォルト人員原価（時間単位）
+  bufferProbabilityHighPct   Int   @default(70)    // バッファ：発生確率「高」の値(%)
+  bufferProbabilityMediumPct Int   @default(40)    // バッファ：発生確率「中」の値(%)
+  bufferProbabilityLowPct    Int   @default(10)    // バッファ：発生確率「低」の値(%)
   createdAt               DateTime @default(now()) @db.Timestamptz
   updatedAt               DateTime @updatedAt @db.Timestamptz
 

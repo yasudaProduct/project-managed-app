@@ -23,8 +23,8 @@ import { container } from '@/lib/inversify.config'
 import { ImportJob } from '@/domains/import-job/import-job'
 
 /**
- * POST /api/import-jobs は cron（docker/cron/run-*-import.sh）からジョブを作成する入口。
- * 実行時に必ず失敗するジョブや、外部キー違反になる createdBy を受け付けないことを検証する。
+ * POST /api/import-jobs は画面以外（cron など）から月報のインポートジョブを作成する入口。
+ * WBSのジョブや、外部キー違反になる createdBy を受け付けないことを検証する。
  */
 describe('POST /api/import-jobs', () => {
   const mockImportJobService = {
@@ -60,17 +60,10 @@ describe('POST /api/import-jobs', () => {
     expect(options).toEqual(expect.objectContaining({ type: 'GEPPO', targetMonth: '2026-09' }))
   })
 
-  it('WBSジョブは wbsId と options（同期モード）を渡して作成する', async () => {
-    const response = await POST(makeRequest({ type: 'WBS', wbsId: 3, options: { syncMode: 'replace' } }))
-
-    expect(response.status).toBe(201)
-    expect(mockImportJobService.createJob).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'WBS', wbsId: 3, options: { syncMode: 'replace' } })
+  it('type=WBS は 400 を返し、ジョブを作成しない（WBSは画面でプレビューを確認してから取り込む）', async () => {
+    const response = await POST(
+      makeRequest({ type: 'WBS', wbsId: 3, options: { syncMode: 'diff', confirmedDeletedTaskNos: [] } })
     )
-  })
-
-  it('type=WBS で wbsId がない場合は 400 を返し、ジョブを作成しない（実行時に必ず失敗するため）', async () => {
-    const response = await POST(makeRequest({ type: 'WBS' }))
     const body = await response.json()
 
     expect(response.status).toBe(400)
@@ -79,7 +72,7 @@ describe('POST /api/import-jobs', () => {
   })
 
   it('wbsId が正の整数でない場合は 400 を返す', async () => {
-    const response = await POST(makeRequest({ type: 'WBS', wbsId: '3' }))
+    const response = await POST(makeRequest({ type: 'GEPPO', wbsId: '3' }))
 
     expect(response.status).toBe(400)
     expect(mockImportJobService.createJob).not.toHaveBeenCalled()

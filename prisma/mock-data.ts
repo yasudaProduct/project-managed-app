@@ -58,13 +58,6 @@ interface MockData {
         }
 
     }[];
-    wbsBuffer: {
-        id: number;
-        wbsId: number;
-        name: string;
-        buffer: number;
-        bufferType: string;
-    }[];
     /** タスク依存関係（タスクは自動採番のため taskNo で参照し、seed 側で実IDを解決する） */
     taskDependency?: {
         predecessorTaskNo: string;
@@ -108,7 +101,6 @@ export function getMockData(): MockData[] {
     const mockData: (projectId: string, wbsId: number, multiId: number) => MockData = (projectId: string, wbsId: number, multiId: number) => {
         const wbsAssigneeId = wbsId * multiId;
         const wbsPhaseId = wbsId * multiId;
-        const wbsBufferId = wbsId * multiId;
         const wbsMilestoneId = wbsId * multiId;
 
         const projectStart = new Date(baseDate);
@@ -145,15 +137,6 @@ export function getMockData(): MockData[] {
                 { id: wbsPhaseId + 3, wbsId: wbsId, name: "プロジェクト管理", code: "D9", seq: 4 },
             ],
             wbsTask: [],
-            wbsBuffer: [
-                {
-                    id: wbsBufferId,
-                    wbsId: wbsId,
-                    name: "リスク対策工数",
-                    buffer: 50,
-                    bufferType: "RISK",
-                },
-            ],
             workRecords: [],
             milestone: [
                 { id: wbsMilestoneId, wbsId: wbsId, name: "キックオフ", date: projectStart },
@@ -171,7 +154,6 @@ export function getMockData(): MockData[] {
         const wbsAssigneeId = wbsId * multiId;
         const wbsPhaseId = wbsId * multiId;
         const wbsTaskId = wbsId * multiId;
-        const wbsBufferId = wbsId * multiId;
         const wbsMilestoneId = wbsId * multiId;
 
         return {
@@ -434,15 +416,6 @@ export function getMockData(): MockData[] {
                     kosu: Math.floor(Math.random() * 10) + 10,
                 })),
             ],
-            wbsBuffer: [
-                {
-                    id: wbsBufferId,
-                    wbsId: wbsId,
-                    name: "リスク対策工数",
-                    buffer: 100,
-                    bufferType: "RISK",
-                },
-            ],
             milestone: [
                 {
                     id: wbsMilestoneId,
@@ -702,7 +675,6 @@ export function getMockData(): MockData[] {
                     kosu: 12,
                 },
             ],
-            wbsBuffer: [],
             workRecords: [],
             milestone: [],
             companyHolidays: [
@@ -829,7 +801,6 @@ export function getMockData(): MockData[] {
                 endDate: addDays(3),
                 kosu: 12,
             }],
-            wbsBuffer: [],
             workRecords: [],
             milestone: [],
             companyHolidays: [],
@@ -881,7 +852,6 @@ export function getMockData(): MockData[] {
                 endDate: addDays(3),
                 kosu: 12,
             }],
-            wbsBuffer: [],
             workRecords: [],
             milestone: [],
             companyHolidays: [],
@@ -928,7 +898,6 @@ export function getMockData(): MockData[] {
                 { id: wbsPhaseId + 3, wbsId: wbsId, name: "プロジェクト管理", code: "D9", seq: 4 },
             ],
             wbsTask: [],
-            wbsBuffer: [],
             workRecords: [],
             milestone: [],
             companyHolidays: [],
@@ -944,7 +913,6 @@ export function getMockData(): MockData[] {
     const mockDataEvmPrediction = (projectId: string, wbsId: number, multiId: number): MockData => {
         const wbsAssigneeId = wbsId * multiId;
         const wbsPhaseId = wbsId * multiId;
-        const wbsBufferId = wbsId * multiId;
         const wbsMilestoneId = wbsId * multiId;
 
         const projectStart = new Date("2026-04-01T00:00:00.000Z");
@@ -1044,13 +1012,6 @@ export function getMockData(): MockData[] {
                     progressRate: 0,
                 },
             ],
-            wbsBuffer: [{
-                id: wbsBufferId,
-                wbsId,
-                name: "リスクバッファ",
-                buffer: 0,
-                bufferType: "RISK",
-            }],
             workRecords: [
                 // T1（設計）: 4月に4週×25h = 100h → 完了
                 ...generateWeeklyRecords("dummy01", "D2-0001", new Date("2026-04-06T00:00:00.000Z"), 4, 25),
@@ -1077,7 +1038,6 @@ export function getMockData(): MockData[] {
         const wbsAssigneeId = wbsId * multiId;
         const wbsPhaseId = wbsId * multiId;
         const wbsTaskId = wbsId * multiId;
-        const wbsBufferId = wbsId * multiId;
         const wbsMilestoneId = wbsId * multiId;
 
         const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -1291,15 +1251,6 @@ export function getMockData(): MockData[] {
                 // FS+ラグ1日
                 { predecessorTaskNo: "D4-0001", successorTaskNo: "D4-0002", type: "FS", lag: 1 },
                 { predecessorTaskNo: "D4-0002", successorTaskNo: "D4-0003", type: "FS", lag: 0 },
-            ],
-            wbsBuffer: [
-                {
-                    id: wbsBufferId,
-                    wbsId,
-                    name: "リスク対策工数",
-                    buffer: 40,
-                    bufferType: "RISK",
-                },
             ],
             // 実績データ（予定 vs 実績バーの表示確認用）
             // - 完了タスク: 予定とずれた実績期間（遅延/前倒し）を表現

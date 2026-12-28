@@ -23,8 +23,6 @@ const updateWbsImportScheduleSchema = z.object({
   wbsId: z.number().int().positive(),
   isEnabled: z.boolean(),
   cronExpression: z.string().trim().min(1),
-  syncMode: z.enum(["diff", "replace"]),
-  includeActuals: z.boolean(),
 });
 
 export async function updateWbsImportSchedule(

@@ -1,3 +1,8 @@
+import type { WbsImportSummary } from '@/types/wbs-import';
+
+/** Excelで名前（ACTIVITY・TASK）が空の行に付けるタスク名 */
+export const UNTITLED_TASK_NAME = '(無題のタスク)';
+
 export interface ValidationError {
   taskNo: string;
   field: string;
@@ -46,6 +51,8 @@ export interface SyncResult {
   addedCount: number;
   updatedCount: number;
   deletedCount: number;
+  /** 内容の要約（プレビューと同じ数え方）。成功した場合だけ持つ */
+  summary?: WbsImportSummary;
   errorDetails?: Record<string, unknown>;
 }
 

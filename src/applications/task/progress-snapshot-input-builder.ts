@@ -5,7 +5,7 @@ export { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
 
 /**
  * Task ドメインから進捗スナップショット入力（時点データ・自己完結）を構築する。
- * WBS同期・手動編集（ガント等）の両方の記録経路で共用する。
+ * WBSのインポート・手動編集（ガント等）の両方の記録経路で共用する。
  * 実績日は呼び出し元が持つ情報（Excel実績 or 直近スナップショットからの引き継ぎ）を渡す。
  */
 export function buildProgressSnapshotInput(args: {

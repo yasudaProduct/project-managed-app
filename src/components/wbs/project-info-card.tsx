@@ -17,6 +17,12 @@ import { Progress } from "@/components/ui/progress";
 import { getProjectStatusName } from "@/utils/utils";
 import { formatDate } from "@/utils/date-util";
 import { ProjectStatus, WbsTask, Milestone, TaskStatus } from "@/types/wbs";
+import {
+  PROJECT_KIND_LABELS,
+  STANDING_CATEGORY_LABELS,
+  type ProjectKind,
+  type StandingCategory,
+} from "@/types/project";
 import { useMemo, useState, useCallback } from "react";
 import { copyToClipboard } from "@/utils/export-table";
 import { TaskDelayList } from "@/components/wbs/task-delay-list";
@@ -28,14 +34,12 @@ interface ProjectInfoCardProps {
     status: ProjectStatus;
     startDate: Date;
     endDate: Date;
+    /** 種別（省略時は案件） */
+    kind?: ProjectKind;
+    category?: StandingCategory;
   };
   phases: Array<{ name: string; seq?: number }>;
   assignees: Array<{ assignee: { displayName: string } | null }> | null;
-  buffers: Array<{
-    bufferType: string;
-    buffer: number;
-    name: string;
-  }>;
   tasks: WbsTask[];
   milestones: Milestone[];
   /** 遅れ・期限間近のタスク（サーバー側で判定・並び替え済み） */
@@ -78,8 +82,6 @@ export function ProjectInfoCard({
   project,
   phases,
   assignees,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  buffers,
   tasks,
   milestones,
   taskDelays,
@@ -264,6 +266,12 @@ export function ProjectInfoCard({
                   <Badge variant="outline" className="text-sm">
                     {getProjectStatusName(project.status)}
                   </Badge>
+                  {project.kind === "STANDING" && (
+                    <Badge variant="secondary" className="text-sm ml-2">
+                      {PROJECT_KIND_LABELS.STANDING}
+                      {project.category ? `（${STANDING_CATEGORY_LABELS[project.category]}）` : ""}
+                    </Badge>
+                  )}
                 </div>
               </div>
             </div>

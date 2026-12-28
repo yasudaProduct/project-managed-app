@@ -10,6 +10,8 @@ erDiagram
   String id PK
   String name
   ProjectStatus status
+  ProjectKind kind
+  StandingCategory category "nullable"
   String description "nullable"
   DateTime startDate
   DateTime endDate
@@ -72,15 +74,6 @@ erDiagram
   String name UK
   String code UK
   Int seq
-  DateTime createdAt
-  DateTime updatedAt
-}
-"wbs_buffer" {
-  Int id PK
-  Int wbsId FK
-  String name
-  Int buffer
-  BufferType bufferType
   DateTime createdAt
   DateTime updatedAt
 }
@@ -162,6 +155,16 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
+"steady_work_plan" {
+  Int id PK
+  Int taskId FK
+  SteadyPlanUnit unit
+  Decimal hours
+  DateTime validFrom
+  DateTime validTo "nullable"
+  DateTime createdAt
+  DateTime updatedAt
+}
 "notifications" {
   Int id PK
   String userId FK
@@ -202,6 +205,57 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
+"buffer_plan" {
+  Int id PK
+  Int wbsId FK
+  BufferPlanStatus status
+  Decimal initialBacHours "nullable"
+  Decimal initialBacAmount "nullable"
+  Decimal hourlyRate "nullable"
+  EvmBufferCostMethod rateMethod "nullable"
+  Int version
+  DateTime createdAt
+  DateTime updatedAt
+}
+"buffer_item" {
+  Int id PK
+  Int planId FK
+  BufferItemType type
+  String title
+  String releaseCondition "nullable"
+  Decimal securedHours "nullable"
+  String riskDescription "nullable"
+  Decimal impactHours "nullable"
+  String impactBreakdown "nullable"
+  BufferProbabilityLevel probabilityLevel "nullable"
+  Int probabilityPct "nullable"
+  String probabilityReason "nullable"
+  Int phaseId FK "nullable"
+  Decimal ratioPct "nullable"
+  String ratioReason "nullable"
+  Decimal targetHours "nullable"
+  DateTime createdAt
+  DateTime updatedAt
+}
+"buffer_ledger_entry" {
+  Int id PK
+  Int planId FK
+  BufferLedgerEntryType type
+  DateTime entryDate
+  Decimal hours
+  Decimal amount
+  String reason "nullable"
+  String decidedBy
+  DateTime recordedAt
+}
+"buffer_baseline_task" {
+  Int ledgerEntryId FK
+  Int taskId
+  String taskNo
+  Int phaseId "nullable"
+  Decimal baseManHours
+  Decimal costPerHour
+}
 "project_settings" {
   String projectId PK
   Boolean roundToQuarter
@@ -209,6 +263,8 @@ erDiagram
   ForecastCalculationMethod forecastCalculationMethod
   EvmForecastMethod evmForecastMethod
   EvmBufferCostMethod evmBufferCostMethod
+  Int bufferHealthyMarginPt
+  Int bufferCriticalMarginPt
   EvmPvDistribution evmPvDistribution
   Int evmHealthyThresholdPct
   Int evmWarningThresholdPct
@@ -306,8 +362,6 @@ erDiagram
   Boolean isEnabled
   String cronExpression
   String timezone
-  String syncMode
-  Boolean includeActuals
   DateTime nextRunAt "nullable"
   DateTime lastRunAt "nullable"
   DateTime createdAt
@@ -323,6 +377,9 @@ erDiagram
   Int id PK
   Float standardWorkingHours
   Float defaultUserCostPerHour "nullable"
+  Int bufferProbabilityHighPct
+  Int bufferProbabilityMediumPct
+  Int bufferProbabilityLowPct
   DateTime createdAt
   DateTime updatedAt
 }
@@ -333,7 +390,6 @@ erDiagram
 "wbs_assignee" }o--|| "users" : assignee
 "wbs_phase" }o--|| "wbs" : wbs
 "wbs_phase" }o--o| "phase_template" : template
-"wbs_buffer" }o--|| "wbs" : wbs
 "wbs_task" }o--|| "wbs" : wbs
 "wbs_task" }o--o| "wbs_phase" : phase
 "wbs_task" }o--o| "wbs_assignee" : assignee
@@ -350,9 +406,15 @@ erDiagram
 "work_records" }o--o| "wbs_task" : task
 "work_records" }o--o| "wbs" : wbs
 "user_schedule" }o--|| "users" : user
+"steady_work_plan" }o--|| "wbs_task" : task
 "notifications" }o--|| "users" : user
 "notification_preferences" |o--|| "users" : user
 "push_subscriptions" }o--|| "users" : user
+"buffer_plan" |o--|| "wbs" : wbs
+"buffer_item" }o--|| "buffer_plan" : plan
+"buffer_item" }o--o| "wbs_phase" : phase
+"buffer_ledger_entry" }o--|| "buffer_plan" : plan
+"buffer_baseline_task" }o--|| "buffer_ledger_entry" : ledgerEntry
 "project_settings" |o--|| "projects" : project
 "task_dependencies" }o--|| "wbs_task" : predecessorTask
 "task_dependencies" }o--|| "wbs_task" : successorTask
@@ -370,6 +432,8 @@ erDiagram
   - `id`: 
   - `name`: 
   - `status`: 
+  - `kind`: 
+  - `category`: 
   - `description`: 
   - `startDate`: 
   - `endDate`: 
@@ -446,17 +510,6 @@ erDiagram
   - `name`: 
   - `code`: 
   - `seq`: 
-  - `createdAt`: 
-  - `updatedAt`: 
-
-### `wbs_buffer`
-
-**Properties**
-  - `id`: 
-  - `wbsId`: 
-  - `name`: 
-  - `buffer`: 
-  - `bufferType`: 
   - `createdAt`: 
   - `updatedAt`: 
 
@@ -554,6 +607,18 @@ erDiagram
   - `createdAt`: 
   - `updatedAt`: 
 
+### `steady_work_plan`
+
+**Properties**
+  - `id`: 
+  - `taskId`: 
+  - `unit`: 
+  - `hours`: 
+  - `validFrom`: 
+  - `validTo`: 
+  - `createdAt`: 
+  - `updatedAt`: 
+
 ### `notifications`
 
 **Properties**
@@ -600,6 +665,69 @@ erDiagram
   - `createdAt`: 
   - `updatedAt`: 
 
+### `buffer_plan`
+バッファ計画（WBSに1件）。確定時に固定する値を持つ（docs/specs/15-buffer.md 15章）
+
+**Properties**
+  - `id`: 
+  - `wbsId`: 
+  - `status`: 
+  - `initialBacHours`: 
+  - `initialBacAmount`: 
+  - `hourlyRate`: 
+  - `rateMethod`: 
+  - `version`: 
+  - `createdAt`: 
+  - `updatedAt`: 
+
+### `buffer_item`
+バッファの明細。リスクと比率で使う列が違い、使わない列はNULLにする
+
+**Properties**
+  - `id`: 
+  - `planId`: 
+  - `type`: 
+  - `title`: 
+  - `releaseCondition`: 
+  - `securedHours`: 
+  - `riskDescription`: 
+  - `impactHours`: 
+  - `impactBreakdown`: 
+  - `probabilityLevel`: 
+  - `probabilityPct`: 
+  - `probabilityReason`: 
+  - `phaseId`: 
+  - `ratioPct`: 
+  - `ratioReason`: 
+  - `targetHours`: 
+  - `createdAt`: 
+  - `updatedAt`: 
+
+### `buffer_ledger_entry`
+バッファの台帳。追記のみ（更新・削除しない）。量はこの記録の合計で求める
+
+**Properties**
+  - `id`: 
+  - `planId`: 
+  - `type`: 
+  - `entryDate`: 
+  - `hours`: 
+  - `amount`: 
+  - `reason`: 
+  - `decidedBy`: 
+  - `recordedAt`: 
+
+### `buffer_baseline_task`
+確定時のタスク一覧（確定した時点の全タスク）。タスクは後で削除されうるため、IDは値として持つ（外部キーなし）
+
+**Properties**
+  - `ledgerEntryId`: 
+  - `taskId`: 
+  - `taskNo`: 
+  - `phaseId`: 
+  - `baseManHours`: 
+  - `costPerHour`: 
+
 ### `project_settings`
 
 **Properties**
@@ -609,6 +737,8 @@ erDiagram
   - `forecastCalculationMethod`: 
   - `evmForecastMethod`: 
   - `evmBufferCostMethod`: 
+  - `bufferHealthyMarginPt`: 
+  - `bufferCriticalMarginPt`: 
   - `evmPvDistribution`: 
   - `evmHealthyThresholdPct`: 
   - `evmWarningThresholdPct`: 
@@ -720,8 +850,6 @@ erDiagram
   - `isEnabled`: 
   - `cronExpression`: 
   - `timezone`: 
-  - `syncMode`: 
-  - `includeActuals`: 
   - `nextRunAt`: 
   - `lastRunAt`: 
   - `createdAt`: 
@@ -741,5 +869,8 @@ erDiagram
   - `id`: 
   - `standardWorkingHours`: 
   - `defaultUserCostPerHour`: 
+  - `bufferProbabilityHighPct`: 
+  - `bufferProbabilityMediumPct`: 
+  - `bufferProbabilityLowPct`: 
   - `createdAt`: 
   - `updatedAt`: 

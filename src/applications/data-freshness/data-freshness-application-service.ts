@@ -15,7 +15,10 @@ import type { IWorkRecordRepository } from '@/applications/work-record/repositor
 import type { IUserScheduleRepository } from '@/applications/calendar/iuser-schedule-repository';
 import type { ICompanyHolidayRepository } from '@/applications/calendar/icompany-holiday-repository';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
-import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
+import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
+import type { IImportJobRepository } from '@/applications/import-job/iimport-job-repository';
+import type { ISteadyWorkPlanRepository } from '@/applications/standing-work/isteady-work-plan-repository';
+import type { SteadyWorkPlan } from '@/domains/standing-work/steady-work-plan';
 
 /** 入力漏れを確認する営業日数（前日まで）。毎日入力する運用で、2週間分見れば漏れに気づける */
 export const MISSING_ENTRY_CHECK_BUSINESS_DAYS = 10;
@@ -24,9 +27,10 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** データの鮮度（Server Action 経由でクライアントへ渡すため日付は ISO 文字列） */
 export type DataFreshnessDto = {
-  lastWbsSync: {
-    syncedAt: string;
-    status: 'SUCCESS' | 'FAILED' | 'PARTIAL';
+  /** 月報（実績）を最後に取り込んだ日時と対象月（全期間なら null）。取り込んだことがなければ null */
+  lastActualsImport: {
+    completedAt: string;
+    targetMonth: string | null;
   } | null;
   entryCheck: {
     windowStart: string | null;
@@ -50,11 +54,7 @@ export type GetDataFreshnessOptions = {
 };
 
 export interface IDataFreshnessApplicationService {
-  getDataFreshness(
-    wbsId: number,
-    projectId: string,
-    options?: GetDataFreshnessOptions
-  ): Promise<DataFreshnessDto>;
+  getDataFreshness(wbsId: number, options?: GetDataFreshnessOptions): Promise<DataFreshnessDto>;
 }
 
 /**
@@ -76,28 +76,32 @@ export class DataFreshnessApplicationService implements IDataFreshnessApplicatio
     private readonly companyHolidayRepository: ICompanyHolidayRepository,
     @inject(SYMBOL.ISystemSettingsRepository)
     private readonly systemSettingsRepository: ISystemSettingsRepository,
-    @inject(SYMBOL.ISyncLogRepository)
-    private readonly syncLogRepository: ISyncLogRepository
+    @inject(SYMBOL.IWbsRepository)
+    private readonly wbsRepository: IWbsRepository,
+    @inject(SYMBOL.IImportJobRepository)
+    private readonly importJobRepository: IImportJobRepository,
+    @inject(SYMBOL.ISteadyWorkPlanRepository)
+    private readonly steadyWorkPlanRepository: ISteadyWorkPlanRepository
   ) {}
 
   public async getDataFreshness(
     wbsId: number,
-    projectId: string,
     options: GetDataFreshnessOptions = {}
   ): Promise<DataFreshnessDto> {
     const today = calendarDateInTimeZone(options.now ?? new Date());
-    const [tasks, assignees, lastSync] = await Promise.all([
+    const [tasks, assignees, lastActualsImport, steadyPlans] = await Promise.all([
       this.taskRepository.findActiveByWbsId(wbsId),
       this.wbsAssigneeRepository.findByWbsId(wbsId),
-      this.syncLogRepository.getLastSync(projectId),
+      this.findLastActualsImport(wbsId),
+      // 常設プロジェクトの定常枠は有効期間を予定期間とみなす
+      this.steadyWorkPlanRepository.findByWbsId(wbsId),
     ]);
 
     return {
-      lastWbsSync: lastSync
-        ? { syncedAt: lastSync.syncedAt.toISOString(), status: lastSync.syncStatus }
-        : null,
+      lastActualsImport,
       entryCheck: await this.checkWorkEntries(
         tasks,
+        steadyPlans,
         assignees.map((assignee) => ({
           userId: assignee.userId,
           name: assignee.userName ?? assignee.userId,
@@ -108,8 +112,19 @@ export class DataFreshnessApplicationService implements IDataFreshnessApplicatio
     };
   }
 
+  /** 月報のジョブは、対象を WBS 名（Geppo の PROJECT_ID）で持つ */
+  private async findLastActualsImport(wbsId: number): Promise<DataFreshnessDto['lastActualsImport']> {
+    const wbs = await this.wbsRepository.findById(wbsId);
+    if (!wbs) return null;
+    const job = await this.importJobRepository.findLastCompletedActualsImport(wbs.name);
+    return job?.completedAt
+      ? { completedAt: job.completedAt.toISOString(), targetMonth: job.targetMonth ?? null }
+      : null;
+  }
+
   private async checkWorkEntries(
     tasks: Task[],
+    steadyPlans: SteadyWorkPlan[],
     assignees: Array<{ userId: string; name: string }>,
     today: Date
   ): Promise<DataFreshnessDto['entryCheck']> {
@@ -148,7 +163,7 @@ export class DataFreshnessApplicationService implements IDataFreshnessApplicatio
       assignees: assignees.map((assignee) => {
         const missingDates = findMissingWorkEntryDates({
           businessDays,
-          plannedPeriods: this.plannedPeriodsOf(tasks, assignee.userId),
+          plannedPeriods: this.plannedPeriodsOf(tasks, steadyPlans, assignee.userId, today),
           recordedDateKeys: new Set(
             dailyHours
               .filter((row) => row.userId === assignee.userId && row.hours > 0)
@@ -173,13 +188,23 @@ export class DataFreshnessApplicationService implements IDataFreshnessApplicatio
     };
   }
 
-  private plannedPeriodsOf(tasks: Task[], userId: string): PlannedPeriod[] {
+  /** 担当者の予定期間 = 担当タスクの YOTEI 期間 + 担当タスクの定常枠の有効期間（無期限は今日まで） */
+  private plannedPeriodsOf(
+    tasks: Task[],
+    steadyPlans: SteadyWorkPlan[],
+    userId: string,
+    today: Date
+  ): PlannedPeriod[] {
     const periods: PlannedPeriod[] = [];
     for (const task of tasks) {
       if (task.assignee?.userId !== userId) continue;
       const start = task.getYoteiStart();
       const end = task.getYoteiEnd();
       if (start && end) periods.push({ start, end });
+      for (const plan of steadyPlans) {
+        if (plan.taskId !== task.id) continue;
+        periods.push({ start: plan.validFrom, end: plan.validTo ?? today });
+      }
     }
     return periods;
   }

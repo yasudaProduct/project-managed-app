@@ -85,7 +85,7 @@ export class TaskRepository implements ITaskRepository {
         return this.findAllInternal(wbsId, false);
     }
 
-    /** 論理削除済みを含む全タスク。syncの照合用・replaceAllの全削除用。 */
+    /** 論理削除済みを含む全タスク。syncの照合用・replaceAllの全削除用・タスクNoの採番用。 */
     async findIncludingDeletedByWbsId(wbsId: number): Promise<Task[]> {
         return this.findAllInternal(wbsId, true);
     }
@@ -461,7 +461,7 @@ export class TaskRepository implements ITaskRepository {
                     where: { id: task.id, wbsId },
                     data: {
                         name: task.name,
-                        // Excelは差分同期の唯一の真実源。値が無いnullableは undefined（=変更しない）ではなく
+                        // 差分インポートはExcelの値で上書きする。値が無いnullableは undefined（=変更しない）ではなく
                         // 明示的にクリアする（担当者/進捗を外したときに古い値が残らないようにする）。
                         assigneeId: task.assigneeId ?? null,
                         phaseId: task.phaseId ?? null,

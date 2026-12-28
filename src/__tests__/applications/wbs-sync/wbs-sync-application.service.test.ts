@@ -6,6 +6,14 @@ import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repos
 import type { IPhaseRepository } from '@/applications/task/iphase-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository, SyncDiffBuckets, TaskSyncState } from '@/applications/task/itask-repository';
+import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
+import { Phase } from '@/domains/phase/phase';
+import { PhaseCode } from '@/domains/phase/phase-code';
+import { Task } from '@/domains/task/task';
+import { TaskDependency } from '@/domains/task-dependency/task-dependency';
+import { TaskNo } from '@/domains/task/value-object/task-id';
+import { TaskStatus } from '@/domains/task/value-object/task-status';
+import { WorkRecord } from '@/domains/work-record/work-record';
 
 const WBS_ID = 1;
 const PROJECT_ID = 'PJ-1';
@@ -38,13 +46,14 @@ function makeExcelRow(overrides: Partial<ExcelWbs> = {}): ExcelWbs {
   };
 }
 
-describe('WbsSyncApplicationService.syncDiff', () => {
+describe('WbsSyncApplicationService', () => {
   let wbsRepository: jest.Mocked<IWbsRepository>;
   let excelWbsRepository: jest.Mocked<IExcelWbsRepository>;
   let syncLogRepository: jest.Mocked<ISyncLogRepository>;
   let phaseRepository: jest.Mocked<IPhaseRepository>;
   let wbsAssigneeRepository: jest.Mocked<IWbsAssigneeRepository>;
   let taskRepository: jest.Mocked<ITaskRepository>;
+  let taskDependencyRepository: jest.Mocked<ITaskDependencyRepository>;
   let service: WbsSyncApplicationService;
 
   // applySyncDiff に渡されたバケット／context を取り出すヘルパ
@@ -60,14 +69,21 @@ describe('WbsSyncApplicationService.syncDiff', () => {
     phaseRepository = { findByWbsId: jest.fn() } as unknown as jest.Mocked<IPhaseRepository>;
     wbsAssigneeRepository = { findByWbsId: jest.fn() } as unknown as jest.Mocked<IWbsAssigneeRepository>;
     taskRepository = {
-      findSyncStateByWbsId: jest.fn(),
+      findSyncStateByWbsId: jest.fn().mockResolvedValue([]),
+      findActiveByWbsId: jest.fn().mockResolvedValue([]),
+      findIncludingDeletedByWbsId: jest.fn().mockResolvedValue([]),
       applySyncDiff: jest.fn().mockResolvedValue({ syncLogId: 1 }),
       replaceAllTasks: jest.fn().mockResolvedValue({ deleted: 0, added: 0 }),
     } as unknown as jest.Mocked<ITaskRepository>;
+    taskDependencyRepository = {
+      findByWbsId: jest.fn().mockResolvedValue([]),
+    } as unknown as jest.Mocked<ITaskDependencyRepository>;
 
     // 既定のスタブ
     (wbsRepository.findById as jest.Mock).mockResolvedValue({ id: WBS_ID, name: 'WBS-A' });
-    (phaseRepository.findByWbsId as jest.Mock).mockResolvedValue([{ id: 10, name: PHASE_NAME }]);
+    (phaseRepository.findByWbsId as jest.Mock).mockResolvedValue([
+      Phase.createFromDb({ id: 10, name: PHASE_NAME, code: new PhaseCode('D1'), seq: 1 }),
+    ]);
     (wbsAssigneeRepository.findByWbsId as jest.Mock).mockResolvedValue([]);
 
     service = new WbsSyncApplicationService(
@@ -77,14 +93,33 @@ describe('WbsSyncApplicationService.syncDiff', () => {
       phaseRepository,
       wbsAssigneeRepository,
       taskRepository,
+      taskDependencyRepository,
     );
   });
 
   function stubExcel(rows: ExcelWbs[]) {
     (excelWbsRepository.findByWbsName as jest.Mock).mockResolvedValue(rows);
   }
-  function stubState(state: TaskSyncState[]) {
+  /** 今のタスク（名前などは Excel の行の既定値と同じ） */
+  function makeTask(id: number, taskNo: string, overrides: Partial<Parameters<typeof Task.createFromDb>[0]> = {}): Task {
+    return Task.createFromDb({
+      id,
+      taskNo: TaskNo.reconstruct(taskNo),
+      wbsId: WBS_ID,
+      name: 'タスク',
+      status: new TaskStatus({ status: 'NOT_STARTED' }),
+      phaseId: 10,
+      periods: [],
+      ...overrides,
+    });
+  }
+  /** 今のタスクの状態。有効なタスクは findActiveByWbsId でも返す */
+  function stubState(state: TaskSyncState[], tasks = state.map((s) => makeTask(s.id, s.taskNo))) {
     (taskRepository.findSyncStateByWbsId as jest.Mock).mockResolvedValue(state);
+    (taskRepository.findIncludingDeletedByWbsId as jest.Mock).mockResolvedValue(tasks);
+    (taskRepository.findActiveByWbsId as jest.Mock).mockResolvedValue(
+      tasks.filter((task) => state.some((s) => s.id === task.id && !s.isDeleted))
+    );
   }
 
   it('新規タスクは toCreate に振り分けられ addedCount に計上される', async () => {
@@ -139,7 +174,7 @@ describe('WbsSyncApplicationService.syncDiff', () => {
       { id: 2, taskNo: 'D1-0099', isDeleted: false }, // Excelに無い
     ]);
 
-    const result = await service.syncDiff(WBS_ID);
+    const result = await service.syncDiff(WBS_ID, { confirmedDeletedTaskNos: ['D1-0099'] });
 
     const buckets = lastBuckets();
     expect(buckets.toSoftDeleteIds).toEqual([2]);
@@ -181,7 +216,7 @@ describe('WbsSyncApplicationService.syncDiff', () => {
       { id: 2, taskNo: 'D1-0099', isDeleted: false }, // Excelに無い → tombstone
     ]);
 
-    await service.syncDiff(WBS_ID);
+    await service.syncDiff(WBS_ID, { confirmedDeletedTaskNos: ['D1-0099'] });
 
     const inputs = lastContext().snapshotInputs as Array<{
       taskId: number | null;
@@ -383,6 +418,272 @@ describe('WbsSyncApplicationService.syncDiff', () => {
         errorDetails: expect.objectContaining({ message: 'DB接続断' }),
       }),
     );
+  });
+
+  describe('プレビューで確認していない削除', () => {
+    const unconfirmed = {
+      message: expect.stringContaining('プレビューで確認していない削除'),
+      unconfirmedDeletedTaskNos: ['D1-0099'],
+    };
+
+    beforeEach(() => {
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-0001' })]);
+      stubState([
+        { id: 1, taskNo: 'D1-0001', isDeleted: false },
+        { id: 2, taskNo: 'D1-0098', isDeleted: false }, // プレビューで確認済み
+        { id: 3, taskNo: 'D1-0099', isDeleted: false }, // プレビューの後に増えた
+      ]);
+    });
+
+    it('差分：確認していない削除が1件でもあれば、何も取り込まずに失敗を記録する', async () => {
+      const result = await service.syncDiff(WBS_ID, { confirmedDeletedTaskNos: ['D1-0098'] });
+
+      expect(result.success).toBe(false);
+      expect(result.errorDetails).toEqual(unconfirmed);
+      expect(taskRepository.applySyncDiff).not.toHaveBeenCalled();
+      expect(syncLogRepository.recordSync).toHaveBeenCalledWith(
+        expect.objectContaining({ syncStatus: 'FAILED', addedCount: 0, updatedCount: 0, deletedCount: 0 }),
+      );
+    });
+
+    it('洗い替え：Excelにないタスクを確認していなければ、何も取り込まずに失敗を記録する', async () => {
+      const result = await service.replaceAll(WBS_ID, { confirmedDeletedTaskNos: ['D1-0098'] });
+
+      expect(result.success).toBe(false);
+      expect(result.errorDetails).toEqual(unconfirmed);
+      expect(taskRepository.replaceAllTasks).not.toHaveBeenCalled();
+      expect(syncLogRepository.recordSync).toHaveBeenCalledWith(
+        expect.objectContaining({ syncStatus: 'FAILED' }),
+      );
+    });
+
+    it('確認済みの削除の指定がない場合は、確認していないものとして扱う', async () => {
+      const result = await service.syncDiff(WBS_ID);
+
+      expect(result.success).toBe(false);
+      expect(result.errorDetails).toEqual(
+        expect.objectContaining({ unconfirmedDeletedTaskNos: ['D1-0098', 'D1-0099'] }),
+      );
+    });
+
+    it('確認したタスクがすでになくなっていても、残りの確認済みの削除は実行する', async () => {
+      const result = await service.syncDiff(WBS_ID, {
+        confirmedDeletedTaskNos: ['D1-0097', 'D1-0098', 'D1-0099'],
+      });
+
+      expect(result.success).toBe(true);
+      expect(lastBuckets().toSoftDeleteIds).toEqual([2, 3]);
+    });
+  });
+
+  describe('内容の要約（プレビューと同じ数え方）', () => {
+    const rows = [
+      makeExcelRow({ WBS_ID: 'D1-0001' }), // 変更なし
+      makeExcelRow({ WBS_ID: 'D1-0002', ROW_NO: 2, TASK: '名前を変えた' }), // 変更
+      makeExcelRow({ WBS_ID: 'D1-0003', ROW_NO: 3 }), // 追加（論理削除済みからの復活）
+      makeExcelRow({ WBS_ID: 'D1-0004', ROW_NO: 4 }), // 追加
+    ];
+    const state = [
+      { id: 1, taskNo: 'D1-0001', isDeleted: false },
+      { id: 2, taskNo: 'D1-0002', isDeleted: false },
+      { id: 3, taskNo: 'D1-0003', isDeleted: true },
+      { id: 5, taskNo: 'D1-0005', isDeleted: false }, // 削除
+    ];
+    const summary = { addedCount: 2, changedCount: 1, unchangedCount: 1, deletedCount: 1 };
+    const options = { confirmedDeletedTaskNos: ['D1-0005'] };
+
+    beforeEach(() => {
+      stubExcel(rows);
+      stubState(state);
+    });
+
+    it('プレビュー・差分・洗い替えのどれでも同じ件数になる', async () => {
+      const preview = await service.previewImport(WBS_ID, 'diff');
+
+      expect(preview.success && preview.data.changes?.summary).toEqual(summary);
+      expect((await service.syncDiff(WBS_ID, options)).summary).toEqual(summary);
+      expect((await service.replaceAll(WBS_ID, options)).summary).toEqual(summary);
+    });
+  });
+
+  describe('previewImport（プレビュー）', () => {
+    const previewChanges = async (mode: 'diff' | 'replace' = 'diff') => {
+      const result = await service.previewImport(WBS_ID, mode);
+      if (!result.success) throw new Error(result.error);
+      if (!result.data.changes) throw new Error('changes がない');
+      return result.data.changes;
+    };
+
+    it('追加・変更・削除されるタスクと工数の増減を返し、DBは変更しない', async () => {
+      stubExcel([
+        makeExcelRow({
+          WBS_ID: 'D1-0001',
+          YOTEI_START_DATE: new Date('2026-01-01'),
+          YOTEI_END_DATE: new Date('2026-01-31'),
+          YOTEI_KOSU: 20,
+        }),
+        makeExcelRow({
+          WBS_ID: 'D1-0002',
+          ROW_NO: 2,
+          TASK: '新しい作業',
+          KIJUN_START_DATE: new Date('2026-01-01'),
+          KIJUN_END_DATE: new Date('2026-01-31'),
+          KIJUN_KOSU: 8,
+        }),
+      ]);
+      stubState([
+        { id: 1, taskNo: 'D1-0001', isDeleted: false },
+        { id: 2, taskNo: 'D1-0099', isDeleted: false },
+      ]);
+
+      const changes = await previewChanges();
+
+      expect(changes.added).toEqual([
+        { taskNo: 'D1-0002', name: '新しい作業', phaseName: PHASE_NAME, plannedManHours: 0, isRevived: false },
+      ]);
+      expect(changes.changed).toEqual([
+        { taskNo: 'D1-0001', name: 'タスク', phaseName: PHASE_NAME, plannedManHours: 20, changedFields: ['plan'] },
+      ]);
+      expect(changes.deleted.map((task) => task.taskNo)).toEqual(['D1-0099']);
+      expect(changes.plannedManHours).toEqual({ before: 0, after: 20 });
+      expect(changes.baselineManHours).toEqual({ before: 0, after: 8 });
+      expect(changes.replaceImpact).toBeNull();
+      expect(taskRepository.applySyncDiff).not.toHaveBeenCalled();
+      expect(taskRepository.replaceAllTasks).not.toHaveBeenCalled();
+      expect(syncLogRepository.recordSync).not.toHaveBeenCalled();
+    });
+
+    it('削除されるタスクの作業実績の時間と、依存関係の有無を返す', async () => {
+      const workRecord = (id: number, manHours: number) =>
+        WorkRecord.createFromDb({
+          id,
+          userId: 'u1',
+          taskId: 2,
+          startDate: new Date('2026-01-05'),
+          endDate: new Date('2026-01-05'),
+          manHours,
+        });
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-0001' })]);
+      stubState(
+        [
+          { id: 1, taskNo: 'D1-0001', isDeleted: false },
+          { id: 2, taskNo: 'D1-0002', isDeleted: false },
+          { id: 3, taskNo: 'D1-0003', isDeleted: false },
+        ],
+        [
+          makeTask(1, 'D1-0001'),
+          makeTask(2, 'D1-0002', { workRecords: [workRecord(1, 3), workRecord(2, 4.5)] }),
+          makeTask(3, 'D1-0003', { workRecords: [] }),
+        ]
+      );
+      (taskDependencyRepository.findByWbsId as jest.Mock).mockResolvedValue([
+        TaskDependency.create({ predecessorTaskId: 1, successorTaskId: 3, wbsId: WBS_ID }),
+      ]);
+
+      const { deleted } = await previewChanges();
+
+      expect(taskDependencyRepository.findByWbsId).toHaveBeenCalledWith(WBS_ID);
+      expect(deleted.map(({ taskNo, workRecordHours, hasDependencies }) => [taskNo, workRecordHours, hasDependencies])).toEqual([
+        ['D1-0002', 7.5, false],
+        ['D1-0003', 0, true],
+      ]);
+    });
+
+    it('システムで削除したタスクがExcelに残っていれば、復活として示す', async () => {
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-0001' })]);
+      stubState([{ id: 1, taskNo: 'D1-0001', isDeleted: true }]);
+
+      const { added } = await previewChanges();
+
+      expect(added).toEqual([expect.objectContaining({ taskNo: 'D1-0001', isRevived: true })]);
+    });
+
+    it('タスクNoの付け替えの疑いと、形式から外れるタスクNoを返す', async () => {
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-10', TASK: '設計書作成' })]);
+      stubState(
+        [{ id: 1, taskNo: 'D1-0001', isDeleted: false }],
+        [makeTask(1, 'D1-0001', { name: '設計書作成' })]
+      );
+
+      const changes = await previewChanges();
+
+      expect(changes.renumberedTasks).toEqual([
+        { name: '設計書作成', phaseName: PHASE_NAME, deletedTaskNo: 'D1-0001', addedTaskNo: 'D1-10' },
+      ]);
+      expect(changes.irregularTaskNos).toEqual(['D1-10']);
+    });
+
+    it('洗い替えでは、失われるもの（論理削除済みを含むタスク・作業実績の紐付け・依存関係）の件数を返す', async () => {
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-0001' })]);
+      stubState(
+        [
+          { id: 1, taskNo: 'D1-0001', isDeleted: false },
+          { id: 2, taskNo: 'D1-0002', isDeleted: true },
+        ],
+        [1, 2].map((id) =>
+          makeTask(id, `D1-000${id}`, {
+            workRecords: [
+              WorkRecord.createFromDb({
+                id,
+                userId: 'u1',
+                taskId: id,
+                startDate: new Date('2026-01-05'),
+                endDate: new Date('2026-01-05'),
+                manHours: 1,
+              }),
+            ],
+          })
+        )
+      );
+      (taskDependencyRepository.findByWbsId as jest.Mock).mockResolvedValue([
+        TaskDependency.create({ predecessorTaskId: 1, successorTaskId: 2, wbsId: WBS_ID }),
+      ]);
+
+      const changes = await previewChanges('replace');
+
+      expect(changes.replaceImpact).toEqual({ taskCount: 2, workRecordCount: 2, dependencyCount: 1 });
+    });
+
+    it('取り込めない行があれば、行番号と理由だけを返す（差分は出さない）', async () => {
+      stubExcel([
+        makeExcelRow({ WBS_ID: 'D1-0001' }),
+        makeExcelRow({ WBS_ID: 'D1-0002', ROW_NO: 2, TANTO: '存在しない担当者' }),
+      ]);
+
+      const result = await service.previewImport(WBS_ID, 'diff');
+
+      expect(result).toEqual({
+        success: true,
+        data: {
+          mode: 'diff',
+          recordCount: 2,
+          validationErrors: [
+            { rowNumber: 2, taskNo: 'D1-0002', message: '担当者「存在しない担当者」が見つかりません' },
+          ],
+          changes: null,
+        },
+      });
+    });
+
+    it('WBSがない・Excel側にデータがない・取得に失敗した場合は、throw せずエラーを返す', async () => {
+      (wbsRepository.findById as jest.Mock).mockResolvedValueOnce(null);
+      await expect(service.previewImport(WBS_ID, 'diff')).resolves.toEqual({
+        success: false,
+        error: 'WBSが見つかりません',
+      });
+
+      stubExcel([]);
+      await expect(service.previewImport(WBS_ID, 'diff')).resolves.toEqual({
+        success: false,
+        error: 'Excel側のデータが見つかりません',
+      });
+
+      (excelWbsRepository.findByWbsName as jest.Mock).mockRejectedValue(new Error('接続できない'));
+      await expect(service.previewImport(WBS_ID, 'diff')).resolves.toEqual({
+        success: false,
+        error: 'Excel側のデータ取得に失敗しました',
+      });
+    });
   });
 
   describe('replaceAll（洗い替え）の事前検証', () => {

@@ -19,7 +19,7 @@ UI 層から `@/lib/prisma` を直接 import してクエリを実行してい�
 
 | # | ファイル | 内容 | 対応方針 |
 |---|---|---|---|
-| 1 | `src/app/wbs/[id]/actions/wbs-actions.ts` | wbs / wbsPhase / wbsAssignee / wbsBuffer の CRUD を直接実行 | `WbsApplicationService` へ移管（バッファ取得は IF 追加） |
+| 1 | `src/app/wbs/[id]/actions/wbs-actions.ts` | wbs / wbsPhase / wbsAssignee の CRUD を直接実行 | `WbsApplicationService` へ移管 |
 | 2 | `src/app/wbs/[id]/actions/milestone-actions.ts` | milestone CRUD | 既存 `MilestoneApplicationService` へ移管 |
 | 3 | `src/app/wbs/[id]/actions/wbs-phase-actions.ts` | wbsPhase の read/update/delete | `PhaseApplicationService` へ移管 |
 | 4 | `src/app/wbs/[id]/actions/wbs-assignee-actions.ts` | wbsAssignee の read/delete | `WbsApplicationService`（`IWbsAssigneeRepository` 既存）へ移管 |

@@ -21,8 +21,31 @@ export interface CreateTaskCommand {
     yoteiStartDate: Date;
     yoteiEndDate: Date;
     yoteiKosu: number;
+    /** 基準（KIJUN）。開始日・終了日・工数はすべて指定するか、すべて省略する */
+    kijunStartDate?: Date;
+    kijunEndDate?: Date;
+    kijunKosu?: number;
     assigneeId?: number;
     status: TaskStatus;
+}
+
+const KIJUN_INCOMPLETE_ERROR = "基準は開始日・終了日・工数をすべて指定してください";
+
+type KijunInput = { startDate: Date; endDate: Date; kosu: number };
+
+/**
+ * 基準の入力を「すべて省略（null）」「すべて指定（値）」「一部だけ指定（incomplete）」に分ける。
+ * 一部だけの基準を受け付けると、欠けた値を推測で埋めることになるため、エラーにする。
+ */
+function resolveKijunInput(
+    startDate: Date | undefined,
+    endDate: Date | undefined,
+    kosu: number | undefined
+): KijunInput | null | "incomplete" {
+    const givenCount = [startDate, endDate, kosu].filter((v) => v !== undefined && v !== null).length;
+    if (givenCount === 0) return null;
+    if (givenCount < 3) return "incomplete";
+    return { startDate: startDate!, endDate: endDate!, kosu: kosu! };
 }
 
 export interface ITaskApplicationService {
@@ -71,9 +94,9 @@ export class TaskApplicationService implements ITaskApplicationService {
                 name: task.phase.name,
                 seq: task.phase.seq,
             } : undefined,
-            // kijunStart: task.getKijunStart(),
-            // kijunEnd: task.getKijunEnd(),
-            // kijunKosu: task.getKijunKosus(),
+            kijunStart: task.getKijunStart(),
+            kijunEnd: task.getKijunEnd(),
+            kijunKosu: task.getKijunKosus(),
             yoteiStart: task.getYoteiStart(),
             yoteiEnd: task.getYoteiEnd(),
             yoteiKosu: task.getYoteiKosus(),
@@ -105,9 +128,9 @@ export class TaskApplicationService implements ITaskApplicationService {
                 name: task.phase.name,
                 seq: task.phase.seq,
             } : undefined,
-            // kijunStart: task.getKijunStart(),
-            // kijunEnd: task.getKijunEnd(),
-            // kijunKosu: task.getKijunKosus(),
+            kijunStart: task.getKijunStart(),
+            kijunEnd: task.getKijunEnd(),
+            kijunKosu: task.getKijunKosus(),
             yoteiStart: task.getYoteiStart(),
             yoteiEnd: task.getYoteiEnd(),
             yoteiKosu: task.getYoteiKosus(),
@@ -123,6 +146,40 @@ export class TaskApplicationService implements ITaskApplicationService {
     public async createTask(command: CreateTaskCommand): Promise<{ success: boolean; id?: number; error?: string }> {
         const { name, wbsId, phaseId, yoteiStartDate, yoteiEndDate, yoteiKosu, assigneeId, status } = command;
 
+        const kijun = resolveKijunInput(command.kijunStartDate, command.kijunEndDate, command.kijunKosu);
+        if (kijun === "incomplete") {
+            return { success: false, error: KIJUN_INCOMPLETE_ERROR };
+        }
+
+        const periods = [
+            Period.create({
+                startDate: yoteiStartDate,
+                endDate: yoteiEndDate,
+                type: new PeriodType({ type: "YOTEI" }),
+                manHours: [
+                    ManHour.create({
+                        kosu: yoteiKosu,
+                        type: new ManHourType({ type: "NORMAL" }),
+                    })
+                ]
+            }),
+        ];
+        if (kijun) {
+            periods.push(
+                Period.create({
+                    startDate: kijun.startDate,
+                    endDate: kijun.endDate,
+                    type: new PeriodType({ type: "KIJUN" }),
+                    manHours: [
+                        ManHour.create({
+                            kosu: kijun.kosu,
+                            type: new ManHourType({ type: "NORMAL" }),
+                        })
+                    ]
+                })
+            );
+        }
+
         const task = Task.create(
             {
                 taskNo: await this.taskFactory.createTaskId(wbsId, phaseId),
@@ -131,20 +188,7 @@ export class TaskApplicationService implements ITaskApplicationService {
                 phaseId,
                 assigneeId,
                 status: new TaskStatusVO({ status }),
-                periods: [
-                    Period.create({
-                        startDate: yoteiStartDate,
-                        endDate: yoteiEndDate,
-                        type: new PeriodType({ type: "YOTEI" }),
-                        manHours: [
-                            ManHour.create({
-                                kosu: yoteiKosu,
-                                type: new ManHourType({ type: "NORMAL" }),
-                            })
-                        ]
-                    })
-                ]
-
+                periods,
             }
         );
 
@@ -160,6 +204,12 @@ export class TaskApplicationService implements ITaskApplicationService {
             return { success: false, error: "タスクが見つかりません" };
         }
 
+        // 基準は、省略すれば今の値を維持する。一部だけの指定は、タスクを書き換える前に断る
+        const kijun = resolveKijunInput(updateTask.kijunStart, updateTask.kijunEnd, updateTask.kijunKosu);
+        if (kijun === "incomplete") {
+            return { success: false, error: KIJUN_INCOMPLETE_ERROR };
+        }
+
         // 重複確認 ドメインサービス
         // タスク名が重複しているか確認
         // const tasks = await this.taskRepository.findAll(task.wbsId);
@@ -173,7 +223,7 @@ export class TaskApplicationService implements ITaskApplicationService {
             phaseId: updateTask.phaseId,
             status: new TaskStatusVO({ status: updateTask.status }),
         });
-        // if (updateTask.kijunStart) task.updateKijun(updateTask.kijunStart, updateTask.kijunEnd ?? updateTask.kijunStart, updateTask.kijunKosu ?? 0);
+        if (kijun) task.updateKijun(kijun);
         if (updateTask.yoteiStart) task.updateYotei({ startDate: updateTask.yoteiStart, endDate: updateTask.yoteiEnd ?? updateTask.yoteiStart, kosu: updateTask.yoteiKosu ?? 0 });
         if (updateTask.progressRate !== undefined) task.updateProgressRate(updateTask.progressRate);
 

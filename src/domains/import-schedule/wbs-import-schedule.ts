@@ -1,37 +1,31 @@
 import { ScheduleExpression } from './schedule-expression';
 import { DEFAULT_IMPORT_SCHEDULE_CRON, IMPORT_SCHEDULE_TIMEZONE } from '@/types/import-schedule';
-import type { WbsSyncMode } from '@/types/wbs-sync-mode';
 
 export interface WbsImportScheduleSettings {
   isEnabled: boolean;
   cronExpression: string;
-  syncMode: WbsSyncMode;
-  includeActuals: boolean;
 }
 
 /**
  * WBSごとの定期インポート設定
- * 有効な間は nextRunAt（次回実行日時）を持ち、その時刻を過ぎると定期インポート（WBS同期、設定により実績取込）の対象になる
+ * 定期で取り込むのは月報（Geppo）の実績だけ。WBS（タスク）の正はシステムなので、Excelからは定期で取り込まない。
+ * 有効な間は nextRunAt（次回実行日時）を持ち、その時刻を過ぎると定期インポートの対象になる
  */
 export class WbsImportSchedule {
   private constructor(
     public readonly wbsId: number,
     public readonly isEnabled: boolean,
     private readonly expression: ScheduleExpression,
-    public readonly syncMode: WbsSyncMode,
-    public readonly includeActuals: boolean,
     public readonly nextRunAt: Date | null,
     public readonly lastRunAt: Date | null
   ) { }
 
-  /** 未設定のWBSの既定値（無効・毎日3:00・差分・実績なし） */
+  /** 未設定のWBSの既定値（無効・毎日3:00） */
   static createDefault(wbsId: number): WbsImportSchedule {
     return new WbsImportSchedule(
       wbsId,
       false,
       ScheduleExpression.create(DEFAULT_IMPORT_SCHEDULE_CRON, IMPORT_SCHEDULE_TIMEZONE),
-      'diff',
-      false,
       null,
       null
     );
@@ -46,8 +40,6 @@ export class WbsImportSchedule {
     isEnabled: boolean;
     cronExpression: string;
     timezone: string;
-    syncMode: WbsSyncMode;
-    includeActuals: boolean;
     nextRunAt: Date | null;
     lastRunAt: Date | null;
   }): WbsImportSchedule {
@@ -55,8 +47,6 @@ export class WbsImportSchedule {
       args.wbsId,
       args.isEnabled,
       ScheduleExpression.create(args.cronExpression, args.timezone),
-      args.syncMode,
-      args.includeActuals,
       args.nextRunAt,
       args.lastRunAt
     );
@@ -77,8 +67,6 @@ export class WbsImportSchedule {
       this.wbsId,
       settings.isEnabled,
       expression,
-      settings.syncMode,
-      settings.includeActuals,
       settings.isEnabled ? expression.nextAfter(now) : null,
       this.lastRunAt
     );
@@ -119,8 +107,6 @@ export class WbsImportSchedule {
       this.wbsId,
       this.isEnabled,
       this.expression,
-      this.syncMode,
-      this.includeActuals,
       nextRunAt,
       lastRunAt
     );

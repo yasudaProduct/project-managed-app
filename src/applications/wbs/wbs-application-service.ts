@@ -1,4 +1,4 @@
-import type { Assignee as AssigneeType, Wbs as WbsType, WbsBuffer } from "@/types/wbs";
+import type { Assignee as AssigneeType, Wbs as WbsType } from "@/types/wbs";
 import { SYMBOL } from "@/types/symbol";
 import { inject, injectable } from "inversify";
 import type { IWbsRepository } from "./iwbs-repository";
@@ -6,7 +6,6 @@ import { Wbs } from "@/domains/wbs/wbs";
 import type { IWbsAssigneeRepository } from "./iwbs-assignee-repository";
 import { WbsAssignee } from "@/domains/wbs/wbs-assignee";
 import type { IPhaseRepository } from "../task/iphase-repository";
-import type { IWbsBufferRepository } from "./iwbs-buffer-repository";
 import { Phase } from "@/domains/phase/phase";
 import { PhaseCode } from "@/domains/phase/phase-code";
 
@@ -24,7 +23,6 @@ export interface IWbsApplicationService {
     updateAssignee(args: { id: number; assigneeId: string; rate: number; costPerHour: number; seq: number }): Promise<{ success: boolean; error?: string; id?: number }>;
     deleteAssignee(id: number): Promise<{ success: boolean; error?: string; id?: number }>;
     getPhases(wbsId: number): Promise<{ id: number; name: string; seq: number; code: string; startDate: Date; endDate: Date; }[]>;
-    getBuffers(wbsId: number): Promise<WbsBuffer[]>;
 }
 
 @injectable()
@@ -34,7 +32,6 @@ export class WbsApplicationService implements IWbsApplicationService {
         @inject(SYMBOL.IWbsRepository) private readonly wbsRepository: IWbsRepository,
         @inject(SYMBOL.IWbsAssigneeRepository) private readonly wbsAssigneeRepository: IWbsAssigneeRepository,
         @inject(SYMBOL.IPhaseRepository) private readonly phaseRepository: IPhaseRepository,
-        @inject(SYMBOL.IWbsBufferRepository) private readonly wbsBufferRepository: IWbsBufferRepository,
     ) { }
 
     public async getWbsById(id: number): Promise<WbsType | null> {
@@ -221,9 +218,5 @@ export class WbsApplicationService implements IWbsApplicationService {
             startDate: phase.period?.start ?? new Date(0),
             endDate: phase.period?.end ?? new Date(0),
         }));
-    }
-
-    public async getBuffers(wbsId: number): Promise<WbsBuffer[]> {
-        return this.wbsBufferRepository.findByWbsId(wbsId);
     }
 }

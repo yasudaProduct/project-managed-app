@@ -13,11 +13,6 @@ export interface SyncLog {
 }
 
 export interface ISyncLogRepository {
-  getLastSync(projectId: string): Promise<SyncLog | null>;
-  /** 同期ログを記録し、採番された id を返す */
+  /** インポートのログを記録し、採番された id を返す */
   recordSync(log: Omit<SyncLog, 'id' | 'createdAt' | 'updatedAt'>): Promise<number>;
-  getHistory(
-    projectId: string, 
-    limit?: number
-  ): Promise<SyncLog[]>;
 }

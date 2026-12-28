@@ -34,7 +34,8 @@ export type PortfolioRowDto = {
   startOverdueCount: number;
   /** 直近10営業日に実績の入力漏れがある担当者数 */
   assigneesWithMissingEntries: number;
-  lastWbsSyncAt: string | null;
+  /** 月報（実績）を最後に取り込んだ日時 */
+  lastActualsImportAt: string | null;
   /** 進捗確認サイクルの単位で SPI / CPI が連続して悪化しているか（3-3） */
   isSpiDeteriorating: boolean;
   isCpiDeteriorating: boolean;
@@ -72,7 +73,7 @@ export class PortfolioApplicationService implements IPortfolioApplicationService
   ) {}
 
   public async listPortfolio(now: Date = new Date()): Promise<PortfolioRowDto[]> {
-    const targets = await this.targetWbsQueryRepository.findTargetWbs();
+    const targets = await this.targetWbsQueryRepository.findTargetWbs({ kinds: ['PROJECT'] });
     const rows = await Promise.all(targets.map((target) => this.buildRow(target, now)));
     return rows.sort(
       (a, b) =>
@@ -99,7 +100,7 @@ export class PortfolioApplicationService implements IPortfolioApplicationService
           dueSoonDays: settings.deadlineAlertDays,
           now,
         }),
-        this.dataFreshnessService.getDataFreshness(target.wbsId, target.projectId, { now }),
+        this.dataFreshnessService.getDataFreshness(target.wbsId, { now }),
         this.evmTrendService.getEvmTrend(target.wbsId, target.projectId, now),
       ]);
       const { currentMetrics: metrics, scheduleForecast: forecast } = summary;
@@ -121,7 +122,7 @@ export class PortfolioApplicationService implements IPortfolioApplicationService
         assigneesWithMissingEntries: freshness.entryCheck.assignees.filter(
           (assignee) => assignee.missingDates.length > 0
         ).length,
-        lastWbsSyncAt: freshness.lastWbsSync?.syncedAt ?? null,
+        lastActualsImportAt: freshness.lastActualsImport?.completedAt ?? null,
         isSpiDeteriorating: trend.isSpiDeteriorating,
         isCpiDeteriorating: trend.isCpiDeteriorating,
         loadError: null,
@@ -143,7 +144,7 @@ export class PortfolioApplicationService implements IPortfolioApplicationService
         endOverdueCount: 0,
         startOverdueCount: 0,
         assigneesWithMissingEntries: 0,
-        lastWbsSyncAt: null,
+        lastActualsImportAt: null,
         isSpiDeteriorating: false,
         isCpiDeteriorating: false,
         loadError: 'データを取得できませんでした',

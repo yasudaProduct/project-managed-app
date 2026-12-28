@@ -15,7 +15,6 @@ describe('EvmService', () => {
       getTasksEvmData: jest.fn(),
       getActualCostByDate: jest.fn(),
       getActualCostByTask: jest.fn().mockResolvedValue(new Map()),
-      getBuffers: jest.fn(),
       getProjectSettings: jest.fn(),
       getProgressSnapshots: jest.fn().mockResolvedValue([]),
       getEditableProgressSnapshots: jest.fn().mockResolvedValue([]),
@@ -93,7 +92,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 300,
         totalBaseManHours: 300,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -151,7 +149,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -204,7 +201,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 200,
         totalBaseManHours: 200,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -253,7 +249,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 300,
         totalBaseManHours: 300,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -291,7 +286,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: {
           progressMeasurementMethod: 'FIFTY_FIFTY',
         },
@@ -326,7 +320,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: {
           progressMeasurementMethod: 'FIFTY_FIFTY',
         },
@@ -349,7 +342,7 @@ describe('EvmService', () => {
       expect(result.progressMethod).toBe('ZERO_HUNDRED');
     });
 
-    it('バッファ時間をBACに含める（工数ベース）', async () => {
+    it('BACはタスクの基準工数だけで計算し、バッファを含めない（工数ベース）', async () => {
       const evaluationDate = new Date('2025-01-05');
       const tasks = [
         createMockTask({
@@ -364,10 +357,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [
-          { bufferHours: 20 },
-          { bufferHours: 30 },
-        ],
         settings: null,
       };
 
@@ -378,11 +367,11 @@ describe('EvmService', () => {
 
       const result = await evmService.calculateCurrentEvmMetrics(1, evaluationDate, 'hours');
 
-      // BAC: 100 + 20 + 30 = 150
-      expect(result.bac).toBe(150);
+      // BAC: タスクの基準工数 100（バッファは BAC に含めない）
+      expect(result.bac).toBe(100);
     });
 
-    it('バッファ時間をBACに含める（金額ベース）', async () => {
+    it('BACはタスクの基準工数×単価だけで計算し、バッファを含めない（金額ベース）', async () => {
       const evaluationDate = new Date('2025-01-05');
       const tasks = [
         createMockTask({
@@ -398,9 +387,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [
-          { bufferHours: 20 },
-        ],
         settings: null,
       };
 
@@ -411,9 +397,8 @@ describe('EvmService', () => {
 
       const result = await evmService.calculateCurrentEvmMetrics(1, evaluationDate, 'cost');
 
-      // BAC: (100 * 5000) + (20h × デフォルト単価5,000) = 600,000
-      // バッファは単価換算して加算する（設定なし時はAVERAGE_RATE→平均単価不明→デフォルト単価）
-      expect(result.bac).toBe(600000);
+      // BAC: 100 * 5000 = 500,000（バッファは BAC に含めない）
+      expect(result.bac).toBe(500000);
     });
 
     it('タスクが空の場合、すべての値が0になる', async () => {
@@ -423,7 +408,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 0,
         totalBaseManHours: 0,
         tasks: [],
-        buffers: [],
         settings: null,
       };
 
@@ -463,7 +447,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -501,7 +484,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -541,7 +523,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -581,7 +562,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -659,7 +639,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 1000,
         totalBaseManHours: 1000,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -702,7 +681,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 1000,
         totalBaseManHours: 1000,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -738,7 +716,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -785,7 +762,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 300,
         totalBaseManHours: 300,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -817,7 +793,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -957,7 +932,6 @@ describe('EvmService', () => {
         totalPlannedManHours: BAC,
         totalBaseManHours: BAC,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -1069,7 +1043,7 @@ describe('EvmService', () => {
         ];
         const wbsData: WbsEvmData = {
           wbsId: 1, projectId: 'proj-1', projectName: 'Test',
-          totalPlannedManHours: BAC, totalBaseManHours: BAC, tasks, buffers: [], settings: null,
+          totalPlannedManHours: BAC, totalBaseManHours: BAC, tasks, settings: null,
         };
         mockRepository.getWbsEvmData.mockResolvedValue(wbsData);
         mockRepository.getActualCostByDate.mockResolvedValue(new Map([['2025-03-07', 100]]));
@@ -1219,7 +1193,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: {
           projectId: 'proj-1',
           progressMeasurementMethod: 'SELF_REPORTED',
@@ -1260,7 +1233,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
       mockRepository.getWbsEvmData.mockResolvedValue(wbsData);
@@ -1360,7 +1332,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -1399,7 +1370,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 
@@ -1438,7 +1408,6 @@ describe('EvmService', () => {
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
-        buffers: [],
         settings: null,
       };
 

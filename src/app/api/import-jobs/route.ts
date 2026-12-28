@@ -81,22 +81,20 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// createdBy は受け付けない（認証のない cron 等から任意のユーザーIDを指定させない。存在しないIDは外部キー違反になる）
-const createImportJobSchema = z
-  .object({
-    type: z.enum(['WBS', 'GEPPO']),
-    wbsId: z.number().int().positive().optional(),
-    targetMonth: z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'targetMonth は YYYY-MM 形式で指定してください')
-      .optional(),
-    targetProjectIds: z.array(z.string()).optional(),
-    options: z.record(z.unknown()).optional(),
-  })
-  .refine((body) => body.type !== 'WBS' || body.wbsId !== undefined, {
-    message: 'WBSのインポートには wbsId が必要です',
-    path: ['wbsId'],
-  })
+// - WBS は受け付けない（タスクの正はシステム。ExcelのWBSは画面でプレビューを確認してから取り込む）
+// - createdBy は受け付けない（認証のない cron 等から任意のユーザーIDを指定させない。存在しないIDは外部キー違反になる）
+const createImportJobSchema = z.object({
+  type: z.literal('GEPPO', {
+    errorMap: () => ({ message: 'type は GEPPO を指定してください（WBSは画面からインポートします）' }),
+  }),
+  wbsId: z.number().int().positive().optional(),
+  targetMonth: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'targetMonth は YYYY-MM 形式で指定してください')
+    .optional(),
+  targetProjectIds: z.array(z.string()).optional(),
+  options: z.record(z.unknown()).optional(),
+})
 
 export async function POST(request: NextRequest) {
   try {
