@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { container } from '@/lib/inversify.config';
 import { SYMBOL } from '@/types/symbol';
 import type { IEvmService } from '@/applications/evm/evm-service';
-import type { EvmDashboardData } from '@/applications/evm/evm-dashboard-dto';
+import type { EvmBufferStatus, EvmDashboardData } from '@/applications/evm/evm-dashboard-dto';
 import type {
   IEvmTrendApplicationService,
   EvmTrendDto,
@@ -89,3 +89,17 @@ export async function getEvmTrend(
   }
 }
 
+/**
+ * バッファの判定と残り（工数）を返す。プロジェクト概要に表示する。
+ * 入力が不正・取得に失敗した場合は null を返す。
+ */
+export async function getBufferStatus(wbsId: number): Promise<EvmBufferStatus | null> {
+  const parsed = z.number().int().positive().safeParse(wbsId);
+  if (!parsed.success) return null;
+  try {
+    return await evmService.getBufferStatus(parsed.data);
+  } catch (error) {
+    console.error('Failed to get buffer status:', error);
+    return null;
+  }
+}

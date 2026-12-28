@@ -37,6 +37,24 @@ export function previousReviewDate(
 }
 
 /**
+ * 開始日から今日までの確認日を、開始日と今日を含めて古い順に返す。
+ * 確認日は今日からさかのぼって決めるので、「前回からの変化」や悪化トレンドの確認日とそろう。
+ */
+export function reviewDatesSince(
+  cycle: ProgressReviewCycle,
+  start: Date,
+  today: Date,
+  isBusinessDay: (date: Date) => boolean
+): Date[] {
+  const dates = [today];
+  while (dates[0].getTime() > start.getTime()) {
+    const previous = previousReviewDate(cycle, dates[0], isBusinessDay);
+    dates.unshift(previous.getTime() > start.getTime() ? previous : start);
+  }
+  return dates;
+}
+
+/**
  * 今日から前回の確認日を count 回さかのぼった確認日を、今日を含めて古い順に返す（count + 1 件）。
  * 悪化トレンドの検知で、サイクル単位の推移を求めるのに使う。
  */

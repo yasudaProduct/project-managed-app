@@ -393,6 +393,13 @@ export class BufferPlan {
     return { plan: this.replaceItem(item), item };
   }
 
+  /** スコープ変更で増えた範囲を対象に、バッファを追加したか */
+  hasBufferForScopeChange(scopeChangeId: number | undefined): boolean {
+    return this.items.some(
+      (item) => item.type === 'RATIO' && item.scopeChangeId === scopeChangeId
+    );
+  }
+
   private requireConfirmation(): BufferPlanConfirmation {
     if (this.confirmation === null) throw new BufferRuleError(NOT_CONFIRMED);
     return this.confirmation;

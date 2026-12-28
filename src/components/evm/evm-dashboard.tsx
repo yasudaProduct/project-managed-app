@@ -13,6 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EvmChart } from "./evm-chart";
 import { EvmMetricsCard } from "./evm-metrics-card";
 import { EvmBufferCard } from "./evm-buffer-card";
+import { EvmBufferBreakdownCard } from "./evm-buffer-breakdown-card";
+import { EvmBufferFeverChart } from "./evm-buffer-fever-chart";
 import { EvmBacBreakdownCard } from "./evm-bac-breakdown-card";
 import { EvmComparisonCard } from "./evm-comparison-card";
 import { EvmTrendAlert } from "./evm-trend-alert";
@@ -103,6 +105,7 @@ export function EvmDashboard({
   );
   const [buffer, setBuffer] = useState<EvmBufferStatus | null>(null);
   const [bacBreakdown, setBacBreakdown] = useState<EvmDashboardData["bacBreakdown"]>(null);
+  const [bufferMonitoring, setBufferMonitoring] = useState<EvmDashboardData["bufferMonitoring"]>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -192,6 +195,7 @@ export function EvmDashboard({
       setPreviousMetrics(result.data.comparison?.previousMetrics ?? null);
       setBuffer(result.data.buffer);
       setBacBreakdown(result.data.bacBreakdown);
+      setBufferMonitoring(result.data.bufferMonitoring);
       setLastLoadedAt(new Date());
     } catch (err) {
       console.error("Failed to load EVM data:", err);
@@ -559,7 +563,16 @@ export function EvmDashboard({
           wbsId={wbsId}
           buffer={buffer}
           calculationMode={calculationMode}
+          unbufferedScopeHours={bufferMonitoring?.unbufferedScopeHours}
         />
+      )}
+
+      {/* バッファの軌跡と消化の内訳（未確定のときと、フェーズ指定時は null） */}
+      {bufferMonitoring && buffer?.status === "CONFIRMED" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <EvmBufferFeverChart trajectory={bufferMonitoring.trajectory} margins={buffer} />
+          <EvmBufferBreakdownCard breakdown={bufferMonitoring.breakdown} calculationMode={calculationMode} />
+        </div>
       )}
 
       {/* BAC の内訳（未確定のときと、フェーズ指定時は null） */}

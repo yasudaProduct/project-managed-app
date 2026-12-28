@@ -12,6 +12,15 @@ const point = (
 
 /** フィーバーチャート（docs/specs/15-buffer.md 9章）。図は jsdom で描かれないため、同じ値を示す表で確かめる */
 describe("EvmBufferFeverChart", () => {
+  beforeAll(() => {
+    // jsdom にないため、図の大きさを測る仕組みだけを補う
+    global.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+
   const margins = { healthyMarginPt: 0, criticalMarginPt: 20 };
   const trajectory = [
     point("2026-10-20", 10, 0, "healthy"),

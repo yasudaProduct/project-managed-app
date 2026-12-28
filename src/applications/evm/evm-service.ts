@@ -6,16 +6,15 @@ import { TaskEvmData, type BusinessDayCounter } from '@/domains/evm/task-evm-dat
 import { CompanyCalendar } from '@/domains/calendar/company-calendar';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
 import { buildBacBreakdown } from '@/applications/plan-change/build-bac-breakdown';
+import { selectCurrentChanges } from '@/applications/plan-change/select-current-changes';
 import type { IPlanChangeRepository } from '@/applications/plan-change/iplan-change-repository';
 import type { BacBreakdownDto } from '@/applications/plan-change/plan-change-dto';
 import type { BufferLedger } from '@/domains/buffer/buffer-ledger';
-import {
-  evaluateBufferConsumption,
-  type BufferConsumption,
-  type BufferZoneMargins,
-} from '@/domains/buffer/buffer-consumption';
-import { DEFAULT_PROJECT_SETTINGS } from '@/types/project-settings';
-import { utcNextDayStartMs, addUtcMonthsClamped } from '@/utils/date-util';
+import type { BufferPlan } from '@/domains/buffer/buffer-plan';
+import type { PlanChange } from '@/domains/plan-change/plan-change';
+import { reviewDatesSince } from '@/domains/progress-review/previous-review-date';
+import { DEFAULT_PROGRESS_REVIEW_CYCLE } from '@/types/progress-review-cycle';
+import { calendarDateInTimeZone, utcNextDayStartMs, addUtcMonthsClamped } from '@/utils/date-util';
 import type { ProgressMeasurementMethod } from '@/types/progress-measurement';
 import { TASK_STATUSES, type TaskStatus } from '@/types/wbs';
 import type { EvmForecastMethod } from '@/types/evm-forecast-method';
@@ -24,6 +23,16 @@ import {
   serializeEvmDashboardData,
   type EvmDashboardData,
 } from '@/applications/evm/evm-dashboard-dto';
+import {
+  buildConsumptionBreakdown,
+  evaluateBuffer,
+  mapTaskAddedDates,
+  sumUnbufferedScopeHours,
+  toTrajectoryPoint,
+  type BufferMonitoring,
+  type BufferTrajectoryPoint,
+  type EvmBufferStatus,
+} from '@/applications/evm/buffer-monitoring';
 
 /**
  * EVM表示に適した日付範囲
@@ -106,7 +115,15 @@ type PhaseScope = {
   currentPhaseByTaskId: Map<number, number | null>;
 };
 
-/** 現在メトリクスとスケジュール予測（工数モード・プロジェクト設定の測定方式／予測方式） */
+/**
+ * 過去の日付のメトリクスを as-of 再構築する関数。
+ * isAdded を渡すと、その日にはまだなかったタスクを、スナップショットがない区間の代用から外す
+ */
+type AsOfMetricsFn = (evalDate: Date, ac: number, isAdded?: (taskId: number) => boolean) => EvmMetrics;
+
+/** バッファの台帳と、有効な確定に対する計画・計画変更の記録。未確定なら plan は null */
+type BufferRecords = { ledger: BufferLedger; plan: BufferPlan | null; changes: PlanChange[] };
+
 /** 現在の出来高と実績（工数） */
 export type CurrentProgressHours = {
   earnedHours: number;
@@ -115,6 +132,7 @@ export type CurrentProgressHours = {
   tasks: { taskId: number; phaseId: number | null; baseManHours: number; earnedHours: number }[];
 };
 
+/** 現在メトリクスとスケジュール予測（工数モード・プロジェクト設定の測定方式／予測方式） */
 export type EvmSummary = {
   currentMetrics: EvmMetrics;
   scheduleForecast: ScheduleForecast;
@@ -124,14 +142,6 @@ export type EvmSummary = {
 export type EvmComparison = {
   previousMetrics: EvmMetrics;
 };
-
-/**
- * バッファの消化と判定（docs/specs/15-buffer.md 9章）。量の単位は計算モードに合わせる。
- * 未確定のうちは確保量が決まっていないため、消化も判定も出さない
- */
-export type EvmBufferStatus =
-  | { status: 'UNCONFIRMED' }
-  | ({ status: 'CONFIRMED' } & BufferConsumption & BufferZoneMargins);
 
 export interface IEvmService {
   getEditableProgressSnapshots(wbsId: number): Promise<EditableProgressSnapshot[]>;
@@ -169,6 +179,8 @@ export interface IEvmService {
     buffer: EvmBufferStatus | null;
     /** BAC の内訳（計算モードによらず工数）。未確定のときと、フェーズを指定したときは null */
     bacBreakdown: BacBreakdownDto | null;
+    /** 軌跡・消化の内訳など。未確定のときと、フェーズを指定したときは null */
+    bufferMonitoring: BufferMonitoring | null;
   }>;
   getEvmDashboardDataSerialized(
     wbsId: number,
@@ -176,6 +188,8 @@ export interface IEvmService {
   ): Promise<EvmDashboardData>;
   /** バッファの操作に使う、現在の出来高と実績（工数モード。現在メトリクスと同じ値） */
   getCurrentProgressHours(wbsId: number, now?: Date): Promise<CurrentProgressHours>;
+  /** プロジェクト概要に出すバッファの状態（工数モード。ダッシュボードの既定の表示と同じ値） */
+  getBufferStatus(wbsId: number, now?: Date): Promise<EvmBufferStatus>;
   /** 現在メトリクスとスケジュール予測だけを求める軽量版（ポートフォリオ一覧用。時系列は計算しない） */
   getEvmSummary(wbsId: number, now?: Date): Promise<EvmSummary>;
   /**
@@ -350,6 +364,7 @@ export class EvmService implements IEvmService {
     /** フェーズを指定したときは null（バッファはフェーズに属さない） */
     buffer: EvmBufferStatus | null;
     bacBreakdown: BacBreakdownDto | null;
+    bufferMonitoring: BufferMonitoring | null;
   }> {
     const {
       calculationMode = 'hours',
@@ -467,12 +482,33 @@ export class EvmService implements IEvmService {
       { includeUnlinked: phaseId === undefined }
     );
 
-    // (9) バッファの消化と判定、BAC の内訳（WBS全体で見るため、フェーズ指定時は扱わない）
-    const ledger =
-      phaseId === undefined ? await this.bufferPlanRepository.findLedgerByWbsId(wbsId) : null;
-    const buffer = ledger && this.evaluateBuffer(ledger, currentMetrics, wbsData.settings);
-    const bacBreakdown =
-      ledger && (await this.loadBacBreakdown(wbsId, ledger, wbsData.totalBaseManHours));
+    // (9) バッファの消化と判定、BAC の内訳、監視（WBS全体で見るため、フェーズ指定時は扱わない）
+    const records = phaseId === undefined ? await this.loadBufferRecords(wbsId) : null;
+    const buffer = records && evaluateBuffer(records.ledger, currentMetrics, wbsData.settings);
+    const bacBreakdown = records?.plan?.confirmation
+      ? buildBacBreakdown({
+        initialHours: records.plan.confirmation.initialBacHours,
+        currentHours: wbsData.totalBaseManHours,
+        ledger: records.ledger,
+        changes: records.changes,
+      })
+      : null;
+    const bufferMonitoring: BufferMonitoring | null =
+      records?.plan && buffer?.status === 'CONFIRMED'
+        ? {
+          trajectory: await this.buildBufferTrajectory(
+            records, buffer, wbsData.settings, computeCumulativeAc, computeHistorical, now
+          ),
+          breakdown: buildConsumptionBreakdown({
+            plan: records.plan,
+            ledger: records.ledger,
+            overrun: buffer.overrun,
+            phases: phaseBreakdown,
+            calculationMode,
+          }),
+          unbufferedScopeHours: sumUnbufferedScopeHours(records.plan, records.changes),
+        }
+        : null;
 
     return {
       currentMetrics,
@@ -485,49 +521,57 @@ export class EvmService implements IEvmService {
       comparison,
       buffer,
       bacBreakdown,
+      bufferMonitoring,
     };
   }
 
-  /** 台帳から求めた量と、現在の超過（AC − EV）から、バッファの消化と判定を求める */
-  private evaluateBuffer(
-    { totals }: BufferLedger,
-    metrics: EvmMetrics,
-    settings: ProjectSettingsData | null
-  ): EvmBufferStatus {
-    if (totals === null) return { status: 'UNCONFIRMED' };
-
-    const margins: BufferZoneMargins = {
-      healthyMarginPt: settings?.bufferHealthyMarginPt ?? DEFAULT_PROJECT_SETTINGS.bufferHealthyMarginPt,
-      criticalMarginPt: settings?.bufferCriticalMarginPt ?? DEFAULT_PROJECT_SETTINGS.bufferCriticalMarginPt,
-    };
-    const consumption = evaluateBufferConsumption({
-      totals: metrics.calculationMode === 'cost' ? totals.amount : totals.hours,
-      ev: metrics.ev,
-      ac: metrics.ac,
-      bac: metrics.bac,
-      margins,
-    });
-    return { status: 'CONFIRMED', ...consumption, ...margins };
-  }
-
-  /** 当初BACと現在のBACの差を、有効な確定に対する取り崩しと計画変更の記録で説明する */
-  private async loadBacBreakdown(
-    wbsId: number,
-    ledger: BufferLedger,
-    currentHours: number
-  ): Promise<BacBreakdownDto | null> {
-    if (ledger.confirmationEntry === null) return null;
+  /** バッファの台帳を読む。計画と計画変更の記録は、確定しているときだけ読む */
+  private async loadBufferRecords(wbsId: number): Promise<BufferRecords> {
+    const ledger = await this.bufferPlanRepository.findLedgerByWbsId(wbsId);
+    if (ledger.confirmationEntry === null) return { ledger, plan: null, changes: [] };
     const [plan, changes] = await Promise.all([
       this.bufferPlanRepository.findByWbsId(wbsId),
       this.planChangeRepository.findByWbsId(wbsId),
     ]);
-    if (!plan?.confirmation) return null;
-    return buildBacBreakdown({
-      initialHours: plan.confirmation.initialBacHours,
-      currentHours,
-      ledger,
-      changes,
+    return { ledger, plan, changes: selectCurrentChanges(changes, ledger) };
+  }
+
+  /**
+   * フィーバーチャートの軌跡。確定日から今日まで、確認日ごとに、その時点の台帳と EVM から計算する。
+   * 点は保存しない（docs/specs/15-buffer.md 15章）。今日の点は、カードと同じ現在の値を使う
+   */
+  private async buildBufferTrajectory(
+    { ledger, changes }: BufferRecords,
+    current: EvmBufferStatus,
+    settings: ProjectSettingsData | null,
+    computeCumulativeAc: (evalDate: Date) => number,
+    computeHistorical: AsOfMetricsFn,
+    now: Date
+  ): Promise<BufferTrajectoryPoint[]> {
+    const today = calendarDateInTimeZone(now);
+    const confirmedOn = ledger.confirmationEntry?.entryDate ?? today;
+    const calendar = await this.loadCompanyCalendar(confirmedOn, today);
+    const pastDates = reviewDatesSince(
+      settings?.progressReviewCycle ?? DEFAULT_PROGRESS_REVIEW_CYCLE,
+      confirmedOn,
+      today,
+      (date) => !calendar.isCompanyHoliday(date)
+    ).slice(0, -1);
+
+    const addedDates = mapTaskAddedDates(ledger, changes);
+    const past = pastDates.flatMap((date) => {
+      const isAdded = (taskId: number) => (addedDates.get(taskId) ?? confirmedOn).getTime() <= date.getTime();
+      const metrics = computeHistorical(date, computeCumulativeAc(date), isAdded);
+      return toTrajectoryPoint(date, evaluateBuffer(ledger.asOf(date), metrics, settings));
     });
+    return [...past, ...toTrajectoryPoint(today, current)];
+  }
+
+  async getBufferStatus(wbsId: number, now: Date = new Date()): Promise<EvmBufferStatus> {
+    const ledger = await this.bufferPlanRepository.findLedgerByWbsId(wbsId);
+    if (ledger.totals === null) return { status: 'UNCONFIRMED' };
+    const { wbsData, currentMetrics } = await this.loadCurrentMetrics(wbsId, now);
+    return evaluateBuffer(ledger, currentMetrics, wbsData.settings);
   }
 
   async getPhaseForecastDates(
@@ -584,6 +628,19 @@ export class EvmService implements IEvmService {
   }
 
   async getEvmSummary(wbsId: number, now: Date = new Date()): Promise<EvmSummary> {
+    const { wbsData, currentMetrics, businessDayCounter } = await this.loadCurrentMetrics(wbsId, now);
+    const { calculationMode, progressMethod } = currentMetrics;
+    const scheduleForecast = this.computeScheduleForecast(
+      wbsData, currentMetrics.ev, this.computeDateRange(wbsData, now), now, calculationMode, progressMethod, businessDayCounter
+    );
+    return { currentMetrics, scheduleForecast };
+  }
+
+  /** 現在メトリクスだけを、工数モードとプロジェクト設定の測定方式／予測方式で求める */
+  private async loadCurrentMetrics(
+    wbsId: number,
+    now: Date
+  ): Promise<{ wbsData: WbsEvmData; currentMetrics: EvmMetrics; businessDayCounter?: BusinessDayCounter }> {
     const calculationMode: EvmCalculationMode = 'hours';
     const wbsData = await this.wbsEvmRepository.getWbsEvmData(wbsId, now);
     const method = wbsData.settings?.progressMeasurementMethod ?? 'SELF_REPORTED';
@@ -594,10 +651,7 @@ export class EvmService implements IEvmService {
     const currentMetrics = this.computeMetricsFromData(
       wbsData, now, computeCumulativeAc(now), calculationMode, method, fMethod, false, now, businessDayCounter
     );
-    const scheduleForecast = this.computeScheduleForecast(
-      wbsData, currentMetrics.ev, this.computeDateRange(wbsData, now), now, calculationMode, method, businessDayCounter
-    );
-    return { currentMetrics, scheduleForecast };
+    return { wbsData, currentMetrics, businessDayCounter };
   }
 
   async getCurrentProgressHours(wbsId: number, now: Date = new Date()): Promise<CurrentProgressHours> {
@@ -683,7 +737,7 @@ export class EvmService implements IEvmService {
     wbsData: WbsEvmData,
     dates: Date[],
     computeCumulativeAc: (evalDate: Date) => number,
-    computeHistorical: (evalDate: Date, ac: number) => EvmMetrics,
+    computeHistorical: AsOfMetricsFn,
     now: Date,
     calculationMode: EvmCalculationMode,
     method: ProgressMeasurementMethod,
@@ -894,14 +948,7 @@ export class EvmService implements IEvmService {
     }
     if (!isFinite(minMs) || !isFinite(maxMs)) return undefined;
 
-    const holidays = await this.wbsEvmRepository.getCompanyHolidays(
-      new Date(minMs),
-      new Date(maxMs)
-    );
-    const calendar = new CompanyCalendar(
-      7.5, // 稼働時間はisCompanyHoliday判定に影響しないためダミー値
-      holidays.map((date) => ({ date, name: '', type: 'COMPANY' as const }))
-    );
+    const calendar = await this.loadCompanyCalendar(new Date(minMs), new Date(maxMs));
 
     const startDay = Math.floor(minMs / MS_PER_DAY);
     const endDay = Math.floor(maxMs / MS_PER_DAY);
@@ -921,6 +968,15 @@ export class EvmService implements IEvmService {
 
     return (start: Date, end: Date) =>
       Math.max(0, cumAt(end.getTime()) - cumAt(start.getTime()));
+  }
+
+  /** 期間内の会社休日を読み、休日の判定に使う会社カレンダーを作る */
+  private async loadCompanyCalendar(from: Date, to: Date): Promise<CompanyCalendar> {
+    const holidays = await this.wbsEvmRepository.getCompanyHolidays(from, to);
+    return new CompanyCalendar(
+      7.5, // 稼働時間はisCompanyHoliday判定に影響しないためダミー値
+      holidays.map((date) => ({ date, name: '', type: 'COMPANY' as const }))
+    );
   }
 
   /**
@@ -1253,7 +1309,7 @@ export class EvmService implements IEvmService {
     fMethod: EvmForecastMethod,
     businessDayCounter?: BusinessDayCounter,
     phaseScope?: PhaseScope
-  ): (evalDate: Date, ac: number) => EvmMetrics {
+  ): AsOfMetricsFn {
     // taskId別のスナップショット配列（snapshotAt昇順。取得時点でソート済み）
     const snapshotsByTask = new Map<number, TaskProgressSnapshotRecord[]>();
     for (const s of snapshots) {
@@ -1269,7 +1325,7 @@ export class EvmService implements IEvmService {
     const allTaskIds = new Set<number>([...liveById.keys(), ...snapshotsByTask.keys()]);
     const thresholds = this.resolveThresholds(wbsData.settings);
 
-    return (evalDate: Date, ac: number): EvmMetrics => {
+    return (evalDate, ac, isAdded): EvmMetrics => {
       // 評価日 d の終了時刻 = 翌日00:00（UTC）。これ未満の最新スナップショットを d に反映。
       // 累積ACの日付キー（UTC暦日）と同一基準に揃え、サーバーTZ依存を排除する。
       const cutoffMs = utcNextDayStartMs(evalDate);
@@ -1307,7 +1363,7 @@ export class EvmService implements IEvmService {
         } else {
           // スナップショット未蓄積区間：ライブタスクで提案Cフォールバック（現行と同一）
           const live = liveById.get(taskId);
-          if (!live) continue;
+          if (!live || (isAdded && !isAdded(taskId))) continue;
           pv_base += live.getPlannedValueAtDate('BASE', evalDate, calculationMode, method, businessDayCounter);
           pv += live.getPlannedValueAtDate('YOTEI', evalDate, calculationMode, method, businessDayCounter);
           ev += live.getEarnedValue(evalDate, calculationMode, method, now);

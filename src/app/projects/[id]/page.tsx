@@ -10,7 +10,8 @@ import { getMilestones, listMilestoneForecasts } from "@/app/wbs/[id]/actions/mi
 import { listTaskDelays } from "@/app/wbs/[id]/actions/task-delay-actions";
 import { getDataFreshness } from "@/app/wbs/[id]/actions/data-freshness-actions";
 import { getPreviousReviewDate } from "@/app/wbs/[id]/actions/progress-review-actions";
-import { getEvmTrend } from "@/app/wbs/[id]/actions/evm-actions";
+import { getBufferStatus, getEvmTrend } from "@/app/wbs/[id]/actions/evm-actions";
+import { isPlanChangeRequired } from "@/app/wbs/[id]/actions/plan-change-actions";
 import { ArrowLeft, Edit } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,7 @@ export default async function ProjectPage({
   }
 
   // WBS関連のデータを取得
-  const [tasks, phases, assignees, milestones, settings, importSchedule] =
+  const [tasks, phases, assignees, milestones, settings, importSchedule, planChangeRequired] =
     await Promise.all([
       getTaskAll(latestWbs.id),
       getWbsPhases(latestWbs.id),
@@ -101,16 +102,19 @@ export default async function ProjectPage({
       getMilestones(latestWbs.id),
       getProjectSettings(projectId),
       getWbsImportSchedule(latestWbs.id),
+      isPlanChangeRequired(latestWbs.id),
     ]);
   // 期限間近の日数・前回の確認日はプロジェクト設定に依存するため、設定の取得後に判定する
   const previousReviewDate = await getPreviousReviewDate(settings.progressReviewCycle);
-  const [taskDelays, dataFreshness, milestoneForecasts, evmTrend, steadyWorkTasks] = await Promise.all([
+  const [taskDelays, dataFreshness, milestoneForecasts, evmTrend, steadyWorkTasks, bufferStatus] = await Promise.all([
     listTaskDelays(latestWbs.id, settings.deadlineAlertDays, previousReviewDate ?? undefined),
     getDataFreshness(latestWbs.id),
     listMilestoneForecasts(latestWbs.id),
     getEvmTrend(latestWbs.id, projectId),
     // 常設プロジェクトのみ定常枠タブを表示する
     project.kind === "STANDING" ? listSteadyWorkTasks(latestWbs.id) : Promise.resolve([]),
+    // 常設プロジェクトではバッファを使わない
+    project.kind === "STANDING" ? Promise.resolve(null) : getBufferStatus(latestWbs.id),
   ]);
 
   return (
@@ -129,6 +133,7 @@ export default async function ProjectPage({
         dataFreshness={dataFreshness}
         previousReviewDate={previousReviewDate}
         evmTrend={evmTrend}
+        bufferStatus={bufferStatus}
         importSchedule={importSchedule}
         defaultTab={tab}
         showEvm={true}
@@ -138,6 +143,7 @@ export default async function ProjectPage({
         progressReviewCycle={settings.progressReviewCycle}
         deadlineAlertDays={settings.deadlineAlertDays ?? 1}
         costOverrunThresholdPct={settings.costOverrunThresholdPct ?? 100}
+        planChangeRequired={planChangeRequired}
       />
     </div>
   );

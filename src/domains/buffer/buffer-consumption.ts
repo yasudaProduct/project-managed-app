@@ -77,6 +77,17 @@ export function evaluateBufferConsumption(input: BufferConsumptionInput): Buffer
   };
 }
 
+/**
+ * 着地見込み（docs/specs/15-buffer.md 9章）。完了時のバッファ残見込み = 未使用の枠 − max(0, EAC − BAC)。
+ * マイナスなら、今の効率のままでは足りない。unused・eac・bac は同じ単位で渡す
+ */
+export function forecastRemainingAtCompletion(
+  unused: number,
+  { eac, bac }: Readonly<{ eac: number; bac: number }>
+): number {
+  return roundHours(unused - Math.max(0, eac - bac));
+}
+
 /** 取り崩しの上限の判定。バッファ残以内／残を超えるが未使用の枠以内（警告）／枠を超える（不可） */
 export type DrawdownJudgement = 'WITHIN_REMAINING' | 'OVER_REMAINING' | 'OVER_UNUSED';
 

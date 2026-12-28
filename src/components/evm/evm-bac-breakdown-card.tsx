@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { BacBreakdownDto } from "@/applications/plan-change/plan-change-dto";
@@ -8,6 +7,7 @@ import { BUFFER_DRAWDOWN_CAUSE_LABELS } from "@/types/buffer";
 import { PLAN_CHANGE_CATEGORY_LABELS } from "@/types/plan-change";
 import { formatBufferHours, formatSignedHours } from "@/utils/buffer-format";
 import { formatDate } from "@/utils/date-util";
+import { BreakdownRow } from "./breakdown-row";
 
 /** BAC の内訳（docs/specs/15-buffer.md 8章）。当初BAC から現在の BAC までの差を、取り崩しと計画変更の記録で説明する */
 export function EvmBacBreakdownCard({ wbsId, breakdown }: { wbsId: number; breakdown: BacBreakdownDto }) {
@@ -23,7 +23,7 @@ export function EvmBacBreakdownCard({ wbsId, breakdown }: { wbsId: number; break
         </Link>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
-        <Row label="当初BAC" value={formatBufferHours(breakdown.initialHours)} />
+        <BreakdownRow label="当初BAC" value={formatBufferHours(breakdown.initialHours)} />
         {drawdown.entries.length > 0 && (
           <ExpandableRow
             label="バッファの取り崩し"
@@ -56,7 +56,7 @@ export function EvmBacBreakdownCard({ wbsId, breakdown }: { wbsId: number; break
         )}
         {breakdown.unexplainedHours !== 0 && (
           <>
-            <Row
+            <BreakdownRow
               label={<span className="text-destructive">理由の記録がない差</span>}
               value={formatSignedHours(breakdown.unexplainedHours)}
             />
@@ -68,7 +68,7 @@ export function EvmBacBreakdownCard({ wbsId, breakdown }: { wbsId: number; break
           </>
         )}
         <div className="border-t pt-2 font-semibold">
-          <Row label="現在のBAC" value={formatBufferHours(breakdown.currentHours)} />
+          <BreakdownRow label="現在のBAC" value={formatBufferHours(breakdown.currentHours)} />
         </div>
       </CardContent>
     </Card>
@@ -98,14 +98,5 @@ function ExpandableRow({ label, hours, records }: { label: string; hours: number
         ))}
       </ul>
     </details>
-  );
-}
-
-function Row({ label, value }: { label: ReactNode; value: string }) {
-  return (
-    <div className="flex justify-between" data-breakdown-row>
-      {typeof label === "string" ? <span>{label}</span> : label}
-      <span>{value}</span>
-    </div>
   );
 }

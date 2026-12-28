@@ -105,6 +105,12 @@ export class EvmMetrics {
     }
   }
 
+  // EAC を完了時の予測として使えるか
+  // 残作業があるのに ETC が 0 になるのは、効率指標が 0（実績があるのに出来高がない）で算出できないときだけ
+  get isForecastable(): boolean {
+    return this.etc > 0 || this.ev >= this.bac;
+  }
+
   // Variance At Completion (完了時差異予測)
   // BAC - EAC
   get vac(): number {
