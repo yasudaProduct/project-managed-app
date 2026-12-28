@@ -20,6 +20,10 @@ export interface ProjectSettingsData {
   forecastCalculationMethod: ForecastCalculationMethod;
   evmForecastMethod: EvmForecastMethod;
   evmBufferCostMethod: EvmBufferCostMethod;
+  /** バッファの判定：消化率が「出来高率 ＋ この値(pt)」以下なら健全 */
+  bufferHealthyMarginPt: number;
+  /** バッファの判定：消化率が「出来高率 ＋ この値(pt)」を超えたら危険 */
+  bufferCriticalMarginPt: number;
   evmPvDistribution: EvmPvDistribution;
   evmHealthyThresholdPct: number;
   evmWarningThresholdPct: number;
@@ -34,6 +38,8 @@ export const DEFAULT_PROJECT_SETTINGS: Omit<ProjectSettingsData, "projectId"> = 
   forecastCalculationMethod: "REALISTIC",
   evmForecastMethod: "CPI_ONLY",
   evmBufferCostMethod: "AVERAGE_RATE",
+  bufferHealthyMarginPt: 0,
+  bufferCriticalMarginPt: 20,
   evmPvDistribution: "CALENDAR",
   evmHealthyThresholdPct: 90,
   evmWarningThresholdPct: 80,
@@ -60,6 +66,10 @@ export function withProjectSettingsDefaults(
     evmForecastMethod: settings?.evmForecastMethod ?? DEFAULT_PROJECT_SETTINGS.evmForecastMethod,
     evmBufferCostMethod:
       settings?.evmBufferCostMethod ?? DEFAULT_PROJECT_SETTINGS.evmBufferCostMethod,
+    bufferHealthyMarginPt:
+      settings?.bufferHealthyMarginPt ?? DEFAULT_PROJECT_SETTINGS.bufferHealthyMarginPt,
+    bufferCriticalMarginPt:
+      settings?.bufferCriticalMarginPt ?? DEFAULT_PROJECT_SETTINGS.bufferCriticalMarginPt,
     evmPvDistribution:
       settings?.evmPvDistribution ?? DEFAULT_PROJECT_SETTINGS.evmPvDistribution,
     evmHealthyThresholdPct:

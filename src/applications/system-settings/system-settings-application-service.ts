@@ -2,6 +2,7 @@ import { injectable, inject } from 'inversify';
 import type { ISystemSettingsRepository } from './isystem-settings-repository';
 import { SystemSettings } from '@/domains/system-settings/system-settings';
 import { SYMBOL } from '@/types/symbol';
+import type { BufferProbabilityPcts } from '@/types/buffer';
 
 /**
  * システム設定アプリケーションサービスのインターフェース
@@ -12,6 +13,8 @@ export interface ISystemSettingsApplicationService {
     standardWorkingHours: number,
     defaultUserCostPerHour: number | null
   ): Promise<void>;
+  /** バッファの発生確率の値だけを更新する（登録済みの明細の値は変わらない） */
+  updateBufferProbabilityPcts(pcts: BufferProbabilityPcts): Promise<void>;
 }
 
 /**
@@ -33,10 +36,19 @@ export class SystemSettingsApplicationService
     standardWorkingHours: number,
     defaultUserCostPerHour: number | null
   ): Promise<void> {
+    const current = await this.systemSettingsRepository.get();
     const settings = SystemSettings.create(
       standardWorkingHours,
-      defaultUserCostPerHour
+      defaultUserCostPerHour,
+      current.bufferProbabilityPcts
     );
     await this.systemSettingsRepository.update(settings);
+  }
+
+  async updateBufferProbabilityPcts(pcts: BufferProbabilityPcts): Promise<void> {
+    const current = await this.systemSettingsRepository.get();
+    await this.systemSettingsRepository.update(
+      SystemSettings.create(current.standardWorkingHours, current.defaultUserCostPerHour, pcts)
+    );
   }
 }

@@ -10,7 +10,13 @@ export type BufferPlanStatus = 'PLANNING' | 'CONFIRMED';
 export type BufferItemType = 'RISK' | 'RATIO';
 
 /** 発生確率の段階（高／中／低） */
-export type BufferProbabilityLevel = 'HIGH' | 'MEDIUM' | 'LOW';
+export const BUFFER_PROBABILITY_LEVELS = ['HIGH', 'MEDIUM', 'LOW'] as const;
+export type BufferProbabilityLevel = (typeof BUFFER_PROBABILITY_LEVELS)[number];
+
+/** 発生確率の段階ごとの値(%)。システム全体で1つだけ持つ */
+export type BufferProbabilityPcts = Readonly<Record<BufferProbabilityLevel, number>>;
+
+export const DEFAULT_BUFFER_PROBABILITY_PCTS: BufferProbabilityPcts = { HIGH: 70, MEDIUM: 40, LOW: 10 };
 
 /** 台帳の種類 */
 export type BufferLedgerEntryType =
