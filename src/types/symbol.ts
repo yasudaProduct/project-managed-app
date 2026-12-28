@@ -135,6 +135,7 @@ export const SYMBOL = {
     IBufferPlanRepository: Symbol.for('IBufferPlanRepository'),
     IBufferPlanApplicationService: Symbol.for('IBufferPlanApplicationService'),
     IPlanChangeRepository: Symbol.for('IPlanChangeRepository'),
+    IPlanChangeApplicationService: Symbol.for('IPlanChangeApplicationService'),
 
     // Infrastructure
     PrismaClient: Symbol.for('PrismaClient'),

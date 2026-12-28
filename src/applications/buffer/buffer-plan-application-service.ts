@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify';
 import type { IProjectSettingsRepository } from '@/applications/project-settings/iproject-settings-repository';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
 import type { IPhaseRepository } from '@/applications/task/iphase-repository';
+import { findUserDisplayNames } from '@/applications/user/find-user-display-names';
 import type { IUserRepository } from '@/applications/user/iuser-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
@@ -217,9 +218,10 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
   }
 
   private async toHistory(entries: ReadonlyArray<BufferLedgerEntry>): Promise<BufferLedgerEntryDto[]> {
-    const userIds = [...new Set(entries.map((entry) => entry.decidedBy))];
-    const users = await Promise.all(userIds.map((id) => this.userRepository.findById(id)));
-    const displayNames = new Map(userIds.map((id, index) => [id, users[index]?.displayName]));
+    const displayNameOf = await findUserDisplayNames(
+      this.userRepository,
+      entries.map((entry) => entry.decidedBy)
+    );
     return entries.map((entry) => ({
       id: entry.id ?? 0,
       type: entry.type,
@@ -227,7 +229,7 @@ export class BufferPlanApplicationService implements IBufferPlanApplicationServi
       hours: entry.hours,
       amount: entry.amount,
       reason: entry.reason,
-      decidedBy: displayNames.get(entry.decidedBy) ?? entry.decidedBy,
+      decidedBy: displayNameOf(entry.decidedBy),
     }));
   }
 

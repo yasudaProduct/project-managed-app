@@ -189,6 +189,7 @@ import { BufferPlanRepository } from '@/infrastructures/buffer/buffer-plan-repos
 import { BufferPlanApplicationService, type IBufferPlanApplicationService } from '@/applications/buffer/buffer-plan-application-service';
 import type { IPlanChangeRepository } from '@/applications/plan-change/iplan-change-repository';
 import { PlanChangeRepository } from '@/infrastructures/plan-change/plan-change-repository';
+import { PlanChangeApplicationService, type IPlanChangeApplicationService } from '@/applications/plan-change/plan-change-application-service';
 import { IStandingWorkApplicationService, StandingWorkApplicationService } from '@/applications/standing-work/standing-work-application-service';
 import { TargetWbsQueryRepository } from '@/infrastructures/cross-wbs-workload/target-wbs-query-repository';
 
@@ -265,6 +266,7 @@ container.bind<ISteadyWorkPlanRepository>(SYMBOL.ISteadyWorkPlanRepository).to(S
 container.bind<IBufferPlanRepository>(SYMBOL.IBufferPlanRepository).to(BufferPlanRepository).inSingletonScope();
 container.bind<IBufferPlanApplicationService>(SYMBOL.IBufferPlanApplicationService).to(BufferPlanApplicationService).inSingletonScope();
 container.bind<IPlanChangeRepository>(SYMBOL.IPlanChangeRepository).to(PlanChangeRepository).inSingletonScope();
+container.bind<IPlanChangeApplicationService>(SYMBOL.IPlanChangeApplicationService).to(PlanChangeApplicationService).inSingletonScope();
 container.bind<IStandingWorkApplicationService>(SYMBOL.IStandingWorkApplicationService).to(StandingWorkApplicationService).inSingletonScope();
 
 

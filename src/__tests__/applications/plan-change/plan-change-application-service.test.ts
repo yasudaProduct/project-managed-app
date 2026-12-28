@@ -141,7 +141,7 @@ describe('PlanChangeApplicationService', () => {
       WbsAssignee.createFromDb({ id: 5, wbsId, userId: 'u5', userName: '担当 五郎', rate: 1, costPerHour: 7000, seq: 1 }),
     ]);
     userRepository.findById.mockImplementation(async (id: string) =>
-      id === 'pm-1' ? User.createFromDb({ id, name: 'pm', displayName: 'PM 太郎', email: 'pm@example.com' }) : null
+      id === 'pm-1' ? User.createFromDb({ id, name: 'pm', displayName: 'PM 太郎', email: 'pm@example.com', costPerHour: 5000 }) : null
     );
     service = new PlanChangeApplicationService(
       planChangeRepository,
