@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { getMockData } from "./mock-data";
 import { seedBufferPlans } from "./seed-buffer-plans";
+import { seedPlanChanges } from "./seed-plan-changes";
 import { phases } from "../src/data/phases";
 import { users } from "../src/data/users";
 import prisma from "../src/lib/prisma/prisma";
@@ -388,6 +389,7 @@ async function main() {
     }
 
     await seedBufferPlans();
+    await seedPlanChanges();
 
     console.log("✅シードデータの挿入とシーケンス再調整が完了しました");
 
