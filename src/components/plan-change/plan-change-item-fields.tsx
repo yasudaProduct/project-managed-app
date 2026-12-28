@@ -3,11 +3,11 @@
 import { X } from "lucide-react";
 import type { Control } from "react-hook-form";
 import type { PlanChangeTaskDto } from "@/applications/plan-change/plan-change-dto";
-import { DatePicker } from "@/components/date-picker";
+import { DateFormField } from "@/components/form/date-form-field";
+import { IdSelectFormField } from "@/components/form/id-select-form-field";
 import { TextFormField } from "@/components/form/text-form-field";
 import { Button } from "@/components/ui/button";
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { PLAN_CHANGE_ITEM_TYPE_LABELS } from "@/types/plan-change";
 import { formatSignedHours } from "@/utils/buffer-format";
 import { formatBaseline } from "./format-baseline";
@@ -59,8 +59,8 @@ export function PlanChangeItemFields({
       {item.type === "ADD" ? (
         <div className="grid items-start gap-4 md:grid-cols-3">
           <TextFormField control={control} name={`items.${index}.name`} label="タスク名" />
-          <IdSelectField control={control} name={`items.${index}.phaseId`} label="工程" options={phases} />
-          <IdSelectField
+          <IdSelectFormField control={control} name={`items.${index}.phaseId`} label="工程" options={phases} />
+          <IdSelectFormField
             control={control}
             name={`items.${index}.assigneeId`}
             label="担当者"
@@ -101,8 +101,8 @@ export function PlanChangeItemFields({
 
       {(item.type === "ADD" || selectedTask) && item.type !== "REMOVE" && (
         <div className="grid items-start gap-4 md:grid-cols-3">
-          <DateField control={control} name={`items.${index}.baseline.startDate`} label="基準開始日" />
-          <DateField control={control} name={`items.${index}.baseline.endDate`} label="基準終了日" />
+          <DateFormField control={control} name={`items.${index}.baseline.startDate`} label="基準開始日" />
+          <DateFormField control={control} name={`items.${index}.baseline.endDate`} label="基準終了日" />
           <TextFormField
             control={control}
             name={`items.${index}.baseline.manHours`}
@@ -112,79 +112,5 @@ export function PlanChangeItemFields({
         </div>
       )}
     </div>
-  );
-}
-
-/** 日付（YYYY/MM/DD）の入力欄 */
-export function DateField({
-  control,
-  name,
-  label,
-}: {
-  control: Control<PlanChangeFormValues>;
-  name: "approval.approvedOn" | `items.${number}.baseline.${"startDate" | "endDate"}`;
-  label: string;
-}) {
-  return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}</FormLabel>
-          <DatePicker field={field} />
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
-}
-
-/** 未選択（null）を表す選択値 */
-const NONE = "none";
-
-function IdSelectField({
-  control,
-  name,
-  label,
-  options,
-  emptyLabel,
-}: {
-  control: Control<PlanChangeFormValues>;
-  name: `items.${number}.${"phaseId" | "assigneeId"}`;
-  label: string;
-  options: Option[];
-  /** 選ばないことを表す選択肢。なければ、必ず選ぶ項目とする */
-  emptyLabel?: string;
-}) {
-  return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}</FormLabel>
-          <Select
-            value={field.value === null ? (emptyLabel ? NONE : "") : String(field.value)}
-            onValueChange={(value) => field.onChange(value === NONE ? null : Number(value))}
-          >
-            <FormControl>
-              <SelectTrigger>
-                <SelectValue placeholder="選択してください" />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent>
-              {emptyLabel && <SelectItem value={NONE}>{emptyLabel}</SelectItem>}
-              {options.map((option) => (
-                <SelectItem key={option.id} value={String(option.id)}>
-                  {option.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
   );
 }

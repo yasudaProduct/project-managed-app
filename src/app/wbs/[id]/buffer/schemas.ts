@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { BUFFER_PROBABILITY_LEVELS, BUFFER_RISK_STATUSES } from '@/types/buffer';
-import { scopeChangeApprovalSchema } from '../plan-changes/schemas';
-import { positiveNumber, requiredId, requiredText, utcDate } from '../schemas';
+import { scopeChangeApprovalFormSchema, scopeChangeApprovalSchema } from '../plan-changes/schemas';
+import { positiveNumber, requiredId, requiredText, slashDate, utcDate } from '../schemas';
 
 const RATIO_MESSAGE = '比率は0より大きく100以下の数値で入力してください';
 const IMPACT_MESSAGE = '影響工数は0より大きい数値で入力してください';
@@ -55,37 +55,72 @@ const scopeChangeRatioItemSchema = ratioBufferItemSchema.omit({ phaseId: true })
   scopeChangeId: requiredId('対象のスコープ変更を選択してください'),
 });
 
+/** 追加の理由と承認。日付の受け取り方だけが、フォームと Server Action で違う（以下も同じ） */
+const createAdditionApproval = (date: typeof utcDate | typeof slashDate) => ({
+  reason: requiredText('追加の理由'),
+  approver: requiredText('承認者'),
+  approvedOn: date('承認日'),
+});
+
 /** 追加。確保量との関係など、台帳や明細の状態によるルールはドメインで検証する（以下の操作も同じ） */
 export const bufferAdditionSchema = z.object({
   planVersion,
   item: z.discriminatedUnion('type', [riskBufferItemSchema, ratioBufferItemSchema, scopeChangeRatioItemSchema]),
-  reason: requiredText('追加の理由'),
-  approver: requiredText('承認者'),
-  approvedOn: utcDate('承認日'),
+  ...createAdditionApproval(utcDate),
 });
 
+/** 追加の画面のフォーム。明細の項目と承認を1階層で持つ */
+const additionFormFields = createAdditionApproval(slashDate);
+export const bufferAdditionFormSchema = z.discriminatedUnion('type', [
+  riskBufferItemSchema.extend(additionFormFields),
+  ratioBufferItemSchema.extend(additionFormFields),
+  scopeChangeRatioItemSchema.extend(additionFormFields),
+]);
+
+const createDrawdownSchema = (date: typeof utcDate | typeof slashDate) =>
+  z.object({
+    hours: positiveNumber(HOURS_MESSAGE),
+    cause: z.discriminatedUnion(
+      'type',
+      [
+        z.object({ type: z.literal('RISK_OCCURRENCE'), itemId: requiredId('発生したリスクを選択してください') }),
+        z.object({ type: z.literal('OMISSION') }),
+      ],
+      { errorMap: () => ({ message: '理由の区分を選択してください' }) }
+    ),
+    reason: requiredText('理由'),
+    task: z.object({
+      name: requiredText('タスク名'),
+      phaseId: requiredId('工程を選択してください'),
+      assigneeId: requiredId().nullable(),
+      startDate: date('予定開始日'),
+      endDate: date('予定終了日'),
+    }),
+    acceptsShortage: z.boolean(),
+  });
+
 /** 取り崩し */
-export const bufferDrawdownSchema = z.object({
-  planVersion,
-  hours: positiveNumber(HOURS_MESSAGE),
-  cause: z.discriminatedUnion(
-    'type',
-    [
-      z.object({ type: z.literal('RISK_OCCURRENCE'), itemId: requiredId('発生したリスクを選択してください') }),
-      z.object({ type: z.literal('OMISSION') }),
-    ],
-    { errorMap: () => ({ message: '理由の区分を選択してください' }) }
-  ),
-  reason: requiredText('理由'),
-  task: z.object({
-    name: requiredText('タスク名'),
-    phaseId: requiredId('工程を選択してください'),
-    assigneeId: requiredId().nullable(),
-    startDate: utcDate('予定開始日'),
-    endDate: utcDate('予定終了日'),
-  }),
-  acceptsShortage: z.boolean(),
-});
+export const bufferDrawdownSchema = createDrawdownSchema(utcDate).extend({ planVersion });
+
+/** 取り崩しの画面のフォーム。画面に示している上限も確かめる（登録するときに、サーバー側で計算し直して判定する） */
+export const createBufferDrawdownFormSchema = (limits: { unusedHours: number; remainingHours: number }) =>
+  createDrawdownSchema(slashDate).superRefine(({ hours, acceptsShortage }, context) => {
+    if (hours > limits.unusedHours) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['hours'],
+        message: `未使用の枠（${limits.unusedHours}h）を超えるため、取り崩せません。先に「追加」で確保量を増やしてください`,
+      });
+    } else if (hours > limits.remainingHours && !acceptsShortage) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['acceptsShortage'],
+        message: 'バッファ残を超えることを確認してください',
+      });
+    }
+  });
+
+const HANDLING_ERROR = { errorMap: () => ({ message: '作ったタスクの扱いを選択してください' }) };
 
 /** 取り崩しの取り消し */
 export const bufferDrawdownCancelSchema = cancelReasonSchema.extend({
@@ -97,9 +132,19 @@ export const bufferDrawdownCancelSchema = cancelReasonSchema.extend({
       z.object({ handling: z.literal('DELETE') }),
       z.object({ handling: z.literal('RECLASSIFY'), approval: scopeChangeApprovalSchema }),
     ],
-    { errorMap: () => ({ message: '作ったタスクの扱いを選択してください' }) }
+    HANDLING_ERROR
   ),
 });
+
+/** 取り崩しの取り消しの画面のフォーム。承認は、タスクを残すときだけ入力する */
+export const bufferDrawdownCancelFormSchema = z.discriminatedUnion(
+  'handling',
+  [
+    cancelReasonSchema.extend({ handling: z.literal('DELETE') }),
+    cancelReasonSchema.extend({ handling: z.literal('RECLASSIFY'), approval: scopeChangeApprovalFormSchema }),
+  ],
+  HANDLING_ERROR
+);
 
 /** 解放 */
 export const bufferReleaseSchema = z.object({
@@ -109,6 +154,14 @@ export const bufferReleaseSchema = z.object({
   reason: requiredText('解放の理由'),
 });
 
+/** 解放の画面のフォーム。画面に示している上限も確かめる */
+export const createBufferReleaseFormSchema = (releasableHours: number) =>
+  bufferReleaseSchema.pick({ reason: true }).extend({
+    hours: positiveNumber(HOURS_MESSAGE).pipe(
+      z.number().max(releasableHours, `この明細で解放できるのは、${releasableHours}h までです`)
+    ),
+  });
+
 /** 見直し */
 export const bufferRiskReviewSchema = z.object({
   planVersion,
@@ -116,3 +169,6 @@ export const bufferRiskReviewSchema = z.object({
   status: z.enum(BUFFER_RISK_STATUSES, { message: '状態を選択してください' }),
   probabilityLevel,
 });
+
+/** 見直しの画面のフォーム */
+export const bufferRiskReviewFormSchema = bufferRiskReviewSchema.pick({ status: true, probabilityLevel: true });

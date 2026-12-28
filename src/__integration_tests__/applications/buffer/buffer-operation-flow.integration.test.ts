@@ -210,7 +210,12 @@ describe('バッファの操作の流れ（統合）', () => {
 
     const { balance, items } = await load();
     expect(balance).toMatchObject({ securedHours: 190, releasedHours: 70, unusedHours: 120 });
-    expect(items.find((item) => item.itemId === itemId)).toEqual({ itemId, requiredHours: 0, releasableHours: 0 });
+    expect(items.find((item) => item.itemId === itemId)).toEqual({
+      itemId,
+      releasedHours: 70,
+      requiredHours: 0,
+      releasableHours: 0,
+    });
     const { history, canCancelConfirmation } = await bufferPlans.getBufferPlan(wbsId);
     expect(history.map(({ type }) => type)).toEqual([
       'CONFIRM', 'DRAWDOWN', 'DRAWDOWN', 'DRAWDOWN_CANCEL', 'DRAWDOWN_CANCEL', 'ADDITION', 'RELEASE',

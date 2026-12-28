@@ -1,12 +1,13 @@
 import type { PlanChangeTaskDto, TaskBaselineDto } from "@/applications/plan-change/plan-change-dto";
 import type { PlanChangeCategory, PlanChangeItemType } from "@/types/plan-change";
 import { utcDateKey } from "@/utils/date-util";
+import { EMPTY_APPROVAL, type ScopeChangeApprovalFormValues } from "./scope-change-approval-fields";
 
 /** 登録フォームの値。日付（YYYY/MM/DD）と工数は、入力欄の文字列のまま持つ */
 export type PlanChangeFormValues = {
   category: PlanChangeCategory | "";
   /** スコープ変更のときだけ入力する */
-  approval: { isPaid: "PAID" | "FREE" | ""; approver: string; approvedOn: string };
+  approval: ScopeChangeApprovalFormValues;
   description: string;
   items: PlanChangeItemFormValues[];
 };
@@ -30,7 +31,7 @@ const EMPTY_BASELINE: BaselineFormValues = { startDate: "", endDate: "", manHour
 
 export const EMPTY_FORM_VALUES: PlanChangeFormValues = {
   category: "",
-  approval: { isPaid: "", approver: "", approvedOn: "" },
+  approval: EMPTY_APPROVAL,
   description: "",
   items: [],
 };

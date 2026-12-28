@@ -98,8 +98,8 @@ export type BufferOperationsDto = TaskInputOptions & {
     /** バッファ残 − 残っているリスク。マイナスなら足りない */
     differenceHours: number;
   };
-  /** 明細ごとの、現在の必要量と、解放できる上限 */
-  items: { itemId: number; requiredHours: number; releasableHours: number }[];
+  /** 明細ごとの、解放済みの工数、現在の必要量、解放できる上限 */
+  items: { itemId: number; releasedHours: number; requiredHours: number; releasableHours: number }[];
   /** 「追加」の対象に選べるスコープ変更（新しい順） */
   scopeChanges: {
     id: number;

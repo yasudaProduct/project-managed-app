@@ -12,7 +12,9 @@ jest.mock("@/app/wbs/[id]/actions/buffer-actions", () => ({
   confirmBufferPlan: jest.fn(),
   cancelBufferConfirmation: jest.fn(),
 }));
+jest.mock("@/app/wbs/[id]/actions/buffer-operation-actions", () => ({}));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
+jest.mock("next/navigation", () => ({ useRouter: () => ({ replace: jest.fn(), refresh: jest.fn() }) }));
 
 import {
   addBufferItem,
@@ -130,6 +132,8 @@ describe("BufferPlanContent", () => {
         wbsId={3}
         wbsName="基幹刷新"
         plan={plan}
+        operations={null}
+        initialScopeChangeId={null}
         phases={[
           { id: 10, name: "製造" },
           { id: 20, name: "テスト" },

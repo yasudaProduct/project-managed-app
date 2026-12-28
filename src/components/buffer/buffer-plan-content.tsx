@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus } from "lucide-react";
 import { deleteBufferItem } from "@/app/wbs/[id]/actions/buffer-actions";
+import type { BufferOperationsDto } from "@/applications/buffer/buffer-operation-dto";
 import type { BufferItemDto, BufferPlanDto } from "@/applications/buffer/buffer-plan-dto";
 import { runAction } from "@/components/form/run-action";
 import {
@@ -21,32 +23,73 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EVM_BUFFER_COST_METHOD_LABELS } from "@/types/evm-buffer-cost-method";
 import { formatBufferAmount, formatBufferHours, formatYen } from "@/utils/buffer-format";
+import { BufferBalanceCard } from "./buffer-balance-card";
 import { BufferCancelConfirmationDialog } from "./buffer-cancel-confirmation-dialog";
 import { BufferConfirmDialog } from "./buffer-confirm-dialog";
 import { BufferHistoryTable } from "./buffer-history-table";
+import { ConfirmedItemActions, PlanningItemActions } from "./buffer-item-actions";
 import { BufferItemDialog, type BufferItemDialogTarget } from "./buffer-item-dialog";
 import { BufferItemTable } from "./buffer-item-table";
+import { BufferOperationDialog, type BufferOperation } from "./buffer-operation-dialog";
+import { SummaryValue } from "./summary-value";
 
 type BufferPlanContentProps = {
   wbsId: number;
   wbsName: string;
   /** 保存すると Server Action が画面を再検証し、最新の値が渡し直される */
   plan: BufferPlanDto;
+  /** 確定後の操作に必要な情報。未確定なら null */
+  operations: BufferOperationsDto | null;
+  /** スコープ変更の登録から続けて開いたときの、そのスコープ変更。増えた範囲のバッファの追加から始める */
+  initialScopeChangeId: number | null;
   phases: { id: number; name: string }[];
   /** 確定と取り消しを使えるか（機能フラグ） */
   confirmationEnabled: boolean;
 };
 
-/** バッファの明細画面（docs/specs/15-buffer.md 5章・6章） */
-export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEnabled }: BufferPlanContentProps) {
+/** バッファの明細画面（docs/specs/15-buffer.md 5〜7章） */
+export function BufferPlanContent({
+  wbsId,
+  wbsName,
+  plan,
+  operations,
+  initialScopeChangeId,
+  phases,
+  confirmationEnabled,
+}: BufferPlanContentProps) {
+  const router = useRouter();
   const [itemDialogTarget, setItemDialogTarget] = useState<BufferItemDialogTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BufferItemDto | null>(null);
   const [openDialog, setOpenDialog] = useState<"confirm" | "cancel" | null>(null);
+  const [operation, setOperation] = useState<BufferOperation | null>(() =>
+    operations?.scopeChanges.some(({ id }) => id === initialScopeChangeId)
+      ? { type: "ADDITION", scopeChangeId: initialScopeChangeId }
+      : null
+  );
   const isPlanning = plan.status === "PLANNING";
 
   const deleteItem = async (item: BufferItemDto) => {
     await runAction(() => deleteBufferItem(wbsId, item.id), "明細を削除しました");
     setDeleteTarget(null);
+  };
+
+  const renderPlanningActions = (item: BufferItemDto) => (
+    <PlanningItemActions item={item} onEdit={setItemDialogTarget} onDelete={setDeleteTarget} />
+  );
+  const renderConfirmedActions = (item: BufferItemDto) => (
+    <ConfirmedItemActions
+      item={item}
+      releasableHours={operations?.items.find(({ itemId }) => itemId === item.id)?.releasableHours ?? 0}
+      onReview={(target) => setOperation({ type: "REVIEW", item: target })}
+      onRelease={(target) => setOperation({ type: "RELEASE", item: target })}
+    />
+  );
+  const renderItemActions = isPlanning ? renderPlanningActions : operations ? renderConfirmedActions : undefined;
+
+  const closeOperation = () => {
+    setOperation(null);
+    // 読み込み直したときに、もう一度開かないようにする
+    if (initialScopeChangeId !== null) router.replace(`/wbs/${wbsId}/buffer`, { scroll: false });
   };
 
   return (
@@ -85,7 +128,7 @@ export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEn
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-            <SummaryValue label="確保量" value={formatBufferHours(plan.securedHours)} />
+            {!operations && <SummaryValue label="確保量" value={formatBufferHours(plan.securedHours)} />}
             <SummaryValue label="現在のBAC" value={formatBufferHours(plan.bacHours)} />
             {plan.confirmation && (
               <>
@@ -102,6 +145,15 @@ export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEn
           </dl>
         </CardContent>
       </Card>
+
+      {operations && (
+        <BufferBalanceCard
+          balance={operations.balance}
+          reserve={operations.reserve}
+          onDrawDown={() => setOperation({ type: "DRAWDOWN" })}
+          onAdd={() => setOperation({ type: "ADDITION", scopeChangeId: null })}
+        />
+      )}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -123,9 +175,8 @@ export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEn
           <BufferItemTable
             items={plan.items}
             securedHours={plan.securedHours}
-            isEditable={isPlanning}
-            onEdit={setItemDialogTarget}
-            onDelete={setDeleteTarget}
+            operations={operations}
+            renderActions={renderItemActions}
           />
         </CardContent>
       </Card>
@@ -139,11 +190,26 @@ export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEn
             </Link>
           </CardHeader>
           <CardContent>
-            <BufferHistoryTable history={plan.history} />
+            <BufferHistoryTable
+              history={plan.history}
+              onCancelDrawdown={
+                operations ? (drawdown) => setOperation({ type: "DRAWDOWN_CANCEL", drawdown }) : undefined
+              }
+            />
           </CardContent>
         </Card>
       )}
 
+      {operations && (
+        <BufferOperationDialog
+          wbsId={wbsId}
+          operation={operation}
+          operations={operations}
+          plan={plan}
+          phases={phases}
+          onClose={closeOperation}
+        />
+      )}
       <BufferItemDialog
         wbsId={wbsId}
         target={itemDialogTarget}
@@ -176,15 +242,6 @@ export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEn
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
-
-function SummaryValue({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-semibold">{value}</dd>
     </div>
   );
 }

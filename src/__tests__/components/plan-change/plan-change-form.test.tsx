@@ -24,14 +24,21 @@ beforeAll(() => {
 });
 
 const iso = (ymd: string) => `${ymd}T00:00:00.000Z`;
-const task = (taskId: number, taskNo: string, name: string, manHours: number, isStarted = false): PlanChangeTaskDto => ({
+const task = (
+  taskId: number,
+  taskNo: string,
+  name: string,
+  manHours: number,
+  overrides: Partial<PlanChangeTaskDto> = {}
+): PlanChangeTaskDto => ({
   taskId,
   taskNo,
   name,
   phaseName: "設計",
   baseline: { startDate: iso("2026-10-05"), endDate: iso("2026-10-09"), manHours },
-  isStarted,
+  isStarted: false,
   isDrawnDown: false,
+  ...overrides,
 });
 
 /** 計画変更の登録画面（docs/specs/15-buffer.md 8章） */
@@ -43,7 +50,11 @@ describe("PlanChangeForm", () => {
       <PlanChangeForm
         wbsId={3}
         planVersion={4}
-        tasks={[task(1, "D1-0001", "画面設計", 40), task(2, "D1-0002", "帳票設計", 60, true)]}
+        tasks={[
+          task(1, "D1-0001", "画面設計", 40),
+          task(2, "D1-0002", "帳票設計", 60, { isStarted: true }),
+          task(3, "D1-0003", "連携処理の作り直し", 80, { isDrawnDown: true }),
+        ]}
         phases={[
           { id: 10, name: "設計" },
           { id: 20, name: "実装" },
@@ -79,12 +90,16 @@ describe("PlanChangeForm", () => {
   };
   const submitted = () => (registerPlanChange as jest.Mock).mock.calls[0];
 
-  it("スコープ変更として、追加するタスクと承認を登録し、一覧に戻る", async () => {
+  const fillScopeChange = (description: string) => {
     chooseCategory("スコープ変更");
     fireEvent.click(screen.getByRole("radio", { name: "無償" }));
     input("承認者", "部門長");
     input("承認日", "2026/10/15");
-    input("説明", "帳票の出力を追加する");
+    input("説明", description);
+  };
+
+  it("スコープ変更として、追加するタスクと承認を登録する。工数が増えたら、続けてバッファを追加できる", async () => {
+    fillScopeChange("帳票の出力を追加する");
     click("タスクを追加");
     fillNewTask(0, "帳票の実装", "30.5");
     select(item(0), "担当者", "担当 五郎");
@@ -109,8 +124,43 @@ describe("PlanChangeForm", () => {
         ],
       },
     ]);
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/wbs/3/plan-changes"));
     expect(toast).toHaveBeenCalledWith({ title: "計画変更を登録しました" });
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("BAC が30.5h増えました");
+    expect(mockPush).not.toHaveBeenCalled();
+
+    click("バッファを追加する");
+    expect(mockPush.mock.calls).toEqual([["/wbs/3/buffer?scopeChangeId=31"]]);
+  });
+
+  it("バッファをあとで追加するときは、一覧に戻る", async () => {
+    fillScopeChange("帳票の出力を追加する");
+    click("タスクを追加");
+    fillNewTask(0, "帳票の実装", "30");
+    await submit();
+    click("あとで");
+
+    expect(mockPush.mock.calls).toEqual([["/wbs/3/plan-changes"]]);
+  });
+
+  it("工数が増えていなければ、バッファの追加を促さずに一覧へ戻る", async () => {
+    fillScopeChange("画面を減らす");
+    click("タスクを削除");
+    pickTask(item(0), /D1-0001/);
+    await submit();
+
+    await waitFor(() => expect(mockPush.mock.calls).toEqual([["/wbs/3/plan-changes"]]));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("取り崩しで作ったタスクは、削除にも基準の変更にも選べない", () => {
+    chooseCategory("スコープ変更");
+    for (const type of ["タスクを削除", "基準を変更"]) {
+      click(type);
+      fireEvent.click(item(0).getByRole("combobox", { name: "タスク" }));
+      expect(screen.getByRole("option", { name: /D1-0003.*取り崩しで作成/ })).toHaveAttribute("aria-disabled", "true");
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      click("変更1を取り除く");
+    }
   });
 
   it("組み替えでは、増減の合計が0hになるまで、差を知らせる", async () => {
