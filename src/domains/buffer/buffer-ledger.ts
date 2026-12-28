@@ -1,18 +1,74 @@
-import type { BufferLedgerEntryType } from '@/types/buffer';
+import type {
+  BufferDrawdownCause,
+  BufferDrawnTaskHandling,
+  BufferLedgerEntryType,
+  BufferReleaseDestination,
+} from '@/types/buffer';
 import { roundAmount, roundHours } from './buffer-rounding';
 
-/** 台帳の記録1件。hours / amount は種類によらず正の値で持ち、増減の向きは種類で決める */
-export type BufferLedgerEntry = Readonly<{
+/** どの種類の記録にもある項目。hours / amount は種類によらず正の値で持ち、増減の向きは種類で決める */
+type EntryCommon = Readonly<{
   id?: number;
-  type: BufferLedgerEntryType;
   /** 日付のみ（UTC 0時） */
   entryDate: Date;
   hours: number;
   amount: number;
-  reason: string | null;
   /** 判断者（ユーザーID） */
   decidedBy: string;
 }>;
+
+/** 確定 */
+export type BufferConfirmEntry = EntryCommon & Readonly<{ type: 'CONFIRM'; reason: null }>;
+
+/** 確定の取り消し */
+export type BufferConfirmCancelEntry = EntryCommon & Readonly<{ type: 'CONFIRM_CANCEL'; reason: string }>;
+
+/** 追加 */
+export type BufferAdditionEntry = EntryCommon &
+  Readonly<{
+    type: 'ADDITION';
+    reason: string;
+    /** 追加した明細。保存するまで null */
+    itemId: number | null;
+    approver: string;
+    /** 日付のみ（UTC 0時） */
+    approvedOn: Date;
+  }>;
+
+/** 取り崩し */
+export type BufferDrawdownEntry = EntryCommon &
+  Readonly<{
+    type: 'DRAWDOWN';
+    reason: string;
+    cause: BufferDrawdownCause;
+    /** 発生したリスクの明細。計画漏れでは null */
+    itemId: number | null;
+    /** 作ったタスク。削除した後も記録を読めるように、参照ではなく値で持つ。taskId は保存するまで null */
+    task: Readonly<{ taskId: number | null; taskNo: string; name: string }>;
+  }>;
+
+/** 取り崩しの取り消し */
+export type BufferDrawdownCancelEntry = EntryCommon &
+  Readonly<{
+    type: 'DRAWDOWN_CANCEL';
+    reason: string;
+    /** 取り消した取り崩しの記録 */
+    canceledEntryId: number;
+    taskHandling: BufferDrawnTaskHandling;
+  }>;
+
+/** 解放 */
+export type BufferReleaseEntry = EntryCommon &
+  Readonly<{ type: 'RELEASE'; reason: string; itemId: number; destination: BufferReleaseDestination }>;
+
+/** 台帳の記録1件 */
+export type BufferLedgerEntry =
+  | BufferConfirmEntry
+  | BufferConfirmCancelEntry
+  | BufferAdditionEntry
+  | BufferDrawdownEntry
+  | BufferDrawdownCancelEntry
+  | BufferReleaseEntry;
 
 /** 台帳から求める量（工数または金額） */
 export type BufferTotals = Readonly<{
@@ -52,6 +108,26 @@ export class BufferLedger {
     return this.entriesSinceConfirmation[0] ?? null;
   }
 
+  /** 取り消されていない取り崩し。紐付くタスクは、削除も基準の変更もさせない */
+  get activeDrawdowns(): ReadonlyArray<BufferDrawdownEntry> {
+    const canceledIds = new Set(
+      this.entries.flatMap((entry) => (entry.type === 'DRAWDOWN_CANCEL' ? entry.canceledEntryId : []))
+    );
+    return this.entriesSinceConfirmation.flatMap((entry) =>
+      entry.type === 'DRAWDOWN' && !canceledIds.has(entry.id ?? -1) ? entry : []
+    );
+  }
+
+  /** 明細ごとの、解放した工数の合計 */
+  releasedHoursOf(itemId: number): number {
+    return roundHours(
+      this.entriesSinceConfirmation.reduce(
+        (sum, entry) => (entry.type === 'RELEASE' && entry.itemId === itemId ? sum + entry.hours : sum),
+        0
+      )
+    );
+  }
+
   /** 有効な確定と、それ以降の記録。未確定なら空 */
   private get entriesSinceConfirmation(): ReadonlyArray<BufferLedgerEntry> {
     const types = this.entries.map((entry) => entry.type);
@@ -59,6 +135,11 @@ export class BufferLedger {
     if (confirmedAt === -1 || types.lastIndexOf('CONFIRM_CANCEL') > confirmedAt) return [];
     return this.entries.slice(confirmedAt);
   }
+}
+
+/** 未使用の枠 = 確保量 − 取り崩し累計 − 解放累計 */
+export function calculateUnused({ secured, drawn, released }: BufferTotals): number {
+  return roundHours(secured - drawn - released);
 }
 
 function sumTotals(

@@ -1,5 +1,5 @@
+import { calculateUnused, type BufferTotals } from './buffer-ledger';
 import { roundHours } from './buffer-rounding';
-import type { BufferTotals } from './buffer-ledger';
 
 /** 判定（健全／注意／危険） */
 export type BufferZone = 'healthy' | 'warning' | 'critical';
@@ -47,7 +47,7 @@ export type BufferConsumption = Readonly<{
 export function evaluateBufferConsumption(input: BufferConsumptionInput): BufferConsumption {
   const { totals, ev, ac, bac, margins } = input;
   const overrun = roundHours(Math.max(0, ac - ev));
-  const unused = roundHours(totals.secured - totals.drawn - totals.released);
+  const unused = calculateUnused(totals);
   const consumed = roundHours(totals.drawn + overrun);
   const available = totals.secured - totals.released;
   const consumptionPct = available > 0 ? (consumed * 100) / available : null;
@@ -63,6 +63,21 @@ export function evaluateBufferConsumption(input: BufferConsumptionInput): Buffer
     progressPct,
     zone: judgeZone(consumptionPct, consumed, progressPct, margins),
   };
+}
+
+/** 取り崩しの上限の判定。バッファ残以内／残を超えるが未使用の枠以内（警告）／枠を超える（不可） */
+export type DrawdownJudgement = 'WITHIN_REMAINING' | 'OVER_REMAINING' | 'OVER_UNUSED';
+
+/**
+ * 取り崩す工数が上限に収まるかを判定する（docs/specs/15-buffer.md 7.4）。
+ * バッファ残を超えても、未使用の枠の中なら止めない（作業が必要な事実は変わらないため、記録して危険信号を出す）。
+ */
+export function judgeDrawdown(
+  hours: number,
+  limits: Pick<BufferConsumption, 'unused' | 'remaining'>
+): DrawdownJudgement {
+  if (hours > limits.unused) return 'OVER_UNUSED';
+  return hours > limits.remaining ? 'OVER_REMAINING' : 'WITHIN_REMAINING';
 }
 
 function judgeZone(

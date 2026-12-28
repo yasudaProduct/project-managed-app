@@ -2,6 +2,7 @@ import { PlanChange, type CreatePlanChangeInput } from '@/domains/plan-change/pl
 import {
   addTaskItem,
   changeBaselineItem,
+  reclassifyTaskItem,
   removeTaskItem,
   type PlannedTask,
   type TaskBaseline,
@@ -111,6 +112,18 @@ describe('計画変更の記録', () => {
         new PlanChangeRuleError(message)
       );
       expect(() => changeBaselineItem(task('D3-0009', 10), invalid)).toThrow(new PlanChangeRuleError(message));
+    });
+
+    it('取り崩しで作ったタスクは、今あるタスクのまま、追加として引き継げる', () => {
+      expect(reclassifyTaskItem(task('D1-0009', 80, { isStarted: true }))).toEqual({
+        type: 'ADD',
+        taskId: task('D1-0009', 80).taskId,
+        taskNo: 'D1-0009',
+        taskName: task('D1-0009', 80).name,
+        before: null,
+        after: baseline(80),
+        deltaHours: 80,
+      });
     });
 
     it('追加するタスクの名前は必須', () => {

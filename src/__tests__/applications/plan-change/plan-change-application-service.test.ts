@@ -1,9 +1,10 @@
+import { ledgerEntry } from '@/__tests__/helpers/buffer-ledger-helper';
 import 'reflect-metadata';
 import type { PlanChangeTaskWrites } from '@/applications/plan-change/iplan-change-repository';
 import { PlanChangeApplicationService } from '@/applications/plan-change/plan-change-application-service';
 import type { PlanChangeInput } from '@/applications/plan-change/plan-change-dto';
 import type { BufferSourceTask } from '@/domains/buffer/buffer-baseline';
-import { BufferLedger, type BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
+import { BufferLedger } from '@/domains/buffer/buffer-ledger';
 import { BufferPlan } from '@/domains/buffer/buffer-plan';
 import { Phase } from '@/domains/phase/phase';
 import { PhaseCode } from '@/domains/phase/phase-code';
@@ -36,17 +37,12 @@ describe('PlanChangeApplicationService', () => {
         : null,
       version,
     });
-  const entry = (id: number, type: BufferLedgerEntry['type']): BufferLedgerEntry => ({
-    id,
-    type,
-    entryDate: d('2026-10-01'),
-    hours: 10,
-    amount: 50000,
-    reason: null,
-    decidedBy: 'pm-1',
-  });
   // 一度取り消して確定し直した計画。有効な確定は 22
-  const ledger = new BufferLedger([entry(20, 'CONFIRM'), entry(21, 'CONFIRM_CANCEL'), entry(22, 'CONFIRM')]);
+  const ledger = new BufferLedger([
+    ledgerEntry('CONFIRM', { id: 20 }),
+    ledgerEntry('CONFIRM_CANCEL', { id: 21 }),
+    ledgerEntry('CONFIRM', { id: 22 }),
+  ]);
 
   const schedule = (manHours: number | null, start = '2026-10-05', end = '2026-10-09') => ({
     startDate: d(start),

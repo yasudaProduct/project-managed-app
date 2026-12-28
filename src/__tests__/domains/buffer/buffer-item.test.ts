@@ -123,4 +123,81 @@ describe('バッファの明細', () => {
       expect(fixed.unfix().id).toBe(6);
     });
   });
+
+  describe('出どころ', () => {
+    it('登録した明細は「当初」で、固定しても変わらない', () => {
+      expect(RiskBufferItem.create(riskArgs).origin).toBe('INITIAL');
+      expect(RatioBufferItem.create(ratioArgs).fix(tasks).origin).toBe('INITIAL');
+    });
+
+    it('確定後に加えた明細は「追加」にする', () => {
+      const added = RatioBufferItem.create(ratioArgs).asAddition();
+
+      expect(added.origin).toBe('ADDITION');
+      expect(added.fix(tasks).origin).toBe('ADDITION');
+      expect(RiskBufferItem.create(riskArgs).asAddition().origin).toBe('ADDITION');
+    });
+  });
+
+  describe('リスクの見直し', () => {
+    it('登録した時点では未発生で、現在の発生確率は登録時と同じ', () => {
+      expect(RiskBufferItem.create(riskArgs)).toMatchObject({
+        status: 'OPEN',
+        currentProbabilityLevel: 'MEDIUM',
+        currentProbabilityPct: 40,
+      });
+    });
+
+    it('状態と現在の発生確率だけを変え、登録時の発生確率と確保量は変えない', () => {
+      const reviewed = RiskBufferItem.create({ ...riskArgs, id: 6 })
+        .fix(tasks)
+        .review({ status: 'CLOSED', probabilityLevel: 'LOW', probabilityPct: 10 });
+
+      expect(reviewed).toMatchObject({
+        id: 6,
+        status: 'CLOSED',
+        currentProbabilityLevel: 'LOW',
+        currentProbabilityPct: 10,
+        probabilityLevel: 'MEDIUM',
+        probabilityPct: 40,
+        securedHours: 32,
+      });
+    });
+
+    it.each([0, 101, 12.5])('現在の発生確率 %p%% は受け付けない', (probabilityPct) => {
+      expect(() =>
+        RiskBufferItem.create(riskArgs).review({ status: 'OPEN', probabilityLevel: 'LOW', probabilityPct })
+      ).toThrow(BufferRuleError);
+    });
+
+    it('確定を取り消すと、見直す前に戻る（計画中は登録時の値を編集するため）', () => {
+      const unfixed = RiskBufferItem.create(riskArgs)
+        .fix(tasks)
+        .review({ status: 'OCCURRED', probabilityLevel: 'HIGH', probabilityPct: 70 })
+        .unfix();
+
+      expect(unfixed).toMatchObject({ status: 'OPEN', currentProbabilityLevel: 'MEDIUM', currentProbabilityPct: 40 });
+    });
+  });
+
+  describe('スコープ変更で増えた範囲を対象にした比率', () => {
+    const args = { title: '追加機能のブレ', ratioPct: 10, ratioReason: '当初の範囲と同じ' };
+
+    it('対象工数は増えた分だけにする（仕様書の付録：200h × 10% ＝ 20h）', () => {
+      const item = RatioBufferItem.createForScopeChange(args, { id: 5, deltaHours: 200 });
+
+      expect(item).toMatchObject({ scopeChangeId: 5, phaseId: null, targetHours: 200 });
+      expect(item.calculateSecuredHours(tasks)).toBe(20);
+    });
+
+    it.each([0, -30, 0.004])('工数が増えていないスコープ変更（%ph）は、対象にできない', (deltaHours) => {
+      expect(() => RatioBufferItem.createForScopeChange(args, { id: 5, deltaHours })).toThrow(
+        new BufferRuleError('工数が増えていないスコープ変更は、比率の対象にできません')
+      );
+    });
+
+    it('ほかの比率の明細は、スコープ変更を対象に持たない', () => {
+      expect(RatioBufferItem.create(ratioArgs).scopeChangeId).toBeNull();
+    });
+  });
 });

@@ -1,3 +1,4 @@
+import { ledgerEntry } from '@/__tests__/helpers/buffer-ledger-helper';
 import { EvmService } from '@/applications/evm/evm-service';
 import { serializeEvmDashboardData } from '@/applications/evm/evm-dashboard-dto';
 import type { IWbsEvmRepository, WbsEvmData } from '@/applications/evm/iwbs-evm-repository';
@@ -27,9 +28,8 @@ describe('EvmService: バッファの消化', () => {
     ],
     settings: null,
   };
-  const entry = (type: BufferLedgerEntry['type'], hours: number, amount: number, id = 1): BufferLedgerEntry => ({
-    id, type, hours, amount, entryDate: new Date('2025-01-01T00:00:00.000Z'), reason: null, decidedBy: 'pm-1',
-  });
+  const entry = (type: BufferLedgerEntry['type'], hours: number, amount: number, id = 1): BufferLedgerEntry =>
+    ledgerEntry(type, { id, hours, amount, entryDate: new Date('2025-01-01T00:00:00.000Z') });
   const confirmedLedger = new BufferLedger([entry('CONFIRM', 170, 850000), entry('DRAWDOWN', 80, 400000)]);
 
   const createService = (ledger: BufferLedger, data: WbsEvmData = wbsData, ac = 575, changes: PlanChange[] = []) => {

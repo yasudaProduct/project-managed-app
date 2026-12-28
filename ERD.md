@@ -221,6 +221,7 @@ erDiagram
   Int id PK
   Int planId FK
   BufferItemType type
+  BufferItemOrigin origin
   String title
   String releaseCondition "nullable"
   Decimal securedHours "nullable"
@@ -230,10 +231,14 @@ erDiagram
   BufferProbabilityLevel probabilityLevel "nullable"
   Int probabilityPct "nullable"
   String probabilityReason "nullable"
+  BufferRiskStatus riskStatus "nullable"
+  BufferProbabilityLevel currentProbabilityLevel "nullable"
+  Int currentProbabilityPct "nullable"
   Int phaseId FK "nullable"
   Decimal ratioPct "nullable"
   String ratioReason "nullable"
   Decimal targetHours "nullable"
+  Int scopeChangeId FK "nullable"
   DateTime createdAt
   DateTime updatedAt
 }
@@ -246,6 +251,16 @@ erDiagram
   Decimal amount
   String reason "nullable"
   String decidedBy
+  Int itemId FK "nullable"
+  String approver "nullable"
+  DateTime approvedOn "nullable"
+  BufferDrawdownCause drawdownCause "nullable"
+  Int taskId "nullable"
+  String taskNo "nullable"
+  String taskName "nullable"
+  Int canceledEntryId FK "nullable"
+  BufferDrawnTaskHandling taskHandling "nullable"
+  BufferReleaseDestination releaseDestination "nullable"
   DateTime recordedAt
 }
 "buffer_baseline_task" {
@@ -442,7 +457,10 @@ erDiagram
 "buffer_plan" |o--|| "wbs" : wbs
 "buffer_item" }o--|| "buffer_plan" : plan
 "buffer_item" }o--o| "wbs_phase" : phase
+"buffer_item" }o--o| "plan_change" : scopeChange
 "buffer_ledger_entry" }o--|| "buffer_plan" : plan
+"buffer_ledger_entry" }o--o| "buffer_item" : item
+"buffer_ledger_entry" |o--o| "buffer_ledger_entry" : canceledEntry
 "buffer_baseline_task" }o--|| "buffer_ledger_entry" : ledgerEntry
 "plan_change" }o--|| "wbs" : wbs
 "plan_change" }o--|| "buffer_ledger_entry" : confirmationEntry
@@ -719,6 +737,7 @@ erDiagram
   - `id`: 
   - `planId`: 
   - `type`: 
+  - `origin`: 
   - `title`: 
   - `releaseCondition`: 
   - `securedHours`: 
@@ -728,10 +747,14 @@ erDiagram
   - `probabilityLevel`: 
   - `probabilityPct`: 
   - `probabilityReason`: 
+  - `riskStatus`: 
+  - `currentProbabilityLevel`: 
+  - `currentProbabilityPct`: 
   - `phaseId`: 
   - `ratioPct`: 
   - `ratioReason`: 
   - `targetHours`: 
+  - `scopeChangeId`: 
   - `createdAt`: 
   - `updatedAt`: 
 
@@ -747,6 +770,16 @@ erDiagram
   - `amount`: 
   - `reason`: 
   - `decidedBy`: 
+  - `itemId`: 
+  - `approver`: 
+  - `approvedOn`: 
+  - `drawdownCause`: 
+  - `taskId`: 
+  - `taskNo`: 
+  - `taskName`: 
+  - `canceledEntryId`: 
+  - `taskHandling`: 
+  - `releaseDestination`: 
   - `recordedAt`: 
 
 ### `buffer_baseline_task`

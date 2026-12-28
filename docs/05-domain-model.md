@@ -21,14 +21,14 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
   - `MonthlyTaskAllocation`（月別工数按分結果）
 
 ### Buffer 集約（バッファ計画）
-- `buffer_plan`, `buffer_item`, `buffer_ledger_entry`, `buffer_baseline_task`, 参照: `wbs`, `wbs_phase`
-- 責務: WBS ごとのバッファの明細と確保量、確定と確定の取り消し、台帳、消化と判定の計算（詳細は [15-buffer](./specs/15-buffer.md)）
+- `buffer_plan`, `buffer_item`, `buffer_ledger_entry`, `buffer_baseline_task`, 参照: `wbs`, `wbs_phase`, `plan_change`（比率の対象にするスコープ変更）
+- 責務: WBS ごとのバッファの明細と確保量、確定と確定の取り消し、確定後の操作（追加・取り崩し・取り崩しの取り消し・解放・見直し）、台帳、消化と判定・リザーブ分析の計算（詳細は [15-buffer](./specs/15-buffer.md)）
 - 主要エンティティ:
   - `BufferPlan`（wbsId, items, confirmation=当初BAC・換算単価とその決め方, version。集約ルート）
-  - `RiskBufferItem`（リスクの明細。確保量 = 発生確率 × 影響工数）
-  - `RatioBufferItem`（比率の明細。確保量 = 対象（WBS全体／工程）の基準工数 × 比率）
-  - `BufferLedger`（台帳。追記のみで、確保量・取り崩し累計・解放累計は記録の合計で求める）
-- タスクへの参照（確定時のタスク一覧）は値として持ち、外部キーにしない
+  - `RiskBufferItem`（リスクの明細。確保量 = 発生確率 × 影響工数。状態と現在の発生確率は、確定後も見直しで更新する）
+  - `RatioBufferItem`（比率の明細。確保量 = 対象（WBS全体／工程／スコープ変更で増えた範囲）の基準工数 × 比率）
+  - `BufferLedger`（台帳。追記のみで、確保量・取り崩し累計・解放累計は記録の合計で求める。記録は種類ごとに必要な項目が違う）
+- タスクへの参照（確定時のタスク一覧、台帳の取り崩し）は値として持ち、外部キーにしない
 
 ### PlanChange 集約（計画変更の記録）
 - `plan_change`, `plan_change_item`, 参照: `wbs`, `buffer_ledger_entry`（どの確定に対する変更か）
@@ -166,6 +166,11 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
 | BufferItemType | buffer | `RISK`（リスク）/ `RATIO`（比率） |
 | BufferProbabilityLevel | buffer | `HIGH` / `MEDIUM` / `LOW`（発生確率の段階。%はシステム設定） |
 | BufferLedgerEntryType | buffer | `CONFIRM`（確定）/ `CONFIRM_CANCEL`（確定の取り消し）/ `ADDITION`（追加）/ `DRAWDOWN`（取り崩し）/ `DRAWDOWN_CANCEL`（取り崩しの取り消し）/ `RELEASE`（解放） |
+| BufferItemOrigin | buffer | `INITIAL`（当初）/ `ADDITION`（追加） |
+| BufferRiskStatus | buffer | `OPEN`（未発生）/ `OCCURRED`（発生）/ `CLOSED`（クローズ） |
+| BufferDrawdownCause | buffer | `RISK_OCCURRENCE`（リスクの発生）/ `OMISSION`（計画漏れ） |
+| BufferDrawnTaskHandling | buffer | `DELETE`（削除）/ `RECLASSIFY`（計画変更の記録への付け替え） |
+| BufferReleaseDestination | buffer | `PROFIT_FORECAST`（見込み利益の上方修正） |
 | BufferZone | buffer | `healthy`（健全）/ `warning`（注意）/ `critical`（危険） |
 | PlanChangeCategory | plan-change | `SCOPE_CHANGE`（スコープ変更）/ `REPLAN`（計画の詳細化・組み替え）/ `CORRECTION`（入力の誤りの訂正） |
 | PlanChangeItemType | plan-change | `ADD`（追加）/ `REMOVE`（削除）/ `BASELINE_CHANGE`（基準の変更） |
@@ -315,7 +320,7 @@ ER図と実装中の`src/domains/`配下を要約し、主要集約と境界を�
   - `ISyncLogRepository`, `IExcelWbsRepository`
   - `ITaskDependencyRepository`
   - `ITargetWbsQueryRepository`（未開始・進行中プロジェクトの最新WBSを解決。担当者別作業負荷ヒートマップの横断集計で使用。`kinds` で案件のみに絞れる）
-  - `IBufferPlanRepository`（バッファ計画。確定・取り消しは、計画・明細・台帳・確定時のタスク一覧を1つのトランザクションで保存する。確定では、未設定の基準の補完も同じトランザクションに含める）
+  - `IBufferPlanRepository`（バッファ計画。確定・取り消しは、計画・明細・台帳・確定時のタスク一覧を1つのトランザクションで保存する。確定では、未設定の基準の補完も同じトランザクションに含める。確定後の操作は、台帳の記録と、明細・作ったタスク・計画変更の記録を1つのトランザクションで保存し、計画の版が変わっていれば反映しない）
   - `IPlanChangeRepository`（計画変更の記録。記録とタスクの追加・削除・基準の変更を1つのトランザクションで保存し、バッファ計画の版が変わっていれば反映しない）
   - `ISteadyWorkPlanRepository`（定常枠。範囲と交差する枠を所属タスク情報付きで返す `findActiveByWbsIds`）
 

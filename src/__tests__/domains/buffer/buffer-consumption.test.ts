@@ -1,4 +1,4 @@
-import { evaluateBufferConsumption } from '@/domains/buffer/buffer-consumption';
+import { evaluateBufferConsumption, judgeDrawdown } from '@/domains/buffer/buffer-consumption';
 
 /** バッファの消化と判定（docs/specs/15-buffer.md 7.2・9章。数値は付録の計算例） */
 describe('evaluateBufferConsumption', () => {
@@ -116,5 +116,26 @@ describe('evaluateBufferConsumption', () => {
         zone: 'healthy',
       });
     });
+  });
+});
+
+/** 取り崩しの上限（docs/specs/15-buffer.md 7.4。数値は付録の例：未使用の枠 90h、バッファ残 55h） */
+describe('judgeDrawdown', () => {
+  const limits = { unused: 90, remaining: 55 };
+
+  it.each([
+    [40, 'WITHIN_REMAINING'],
+    [55, 'WITHIN_REMAINING'],
+    [55.01, 'OVER_REMAINING'],
+    [70, 'OVER_REMAINING'],
+    [90, 'OVER_REMAINING'],
+    [90.01, 'OVER_UNUSED'],
+    [100, 'OVER_UNUSED'],
+  ])('%ph は %s', (hours, expected) => {
+    expect(judgeDrawdown(hours, limits)).toBe(expected);
+  });
+
+  it('超過が未使用の枠を上回り、バッファ残がマイナスでも、枠の中なら警告にとどめる', () => {
+    expect(judgeDrawdown(10, { unused: 90, remaining: -20 })).toBe('OVER_REMAINING');
   });
 });

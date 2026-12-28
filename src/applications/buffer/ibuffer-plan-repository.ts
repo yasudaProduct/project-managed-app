@@ -1,7 +1,26 @@
+import type { ManualSnapshotContext } from '@/applications/task/itask-repository';
 import type { BaselineFill, BufferSourceTask } from '@/domains/buffer/buffer-baseline';
 import type { BufferItem } from '@/domains/buffer/buffer-item';
 import type { BufferLedger } from '@/domains/buffer/buffer-ledger';
-import type { BufferPlan, CanceledBufferPlan, ConfirmedBufferPlan } from '@/domains/buffer/buffer-plan';
+import type {
+  AddedBuffer,
+  BufferPlan,
+  CanceledBufferPlan,
+  CanceledDrawdown,
+  ConfirmedBufferPlan,
+  DrawnBuffer,
+  ReleasedBuffer,
+  ReviewedRisk,
+} from '@/domains/buffer/buffer-plan';
+import type { PlanChange } from '@/domains/plan-change/plan-change';
+import type { Task } from '@/domains/task/task';
+
+/** 取り崩しを取り消すときの、作ったタスクの変更（取り消しの記録の「タスクの扱い」と対になる） */
+export type DrawdownCancelTaskWrite =
+  /** 削除する。tombstone は、削除を示す進捗スナップショット（isRemoved=true） */
+  | Readonly<{ type: 'DELETE'; tombstone: ManualSnapshotContext }>
+  /** 残して、計画変更で追加したものとして記録する */
+  | Readonly<{ type: 'RECLASSIFY'; change: PlanChange }>;
 
 /**
  * バッファ計画（集約）のリポジトリ
@@ -39,4 +58,24 @@ export interface IBufferPlanRepository {
 
   /** 確定の取り消しを保存する（計画・明細・台帳を1つのトランザクションで）。読み込んだ後に計画が変わっていれば false */
   cancelConfirmation(canceled: CanceledBufferPlan): Promise<boolean>;
+
+  // 確定後の操作。どれも、確定済みで、読み込んだ後に計画が変わっていないときだけ、1つのトランザクションで反映する
+
+  /** 追加：明細と台帳 */
+  recordAddition(added: AddedBuffer): Promise<boolean>;
+
+  /**
+   * 取り崩し：タスクの作成と台帳。理由が「リスクの発生」なら、対象の明細の状態も更新する
+   * @param task 作るタスク。基準工数は、台帳に記録する工数（drawn.entry.hours）と同じにする
+   */
+  recordDrawdown(drawn: DrawnBuffer, task: Task): Promise<boolean>;
+
+  /** 取り崩しの取り消し：作ったタスクの削除か計画変更の記録と、台帳 */
+  recordDrawdownCancel(canceled: CanceledDrawdown, write: DrawdownCancelTaskWrite): Promise<boolean>;
+
+  /** 解放：台帳だけ */
+  recordRelease(released: ReleasedBuffer): Promise<boolean>;
+
+  /** 見直し：リスクの明細だけ。台帳の操作ではないので記録しない */
+  recordRiskReview(reviewed: ReviewedRisk): Promise<boolean>;
 }
