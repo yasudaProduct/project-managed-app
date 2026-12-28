@@ -184,6 +184,8 @@ import { CrossWbsWorkloadService } from '@/applications/cross-wbs-workload/cross
 import type { ITargetWbsQueryRepository } from '@/applications/cross-wbs-workload/itarget-wbs-query-repository';
 import type { ISteadyWorkPlanRepository } from '@/applications/standing-work/isteady-work-plan-repository';
 import { SteadyWorkPlanRepository } from '@/infrastructures/standing-work/steady-work-plan-repository';
+import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import { BufferPlanRepository } from '@/infrastructures/buffer/buffer-plan-repository';
 import { IStandingWorkApplicationService, StandingWorkApplicationService } from '@/applications/standing-work/standing-work-application-service';
 import { TargetWbsQueryRepository } from '@/infrastructures/cross-wbs-workload/target-wbs-query-repository';
 
@@ -257,6 +259,7 @@ container.bind<IWbsTagRepository>(SYMBOL.IWbsTagRepository).to(WbsTagRepository)
 container.bind<IWbsCrossQueryRepository>(SYMBOL.IWbsCrossQueryRepository).to(WbsCrossQueryRepository).inSingletonScope();
 container.bind<ITargetWbsQueryRepository>(SYMBOL.ITargetWbsQueryRepository).to(TargetWbsQueryRepository).inSingletonScope();
 container.bind<ISteadyWorkPlanRepository>(SYMBOL.ISteadyWorkPlanRepository).to(SteadyWorkPlanRepository).inSingletonScope();
+container.bind<IBufferPlanRepository>(SYMBOL.IBufferPlanRepository).to(BufferPlanRepository).inSingletonScope();
 container.bind<IStandingWorkApplicationService>(SYMBOL.IStandingWorkApplicationService).to(StandingWorkApplicationService).inSingletonScope();
 
 
