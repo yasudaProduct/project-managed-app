@@ -119,7 +119,10 @@ describe('BufferPlanRepository Integration Tests', () => {
     it('比率の対象になっている工程は削除できない（対象がWBS全体に変わってしまうのを防ぐ）', async () => {
       await repository.addItem(testIds.wbsId, ratio(testIds.phaseId));
 
-      await expect(global.prisma.wbsPhase.delete({ where: { id: testIds.phaseId } })).rejects.toThrow();
+      // P2003: 外部キー違反（Prisma のエラーは rejects.toThrow() では例外と認識されない）
+      await expect(global.prisma.wbsPhase.delete({ where: { id: testIds.phaseId } })).rejects.toMatchObject({
+        code: 'P2003',
+      });
     });
   });
 
