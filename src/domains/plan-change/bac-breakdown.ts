@@ -20,20 +20,19 @@ export function calculateBacBreakdown(args: {
   changes: ReadonlyArray<{ category: PlanChangeCategory; deltaHours: number }>;
   currentHours: number;
 }): BacBreakdown {
-  const sumOf = (category: PlanChangeCategory) =>
-    roundHours(
-      args.changes.filter((change) => change.category === category).reduce((sum, change) => sum + change.deltaHours, 0)
-    );
-  const changedHours = {
-    SCOPE_CHANGE: sumOf('SCOPE_CHANGE'),
-    REPLAN: sumOf('REPLAN'),
-    CORRECTION: sumOf('CORRECTION'),
-  };
-  const explained = args.initialHours + changedHours.SCOPE_CHANGE + changedHours.REPLAN + changedHours.CORRECTION;
+  const sumOf = (changes: ReadonlyArray<{ deltaHours: number }>) =>
+    changes.reduce((sum, change) => sum + change.deltaHours, 0);
+  const changedHoursOf = (category: PlanChangeCategory) =>
+    roundHours(sumOf(args.changes.filter((change) => change.category === category)));
   return {
     initialHours: roundHours(args.initialHours),
-    changedHours,
+    changedHours: {
+      SCOPE_CHANGE: changedHoursOf('SCOPE_CHANGE'),
+      REPLAN: changedHoursOf('REPLAN'),
+      CORRECTION: changedHoursOf('CORRECTION'),
+    },
     currentHours: roundHours(args.currentHours),
-    unexplainedHours: roundHours(args.currentHours - explained),
+    // 丸めた値どうしの差は端数が積み重なるため、丸める前の値で求める
+    unexplainedHours: roundHours(args.currentHours - args.initialHours - sumOf(args.changes)),
   };
 }

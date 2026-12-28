@@ -79,6 +79,10 @@ describe('計画変更の記録', () => {
       });
     });
 
+    it('0.01h より細かい工数は、丸めずに増減へ残す（丸めると、積み重なったときに BAC の内訳が合わなくなる）', () => {
+      expect(removeTaskItem(task('D3-0001', 25 / 3)).deltaHours).toBeCloseTo(-25 / 3, 6);
+    });
+
     it('日程だけの変更も記録する（増減は0h）', () => {
       expect(changeBaselineItem(task('D3-0001', 40), baseline(40, { startDate: d('2026-10-06') })).deltaHours).toBe(0);
     });
@@ -172,6 +176,12 @@ describe('計画変更の記録', () => {
 
     it('小数の合計でも、計算誤差で断らない', () => {
       expect(replan([removeTaskItem(task('D3-0001', 0.3)), addItem('D3-0009', 0.1), addItem('D3-0010', 0.2)]).deltaHours).toBe(0);
+    });
+
+    it('合計は 0.01h 単位で判定する（8.333…h のタスクは、4.17h と 4.16h に分けられる）', () => {
+      expect(() =>
+        replan([removeTaskItem(task('D3-0001', 25 / 3)), addItem('D3-0009', 4.17), addItem('D3-0010', 4.16)])
+      ).not.toThrow();
     });
 
     it.each([

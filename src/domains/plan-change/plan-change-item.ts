@@ -1,4 +1,4 @@
-import { roundHours } from '@/domains/buffer/buffer-rounding';
+import { removeFloatError } from '@/domains/buffer/buffer-rounding';
 import type { PlanChangeItemType } from '@/types/plan-change';
 import { PlanChangeRuleError } from './plan-change-rule-error';
 
@@ -34,7 +34,7 @@ export type PlanChangeItem = Readonly<{
   before: TaskBaseline | null;
   /** 変更後の基準。削除なら null */
   after: TaskBaseline | null;
-  /** 工数の増減（増加が正） */
+  /** 工数の増減（増加が正）。合計したときに BAC とずれないように、0.01h には丸めない */
   deltaHours: number;
 }>;
 
@@ -50,7 +50,7 @@ export function addTaskItem(args: { taskNo: string; taskName: string; baseline: 
     taskName,
     before: null,
     after: args.baseline,
-    deltaHours: roundHours(args.baseline.manHours),
+    deltaHours: removeFloatError(args.baseline.manHours),
   };
 }
 
@@ -63,7 +63,7 @@ export function removeTaskItem(task: PlannedTask): PlanChangeItem {
     taskName: task.name,
     before: task.baseline,
     after: null,
-    deltaHours: roundHours(-task.baseline.manHours),
+    deltaHours: removeFloatError(-task.baseline.manHours),
   };
 }
 
@@ -79,7 +79,7 @@ export function changeBaselineItem(task: PlannedTask, after: TaskBaseline): Plan
     taskName: task.name,
     before: task.baseline,
     after,
-    deltaHours: roundHours(after.manHours - task.baseline.manHours),
+    deltaHours: removeFloatError(after.manHours - task.baseline.manHours),
   };
 }
 

@@ -1,4 +1,4 @@
-import { roundHours } from '@/domains/buffer/buffer-rounding';
+import { removeFloatError, roundHours } from '@/domains/buffer/buffer-rounding';
 import { PLAN_CHANGE_CATEGORY_LABELS, type PlanChangeCategory, type PlanChangeSource } from '@/types/plan-change';
 import type { PlanChangeItem } from './plan-change-item';
 import { PlanChangeRuleError } from './plan-change-rule-error';
@@ -81,13 +81,13 @@ export class PlanChange {
     return new PlanChange(props);
   }
 
-  /** 工数の増減の合計 */
+  /** 工数の増減の合計。BAC の内訳で合計するため、0.01h には丸めない */
   get deltaHours(): number {
-    return roundHours(this.items.reduce((sum, item) => sum + item.deltaHours, 0));
+    return removeFloatError(this.items.reduce((sum, item) => sum + item.deltaHours, 0));
   }
 
   private assertNoHoursChange(): void {
-    const total = this.deltaHours;
+    const total = roundHours(this.deltaHours);
     if (total === 0) return;
     throw new PlanChangeRuleError(
       `${PLAN_CHANGE_CATEGORY_LABELS.REPLAN}は、工数の増減の合計が0hのときだけ登録できます（現在 ${total > 0 ? '+' : ''}${total}h）`
