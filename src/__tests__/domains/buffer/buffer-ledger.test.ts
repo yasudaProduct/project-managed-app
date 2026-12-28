@@ -1,0 +1,80 @@
+import { BufferLedger, type BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
+
+/** バッファの台帳（docs/specs/15-buffer.md 7章・15章） */
+describe('BufferLedger', () => {
+  const entry = (type: BufferLedgerEntry['type'], hours: number, amount = hours * 6000): BufferLedgerEntry => ({
+    type,
+    hours,
+    amount,
+    entryDate: new Date('2026-10-01T00:00:00.000Z'),
+    reason: null,
+    decidedBy: 'user-1',
+  });
+
+  it('記録がなければ、確定していないので集計はない', () => {
+    const ledger = new BufferLedger([]);
+
+    expect(ledger.totals).toBeNull();
+    expect(ledger.hasOperations).toBe(false);
+  });
+
+  it('確定した確保量に追加を足し、取り崩しと解放を別に数える', () => {
+    const ledger = new BufferLedger([
+      entry('CONFIRM', 150),
+      entry('ADDITION', 20),
+      entry('DRAWDOWN', 80, 560000), // 単価の高い担当者のタスクに取り崩した
+      entry('RELEASE', 15),
+    ]);
+
+    expect(ledger.totals).toEqual({
+      hours: { secured: 170, drawn: 80, released: 15 },
+      amount: { secured: 1020000, drawn: 560000, released: 90000 },
+    });
+  });
+
+  it('取り崩しの取り消しは、取り崩し累計から差し引く', () => {
+    const ledger = new BufferLedger([
+      entry('CONFIRM', 150),
+      entry('DRAWDOWN', 80),
+      entry('DRAWDOWN', 10),
+      entry('DRAWDOWN_CANCEL', 80),
+    ]);
+
+    expect(ledger.totals?.hours.drawn).toBe(10);
+  });
+
+  it('確定を取り消すと、集計はなくなる', () => {
+    const ledger = new BufferLedger([entry('CONFIRM', 150), entry('CONFIRM_CANCEL', 150)]);
+
+    expect(ledger.totals).toBeNull();
+  });
+
+  it('確定し直した後は、最後の確定からの記録だけを数える', () => {
+    const ledger = new BufferLedger([
+      entry('CONFIRM', 150),
+      entry('CONFIRM_CANCEL', 150),
+      entry('CONFIRM', 120),
+    ]);
+
+    expect(ledger.totals?.hours).toEqual({ secured: 120, drawn: 0, released: 0 });
+    expect(ledger.hasOperations).toBe(false);
+  });
+
+  it.each(['ADDITION', 'DRAWDOWN', 'RELEASE'] as const)(
+    '最後の確定より後に %s があれば、操作があったとみなす',
+    (type) => {
+      expect(new BufferLedger([entry('CONFIRM', 150), entry(type, 10)]).hasOperations).toBe(true);
+    }
+  );
+
+  it('取り崩しを取り消して差し引き 0h になっても、操作があったことは残る', () => {
+    const ledger = new BufferLedger([
+      entry('CONFIRM', 150),
+      entry('DRAWDOWN', 80),
+      entry('DRAWDOWN_CANCEL', 80),
+    ]);
+
+    expect(ledger.totals?.hours.drawn).toBe(0);
+    expect(ledger.hasOperations).toBe(true);
+  });
+});
