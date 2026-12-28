@@ -336,7 +336,24 @@ SPIt = ES / AT（時間ベースのスケジュール効率）
 
 BAC は **タスクだけ** で構成し、バッファを含めない。バッファの定義と取り扱い（大きさの決め方、確定、取り崩し・解放、消化の監視）は [15-buffer](./15-buffer.md) に定める。
 
-> **実装の状況**：旧方式のバッファ（`wbs_buffer` を BAC に加算する方式と、それを前提にした「バッファ消化」カード）は撤去した（`docs/plans/buffer-implementation-roadmap.md` の段階3）。新しいバッファ計画は段階4以降で実装し、そのときにこの章へ EVM との接点（消化率・出来高率・判定・着地見込み、未確定とフェーズ指定のときは表示しないこと）を追記する。
+### EVM との接点
+
+EVM の「EVM」タブに、バッファの消化と判定のカードを表示する。計算式と判定の詳細は [15-buffer](./15-buffer.md) の7章と9章を参照。
+
+| 項目 | EVM との関係 |
+|---|---|
+| 超過による消化 | `max(0, AC − EV)`。タスクの超過を、バッファの消化として見せる |
+| 消化率 | 消化した量（取り崩し ＋ 超過による消化）÷（確保量 − 解放した量）。分母が 0 のときは計算できないため「—」と表示する |
+| 出来高率 | `EV ÷ BAC` |
+| 判定 | 消化率を出来高率と比べ、健全・注意・危険で示す。境界はプロジェクト設定の `bufferHealthyMarginPt` と `bufferCriticalMarginPt` |
+
+- 金額モードでは、確定時に固定した換算単価と金額を使う
+- バッファ計画が未確定のときは「未確定」とだけ表示し、消化率と判定は出さない
+- フェーズを指定したときは表示しない（バッファは工程ごとに持たないため）
+
+> **実装の状況**：取り崩し・追加・解放の操作と、着地見込み・フィーバーチャートの軌跡・消化の内訳の表示は、まだない（`docs/plans/buffer-implementation-roadmap.md` の段階6）。それまでは、超過による消化だけが消化率に表れる。
+
+### BAC の計算
 
 BACのタスク側の値は **基準工数（`baseManHours`、KIJUN）** を用いる。基準（KIJUN）が未設定のタスクは、**予定工数（`plannedManHours`、YOTEI）にフォールバック**してBACに計上する（基準日付も同様に予定日付へフォールバック）。KIJUN期間が存在して工数が0の場合はフォールバックせず、明示的な基準0として扱う。
 
@@ -702,7 +719,7 @@ EVMダッシュボードのメトリクスカードの下に、前回の確認�
 |------|------------|------|
 | `progressMeasurementMethod` | enum / SELF_REPORTED | 進捗測定方式（4章） |
 | `evmForecastMethod` | enum / CPI_ONLY | EAC/ETC予測方式（6章） |
-| `evmBufferCostMethod` | enum / AVERAGE_RATE | バッファの換算単価の決め方（`AVERAGE_RATE`／`DEFAULT_RATE`）。EVM の計算には使わない。バッファ計画の確定時に使い、画面での設定は段階4で出す（[15-buffer](./15-buffer.md) 10章）。旧方式の `EXCLUDE` は廃止し、`AVERAGE_RATE` に読み替えた |
+| `evmBufferCostMethod` | enum / AVERAGE_RATE | バッファの換算単価の決め方（`AVERAGE_RATE`／`DEFAULT_RATE`）。EVM の計算には使わない。バッファ計画の確定時に使う（[15-buffer](./15-buffer.md) 10章）。旧方式の `EXCLUDE` は廃止し、`AVERAGE_RATE` に読み替えた |
 | `bufferHealthyMarginPt` | Int / 0 | バッファの判定の境界（健全）。消化率が「出来高率 ＋ この値」以下なら健全（[15-buffer](./15-buffer.md) 9章） |
 | `bufferCriticalMarginPt` | Int / 20 | バッファの判定の境界（危険）。消化率が「出来高率 ＋ この値」を超えたら危険（同上） |
 | `evmPvDistribution` | enum / CALENDAR | PV按分方式（暦日/営業日、4.4） |

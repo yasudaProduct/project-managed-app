@@ -12,6 +12,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EvmChart } from "./evm-chart";
 import { EvmMetricsCard } from "./evm-metrics-card";
+import { EvmBufferCard } from "./evm-buffer-card";
 import { EvmComparisonCard } from "./evm-comparison-card";
 import { EvmTrendAlert } from "./evm-trend-alert";
 import type { EvmTrendDto } from "@/applications/trend/evm-trend-application-service";
@@ -24,6 +25,7 @@ import type {
   TaskEvmDataSerialized,
   ScheduleForecastData,
   EvmBreakdownRow,
+  EvmBufferStatus,
 } from "@/applications/evm/evm-dashboard-dto";
 import { exportTableData } from "@/utils/export-table";
 import { formatEvmCsvValue } from "@/utils/evm-format";
@@ -97,6 +99,7 @@ export function EvmDashboard({
   const [assigneeBreakdown, setAssigneeBreakdown] = useState<EvmBreakdownRow[]>(
     []
   );
+  const [buffer, setBuffer] = useState<EvmBufferStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -184,6 +187,7 @@ export function EvmDashboard({
       setPhaseBreakdown(result.data.phaseBreakdown ?? []);
       setAssigneeBreakdown(result.data.assigneeBreakdown ?? []);
       setPreviousMetrics(result.data.comparison?.previousMetrics ?? null);
+      setBuffer(result.data.buffer);
       setLastLoadedAt(new Date());
     } catch (err) {
       console.error("Failed to load EVM data:", err);
@@ -543,6 +547,15 @@ export function EvmDashboard({
       {/* 前回の確認時点からの変化（進捗会議で最初に見る差分） */}
       {previousMetrics && (
         <EvmComparisonCard current={currentMetrics} previous={previousMetrics} />
+      )}
+
+      {/* バッファの消化と判定（フェーズ指定時は null。バッファはフェーズに属さない） */}
+      {buffer && (
+        <EvmBufferCard
+          wbsId={wbsId}
+          buffer={buffer}
+          calculationMode={calculationMode}
+        />
       )}
 
       {/* タブ */}
