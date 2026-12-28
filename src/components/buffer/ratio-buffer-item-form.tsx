@@ -5,10 +5,10 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { ratioBufferItemSchema } from "@/app/wbs/[id]/buffer/schemas";
 import type { BufferItemDto } from "@/applications/buffer/buffer-plan-dto";
+import { FormButtons } from "@/components/form/form-buttons";
+import { TextFormField } from "@/components/form/text-form-field";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BufferFormButtons } from "./buffer-form-buttons";
-import { BufferTextField } from "./buffer-text-field";
 
 type RatioFormValues = z.input<typeof ratioBufferItemSchema>;
 export type RatioBufferItemValues = z.output<typeof ratioBufferItemSchema>;
@@ -41,7 +41,7 @@ export function RatioBufferItemForm({ item, phases, onSubmit, onCancel }: RatioB
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <BufferTextField control={form.control} name="title" label="内容" description="何に備えるか" />
+        <TextFormField control={form.control} name="title" label="内容" description="何に備えるか" />
         <FormField
           control={form.control}
           name="phaseId"
@@ -70,22 +70,22 @@ export function RatioBufferItemForm({ item, phases, onSubmit, onCancel }: RatioB
             </FormItem>
           )}
         />
-        <BufferTextField
+        <TextFormField
           control={form.control}
           name="ratioPct"
           label="比率（%）"
           kind="number"
           description="対象のタスクの基準工数に掛けます。基準がないタスクは予定工数で計算します"
         />
-        <BufferTextField
+        <TextFormField
           control={form.control}
           name="ratioReason"
           label="比率の理由"
           kind="textarea"
           description="例：類似案件の見積もり精度が±10%程度"
         />
-        <BufferTextField control={form.control} name="releaseCondition" label="不要になる条件（任意）" />
-        <BufferFormButtons isSubmitting={form.formState.isSubmitting} onCancel={onCancel} submitLabel="保存" />
+        <TextFormField control={form.control} name="releaseCondition" label="不要になる条件（任意）" />
+        <FormButtons isSubmitting={form.formState.isSubmitting} onCancel={onCancel} submitLabel="保存" />
       </form>
     </Form>
   );

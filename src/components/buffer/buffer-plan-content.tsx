@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
 import { deleteBufferItem } from "@/app/wbs/[id]/actions/buffer-actions";
 import type { BufferItemDto, BufferPlanDto } from "@/applications/buffer/buffer-plan-dto";
+import { runAction } from "@/components/form/run-action";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +26,6 @@ import { BufferConfirmDialog } from "./buffer-confirm-dialog";
 import { BufferHistoryTable } from "./buffer-history-table";
 import { BufferItemDialog, type BufferItemDialogTarget } from "./buffer-item-dialog";
 import { BufferItemTable } from "./buffer-item-table";
-import { runBufferAction } from "./run-buffer-action";
 
 type BufferPlanContentProps = {
   wbsId: number;
@@ -45,7 +45,7 @@ export function BufferPlanContent({ wbsId, wbsName, plan, phases, confirmationEn
   const isPlanning = plan.status === "PLANNING";
 
   const deleteItem = async (item: BufferItemDto) => {
-    await runBufferAction(() => deleteBufferItem(wbsId, item.id), "明細を削除しました");
+    await runAction(() => deleteBufferItem(wbsId, item.id), "明細を削除しました");
     setDeleteTarget(null);
   };
 

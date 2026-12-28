@@ -5,6 +5,8 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { riskBufferItemSchema } from "@/app/wbs/[id]/buffer/schemas";
 import type { BufferItemDto } from "@/applications/buffer/buffer-plan-dto";
+import { FormButtons } from "@/components/form/form-buttons";
+import { TextFormField } from "@/components/form/text-form-field";
 import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -13,8 +15,6 @@ import {
   BUFFER_PROBABILITY_LEVEL_LABELS,
   type BufferProbabilityPcts,
 } from "@/types/buffer";
-import { BufferFormButtons } from "./buffer-form-buttons";
-import { BufferTextField } from "./buffer-text-field";
 
 type RiskFormValues = z.input<typeof riskBufferItemSchema>;
 export type RiskBufferItemValues = z.output<typeof riskBufferItemSchema>;
@@ -48,22 +48,22 @@ export function RiskBufferItemForm({ item, probabilityPcts, onSubmit, onCancel }
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <BufferTextField control={form.control} name="title" label="内容" description="何に備えるか" />
-        <BufferTextField
+        <TextFormField control={form.control} name="title" label="内容" description="何に備えるか" />
+        <TextFormField
           control={form.control}
           name="riskDescription"
           label="リスクの記述"
           kind="textarea"
           description="原因 → 何が起きるか → どう影響するか"
         />
-        <BufferTextField
+        <TextFormField
           control={form.control}
           name="impactHours"
           label="影響工数（h）"
           kind="number"
           description="リスクが起きたときの対応の工数。事前に打つ手の工数は含めず、WBS のタスクにします"
         />
-        <BufferTextField
+        <TextFormField
           control={form.control}
           name="impactBreakdown"
           label="影響工数の内訳"
@@ -95,14 +95,14 @@ export function RiskBufferItemForm({ item, probabilityPcts, onSubmit, onCancel }
             </FormItem>
           )}
         />
-        <BufferTextField control={form.control} name="probabilityReason" label="発生確率の根拠" />
-        <BufferTextField
+        <TextFormField control={form.control} name="probabilityReason" label="発生確率の根拠" />
+        <TextFormField
           control={form.control}
           name="releaseCondition"
           label="不要になる条件"
           description="いつ解放を検討するか（例：外部API仕様の確定）"
         />
-        <BufferFormButtons isSubmitting={form.formState.isSubmitting} onCancel={onCancel} submitLabel="保存" />
+        <FormButtons isSubmitting={form.formState.isSubmitting} onCancel={onCancel} submitLabel="保存" />
       </form>
     </Form>
   );
