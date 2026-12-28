@@ -5,7 +5,7 @@ import { ImportJob, ImportJobOptions, ImportJobProgress } from '@/domains/import
 import { ImportJobStatuses } from '@/domains/import-job/import-job-enums'
 import type { IGeppoImportApplicationService } from '@/applications/geppo-import/geppo-import-application-service'
 import type { IWbsSyncApplicationService } from '@/applications/wbs-sync/iwbs-sync-application-service'
-import { resolveWbsSyncMode } from '@/applications/wbs-sync/wbs-sync-mode'
+import { resolveConfirmedDeletedTaskNos, resolveWbsSyncMode } from '@/applications/wbs-sync/wbs-sync-mode'
 import type { INotificationService } from '@/applications/notification/inotification-service'
 import { NotificationType } from '@/types/notification'
 import { NotificationPriority } from '@/domains/notification/notification-priority'
@@ -363,7 +363,7 @@ export class ImportJobApplicationService implements IImportJobApplicationService
 
   private async executeWbsImport(jobId: string, job: ImportJob): Promise<void> {
     await this.addProgress(jobId, {
-      message: 'WBSデータの同期を開始しています...',
+      message: 'WBSのインポートを開始しています...',
       level: 'info',
     })
 
@@ -373,38 +373,30 @@ export class ImportJobApplicationService implements IImportJobApplicationService
 
     const syncMode = resolveWbsSyncMode(job.options)
     await this.addProgress(jobId, {
-      message: `同期モード: ${syncMode === 'replace' ? '洗い替え(replace)' : '差分(diff)'}`,
+      message: `モード: ${syncMode === 'replace' ? '洗い替え' : '差分'}`,
       level: 'info',
     })
 
+    const importOptions = { confirmedDeletedTaskNos: resolveConfirmedDeletedTaskNos(job.options) }
     const result = syncMode === 'replace'
-      ? await this.wbsSyncService.replaceAll(job.wbsId)
-      : await this.wbsSyncService.syncDiff(job.wbsId)
+      ? await this.wbsSyncService.replaceAll(job.wbsId, importOptions)
+      : await this.wbsSyncService.syncDiff(job.wbsId, importOptions)
 
     if (result.success) {
-      await this.completeJob(jobId, {
-        recordCount: result.recordCount,
-        addedCount: result.addedCount,
-        updatedCount: result.updatedCount,
-        deletedCount: result.deletedCount,
-      })
+      // 実行の記録。件数はプレビューと同じ数え方（変更は、値が変わったタスクだけ）
+      await this.completeJob(jobId, { recordCount: result.recordCount, ...result.summary })
 
       await this.addProgress(jobId, {
-        message: `WBS同期が完了しました（新規: ${result.addedCount}件 / 更新: ${result.updatedCount}件 / 削除: ${result.deletedCount}件）`,
+        message: `WBSのインポートが完了しました（追加: ${result.summary?.addedCount ?? 0}件 / 変更: ${result.summary?.changedCount ?? 0}件 / 削除: ${result.summary?.deletedCount ?? 0}件）`,
         level: 'info',
       })
 
       await this.sendJobNotification(jobId, 'COMPLETED')
     } else {
-      await this.failJob(jobId, {
-        message: 'WBS同期に失敗しました',
-        error: result.errorDetails,
-      })
-
-      await this.addProgress(jobId, {
-        message: 'WBS同期に失敗しました',
-        level: 'error',
-      })
+      const reason = result.errorDetails?.message
+      const message = typeof reason === 'string' ? reason : 'WBSのインポートに失敗しました'
+      await this.failJob(jobId, { message, error: result.errorDetails })
+      await this.addProgress(jobId, { message, level: 'error' })
 
       await this.sendJobNotification(jobId, 'FAILED')
     }
@@ -434,8 +426,8 @@ export class ImportJobApplicationService implements IImportJobApplicationService
       } else if (job.type === 'WBS') {
         const wbsName = job.wbsId ? `WBS ID: ${job.wbsId}` : 'WBS'
         message = isSuccess
-          ? `${wbsName}の同期が完了しました。`
-          : `${wbsName}の同期が失敗しました。`
+          ? `${wbsName}のインポートが完了しました。`
+          : `${wbsName}のインポートが失敗しました。`
       }
 
       for (const userId of sendUserIds) {

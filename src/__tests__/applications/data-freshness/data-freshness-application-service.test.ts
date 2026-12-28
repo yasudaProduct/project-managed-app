@@ -5,7 +5,8 @@ import type { IWorkRecordRepository } from '@/applications/work-record/repositor
 import type { IUserScheduleRepository } from '@/applications/calendar/iuser-schedule-repository';
 import type { ICompanyHolidayRepository } from '@/applications/calendar/icompany-holiday-repository';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
-import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
+import type { IImportJobRepository } from '@/applications/import-job/iimport-job-repository';
+import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
 import type { ISteadyWorkPlanRepository } from '@/applications/standing-work/isteady-work-plan-repository';
 import { SteadyWorkPlan } from '@/domains/standing-work/steady-work-plan';
 import { Task } from '@/domains/task/task';
@@ -70,7 +71,8 @@ describe('DataFreshnessApplicationService', () => {
   let userScheduleRepository: { findByUsersAndDateRange: jest.Mock };
   let companyHolidayRepository: { findByDateRange: jest.Mock };
   let systemSettingsRepository: { get: jest.Mock };
-  let syncLogRepository: { getLastSync: jest.Mock };
+  let wbsRepository: { findById: jest.Mock };
+  let importJobRepository: { findLastCompletedActualsImport: jest.Mock };
   let steadyWorkPlanRepository: { findByWbsId: jest.Mock };
   let service: DataFreshnessApplicationService;
 
@@ -127,12 +129,11 @@ describe('DataFreshnessApplicationService', () => {
     };
     companyHolidayRepository = { findByDateRange: jest.fn().mockResolvedValue([]) };
     systemSettingsRepository = { get: jest.fn().mockResolvedValue({ standardWorkingHours: 7.5 }) };
-    syncLogRepository = {
-      getLastSync: jest.fn().mockResolvedValue({
-        id: 1,
-        projectId: 'p1',
-        syncStatus: 'SUCCESS',
-        syncedAt: new Date('2026-10-31T00:00:00.000Z'),
+    wbsRepository = { findById: jest.fn().mockResolvedValue({ id: 1, name: 'WBS-A' }) };
+    importJobRepository = {
+      findLastCompletedActualsImport: jest.fn().mockResolvedValue({
+        completedAt: new Date('2026-10-31T00:00:00.000Z'),
+        targetMonth: '2026-10',
       }),
     };
     steadyWorkPlanRepository = { findByWbsId: jest.fn().mockResolvedValue([]) };
@@ -143,23 +144,25 @@ describe('DataFreshnessApplicationService', () => {
       userScheduleRepository as unknown as IUserScheduleRepository,
       companyHolidayRepository as unknown as ICompanyHolidayRepository,
       systemSettingsRepository as unknown as ISystemSettingsRepository,
-      syncLogRepository as unknown as ISyncLogRepository,
+      wbsRepository as unknown as IWbsRepository,
+      importJobRepository as unknown as IImportJobRepository,
       steadyWorkPlanRepository as unknown as ISteadyWorkPlanRepository
     );
   });
 
-  it('WBSの最終同期日時と結果を返す', async () => {
-    const result = await service.getDataFreshness(1, 'p1', { now });
+  it('そのWBSの月報を最後に取り込んだ日時と対象月を返す', async () => {
+    const result = await service.getDataFreshness(1, { now });
 
-    expect(syncLogRepository.getLastSync).toHaveBeenCalledWith('p1');
-    expect(result.lastWbsSync).toEqual({
-      syncedAt: '2026-10-31T00:00:00.000Z',
-      status: 'SUCCESS',
+    // 月報のジョブは WBS 名（Geppo の PROJECT_ID）で対象を指定するため、WBS 名で探す
+    expect(importJobRepository.findLastCompletedActualsImport).toHaveBeenCalledWith('WBS-A');
+    expect(result.lastActualsImport).toEqual({
+      completedAt: '2026-10-31T00:00:00.000Z',
+      targetMonth: '2026-10',
     });
   });
 
   it('前日までの直近10営業日を入力漏れの確認期間にする', async () => {
-    const result = await service.getDataFreshness(1, 'p1', { now });
+    const result = await service.getDataFreshness(1, { now });
 
     expect(result.entryCheck.windowStart).toBe('2026-10-19T00:00:00.000Z');
     expect(result.entryCheck.windowEnd).toBe('2026-10-30T00:00:00.000Z');
@@ -175,7 +178,7 @@ describe('DataFreshnessApplicationService', () => {
   });
 
   it('担当者ごとに最終入力日と入力漏れの日を返す（休暇・予定タスクのない日は除く）', async () => {
-    const result = await service.getDataFreshness(1, 'p1', { now });
+    const result = await service.getDataFreshness(1, { now });
 
     expect(result.entryCheck.assignees).toEqual([
       {
@@ -194,7 +197,7 @@ describe('DataFreshnessApplicationService', () => {
   });
 
   it('タスクデータの不備を数える', async () => {
-    const result = await service.getDataFreshness(1, 'p1', { now });
+    const result = await service.getDataFreshness(1, { now });
 
     expect(result.taskIssues).toEqual({
       noAssigneeCount: 1,
@@ -203,12 +206,12 @@ describe('DataFreshnessApplicationService', () => {
     });
   });
 
-  it('同期履歴がなければ lastWbsSync は null', async () => {
-    syncLogRepository.getLastSync.mockResolvedValue(null);
+  it('月報を取り込んだことがなければ lastActualsImport は null', async () => {
+    importJobRepository.findLastCompletedActualsImport.mockResolvedValue(null);
 
-    const result = await service.getDataFreshness(1, 'p1', { now });
+    const result = await service.getDataFreshness(1, { now });
 
-    expect(result.lastWbsSync).toBeNull();
+    expect(result.lastActualsImport).toBeNull();
   });
 
   /** 常設プロジェクトの定常枠（docs/plans/non-project-work-management.md §6.6）は有効期間を予定期間とみなす */
@@ -235,7 +238,7 @@ describe('DataFreshnessApplicationService', () => {
         SteadyWorkPlan.createFromDb({ id: 1, taskId: 4, unit: 'PER_DAY', hours: 1, validFrom: d('2026-10-01') }),
       ]);
 
-      const result = await service.getDataFreshness(1, 'p1', { now });
+      const result = await service.getDataFreshness(1, { now });
 
       expect(steadyWorkPlanRepository.findByWbsId).toHaveBeenCalledWith(1);
       expect(result.entryCheck.assignees).toEqual([
@@ -255,13 +258,13 @@ describe('DataFreshnessApplicationService', () => {
         }),
       ]);
 
-      const result = await service.getDataFreshness(1, 'p1', { now });
+      const result = await service.getDataFreshness(1, { now });
 
       expect(result.entryCheck.assignees[0].missingDates).toEqual(businessDays.slice(0, 5));
     });
 
     it('定常枠が無ければ予定タスクの無い担当者は入力漏れの対象にならない（従来どおり）', async () => {
-      const result = await service.getDataFreshness(1, 'p1', { now });
+      const result = await service.getDataFreshness(1, { now });
 
       expect(result.entryCheck.assignees[0].missingDates).toEqual([]);
     });

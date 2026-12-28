@@ -5,8 +5,11 @@ import { revalidatePath } from "next/cache";
 import { container } from "@/lib/inversify.config";
 import { SYMBOL } from "@/types/symbol";
 import { IImportJobApplicationService } from "@/applications/import-job/import-job-application-service";
+import { resolveWbsSyncMode } from "@/applications/wbs-sync/wbs-sync-mode";
+import type { IUserApplicationService } from "@/applications/user/user-application-service";
 import type { IWbsApplicationService } from "@/applications/wbs/wbs-application-service";
-import type { ImportJobType, ImportJobDto } from "@/types/import-job";
+import { getCurrentUserId } from "@/lib/get-current-user-id";
+import type { ImportJobDto } from "@/types/import-job";
 import type { ActionResult } from "@/types/action-result";
 
 function getImportJobService(): IImportJobApplicationService {
@@ -21,7 +24,8 @@ type ImportJobEntity = Awaited<
 
 function formatJob(
   job: ImportJobEntity,
-  wbsMap: Map<number, string>
+  wbsMap: Map<number, string>,
+  userNames: Map<string, string>
 ): ImportJobDto {
   return {
     id: job.id,
@@ -45,6 +49,8 @@ function formatJob(
         : job.targetProjectIds && job.targetProjectIds.length > 0
           ? job.targetProjectIds.join(",")
           : null,
+    executorName: job.createdBy ? (userNames.get(job.createdBy) ?? null) : null,
+    syncMode: job.type === "WBS" ? resolveWbsSyncMode(job.options) : null,
     errorDetails: job.errorDetails,
     result: job.result,
   };
@@ -77,32 +83,52 @@ export async function getImportJobs(): Promise<ImportJobDto[]> {
     }
   }
 
-  return jobs.map((job) => formatJob(job, wbsMap));
+  const userService = container.get<IUserApplicationService>(
+    SYMBOL.IUserApplicationService
+  );
+  const users = await userService.getAllUsers();
+  const userNames = new Map(users.map((user) => [user.id, user.name]));
+
+  return jobs.map((job) => formatJob(job, wbsMap, userNames));
 }
 
-type CreateImportJobInput = {
-  type: ImportJobType;
-  wbsId?: number;
-  targetProjectIds?: string[];
-  targetMonth?: string;
-  options?: Record<string, unknown>;
-};
+const createImportJobSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("WBS"),
+    wbsId: z.number().int().positive(),
+    options: z.object({
+      syncMode: z.enum(["diff", "replace"]),
+      // プレビューで確認した削除。実行時にこれ以外の削除があれば取り込みを中止する
+      confirmedDeletedTaskNos: z.array(z.string()),
+    }),
+  }),
+  z.object({
+    type: z.literal("GEPPO"),
+    targetProjectIds: z.array(z.string()).optional(),
+    targetMonth: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .optional(),
+    options: z.record(z.unknown()),
+  }),
+]);
 
+type CreateImportJobInput = z.infer<typeof createImportJobSchema>;
+
+/** インポートジョブを作成する。実行の記録のため、ログインしていれば実行者を残す */
 export async function createImportJob(
   input: CreateImportJobInput
 ): Promise<ActionResult<{ id: string }>> {
-  const parsed = z
-    .object({ type: z.enum(["WBS", "GEPPO"]) })
-    .safeParse(input);
+  const parsed = createImportJobSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: "インポート種別が不正です。" };
+    return { success: false, error: "入力値が不正です。" };
   }
 
   const importJobService = getImportJobService();
   const job = await importJobService.createJob({
-    ...input,
-    createdBy: undefined,
-  } as unknown as Parameters<IImportJobApplicationService["createJob"]>[0]);
+    ...parsed.data,
+    createdBy: (await getCurrentUserId()) ?? undefined,
+  });
 
   revalidatePath("/import-jobs");
   return { success: true, data: { id: job.id } };

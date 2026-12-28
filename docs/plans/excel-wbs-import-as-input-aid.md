@@ -1,7 +1,7 @@
 # 計画書: ExcelのWBSを「同期」から「入力補助のインポート」に切り替える
 
-> **ステータス：方針決定・未着手**
-> 改修は別ブランチで行う。改修が終わるまでの暫定運用は「8. 暫定運用」に従う。
+> **ステータス：前半（確定に関係しない部分）は対応済み。後半（確定後のルール）は未着手**
+> 前半が本番に反映されるまでは「8. 暫定運用」に従う。
 > 関連：`docs/specs/15-buffer.md`（バッファ管理仕様書）、`docs/plans/buffer-implementation-roadmap.md`（実装の順番。本書の改修は段階2と段階7に分けて行う）
 
 ## 1. 背景と目的
@@ -82,7 +82,11 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 
 ### 3.4 実行の記録
 
-インポートごとに、実行日時・実行者・モード（差分／洗い替え）・内容の要約（追加・削除・変更の件数）を記録する。
+インポートごとに、実行日時・実行者・モード（差分／洗い替え）・内容の要約（追加・削除・変更の件数）を記録する。記録は `ImportJob` に残し、「インポートジョブ管理」で確認する。
+
+### 3.5 実行の経路
+
+WBSのインポートは、画面のプレビューからだけ実行できる。外部向けの API（`POST /api/import-jobs`）では受け付けない。プレビューで確認していない削除が実行時に見つかった場合は、何も取り込まずに失敗にする（`docs/specs/06-mysql-import.md` 5.5）。
 
 ## 4. タスクNo
 
@@ -106,19 +110,19 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 | 取り崩しで作るタスク | — | 基準工数を取り崩し量に、基準日程を入力した予定日程にして自動で作る（`docs/specs/15-buffer.md` 7.4） |
 | 実績日 | 画面では入力できない（Excel から取り込んだ値だけ） | 未決（10章） |
 
-## 6. 定期インポートの作り替え
+## 6. 定期インポートの作り替え（対応済み：段階2）
 
-### 現状
+### 改修前
 
 - 定期実行の設定（`WbsImportSchedule`）はWBSごとにあり、cron 式・同期モード（差分／洗い替え）・「実績も取り込む」（`includeActuals`）を持つ
 - 実行すると、必ずWBSのインポートジョブを作り、「実績も取り込む」が有効なら月報（GEPPO）のジョブも作る（`src/applications/import-schedule/import-schedule-application-service.ts`）
 - 月報だけを定期実行する設定はない
 
-### 改修
+### 改修後
 
 - WBSのインポートジョブを作らないようにし、**月報だけを定期実行する**設定に作り替える。同期モードの項目は廃止する
 - 既存の設定は、「実績も取り込む」が有効なものを月報の定期実行として残し、無効なものは無効化する
-- 設定の単位（今のWBSごとのままにするか、全体にするか）は改修時に決める
+- 設定の単位は、WBSごとのままとする。画面・全体の一時停止・実行の記録をそのまま使え、進行中のWBSだけを選んで取り込めるためである
 
 ## 7. バッファ機能との依存関係
 
@@ -130,7 +134,7 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 | 計画変更の記録 | 確定後のインポートでの追加・削除は、計画変更の記録（または取り崩し）として登録する |
 | 実装の順番 | 確定に関係しない部分（段階2）を先に作り、確定後のルール（段階7）はバッファ機能と計画変更の記録の後に作る（`docs/plans/buffer-implementation-roadmap.md`）。段階2の時点では、すべてのWBSを「確定前」として扱う |
 
-## 8. 暫定運用（改修が終わるまで）
+## 8. 暫定運用（段階2が本番に反映されるまで）
 
 ### 周知する内容
 
@@ -148,17 +152,17 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 
 | # | 内容 | 主な対象 |
 |---|---|---|
-| 1 | WBSの定期インポートを廃止し、月報だけを定期実行する | `src/applications/import-schedule/`、`src/app/api/cron/import-schedules/route.ts`、`src/app/wbs/[id]/import-schedule-actions.ts`、`src/components/wbs/wbs-import-schedule-settings.tsx`、`src/app/settings/system/_components/import-schedule-overview.tsx`、`prisma/schema.prisma`（`WbsImportSchedule`） |
-| 2 | 差分インポートのルール（確定の前後、削除の選択制、取り込む項目、計画変更の記録・取り崩しとの連携） | `src/applications/wbs-sync/wbs-sync-application-service.ts`、`src/infrastructures/task-repository.ts`（`applySyncDiff`） |
-| 3 | 確定後の洗い替えの禁止 | `src/applications/wbs-sync/wbs-sync-application-service.ts`（`replaceAll`）、`src/infrastructures/task-repository.ts`（`replaceAllTasks`） |
-| 4 | プレビューと注意事項 | インポートの画面（`src/components/wbs/wbs-import-job-buttons.tsx` ほか）、プレビュー用の差分計算 |
-| 5 | 実行の記録（実行者を含む） | `SyncLog`、`ImportJob` |
-| 6 | `KIJUN_KOSU_BUFFER` を取り込まない | `src/domains/sync/wbs-data-mapper.ts` |
+| 1 | WBSの定期インポートを廃止し、月報だけを定期実行する（**対応済み**：段階2） | `src/applications/import-schedule/`、`src/app/api/cron/import-schedules/route.ts`、`src/app/wbs/[id]/import-schedule-actions.ts`、`src/components/wbs/wbs-import-schedule-settings.tsx`、`src/app/settings/system/_components/import-schedule-overview.tsx`、`prisma/schema.prisma`（`WbsImportSchedule`） |
+| 2 | 差分インポートのルール（確定の前後、削除の選択制、取り込む項目、計画変更の記録・取り崩しとの連携）。確定前のルールは**対応済み**（段階2）、確定後は段階7 | `src/applications/wbs-sync/wbs-sync-application-service.ts`、`src/infrastructures/task-repository.ts`（`applySyncDiff`） |
+| 3 | 確定後の洗い替えの禁止（段階7） | `src/applications/wbs-sync/wbs-sync-application-service.ts`（`replaceAll`）、`src/infrastructures/task-repository.ts`（`replaceAllTasks`） |
+| 4 | プレビューと注意事項。確定前のものは**対応済み**（段階2）、確定後は段階7 | `src/components/wbs/wbs-import-preview-dialog.tsx`、`src/domains/sync/wbs-import-diff.ts` |
+| 5 | 実行の記録（実行者を含む）（**対応済み**：段階2） | `ImportJob`、`src/app/import-jobs/` |
+| 6 | `KIJUN_KOSU_BUFFER` を取り込まない（**対応済み**：段階2） | `src/domains/sync/wbs-data-mapper.ts` |
 | 7 | タスクNoを再利用しない採番（**対応済み**：[#80](https://github.com/yasudaProduct/project-managed-app/pull/80)） | `src/applications/task/task-factory.ts`、`src/infrastructures/task-repository.ts` |
-| 8 | タスクNoの形式チェック（注意事項として示す） | プレビュー用の差分計算 |
+| 8 | タスクNoの形式チェック（注意事項として示す）（**対応済み**：段階2） | `src/domains/sync/wbs-import-diff.ts` |
 | 9 | 基準を画面で入力できるようにする（**対応済み**：段階1） | `src/applications/task/task-application-service.ts`、`src/app/wbs/[id]/actions/wbs-task-actions.ts`、タスクの作成・編集画面 |
-| 10 | 呼び方の変更（同期 → インポート）と、データの鮮度の表示の見直し | 画面全般、`docs/specs/10-data-freshness.md` の対象 |
-| 11 | ドキュメントの改訂 | `docs/specs/06-mysql-import.md`、`docs/specs/10-data-freshness.md`、`docs/specs/02-evm.md`（「WBS同期」の言い回し）、`docs/07-system-architecture.md`（定期実行の流れ「WBS同期 → 実績 前月・当月」） |
+| 10 | 呼び方の変更（同期 → インポート）と、データの鮮度の表示の見直し（**対応済み**：段階2。鮮度は、WBSの同期の代わりに月報の最終取り込みを示す） | 画面全般、`docs/specs/10-data-freshness.md` の対象 |
+| 11 | ドキュメントの改訂（**対応済み**：段階2） | `docs/specs/06-mysql-import.md`、`docs/specs/10-data-freshness.md`、`docs/specs/02-evm.md`（「WBS同期」の言い回し）、`docs/07-system-architecture.md`（定期実行の流れ「WBS同期 → 実績 前月・当月」） |
 
 `KIJUN_KOSU_BUFFER` を取り込まないようにした後、すでに保存されている種別 RISK の工数は、移行作業なしで消える。インポートは期間を作り直し、工数は期間と一緒に削除される（`TaskKosu` の `onDelete: Cascade`）ためである。論理削除済みのタスクには残るが、どこからも読まれない。
 
@@ -168,5 +172,4 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 |---|---|
 | 実績日の入力 | システムで実績日をどう入力するか。EV での使われ方を確認したうえで、ガントの操作性とあわせて決める |
 | ガントの操作性 | 確定後のタスク・予定・進捗の更新をシステムで行うため、実質的な前提になる。別途検討する |
-| 月報の定期実行の設定単位 | WBSごとのままにするか、全体にするか（6章） |
 | タスクNoの付け替えの引き継ぎ | Excel での番号の付け替えを、同じタスクとして引き継ぐ機能。必要になれば検討する |

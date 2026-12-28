@@ -309,8 +309,6 @@ erDiagram
   Boolean isEnabled
   String cronExpression
   String timezone
-  String syncMode
-  Boolean includeActuals
   DateTime nextRunAt "nullable"
   DateTime lastRunAt "nullable"
   DateTime createdAt
@@ -726,8 +724,6 @@ erDiagram
   - `isEnabled`: 
   - `cronExpression`: 
   - `timezone`: 
-  - `syncMode`: 
-  - `includeActuals`: 
   - `nextRunAt`: 
   - `lastRunAt`: 
   - `createdAt`: 

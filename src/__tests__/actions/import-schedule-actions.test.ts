@@ -40,8 +40,6 @@ describe("import-schedule actions", () => {
     wbsId: 1,
     isEnabled: true,
     cronExpression: "0 9,12,17 * * *",
-    syncMode: "diff" as const,
-    includeActuals: true,
   };
 
   beforeEach(() => {
@@ -75,11 +73,11 @@ describe("import-schedule actions", () => {
     });
 
     it.each([
-      ["同期モードが不正", { syncMode: "full" }],
+      ["有効・無効が真偽値でない", { isEnabled: "true" }],
       ["wbsId が不正", { wbsId: 0 }],
       ["cron 式が空", { cronExpression: "" }],
     ])("入力が不正な場合（%s）はエラーを返し、保存しない", async (_, overrides) => {
-      const result = await updateWbsImportSchedule({ ...validInput, ...overrides } as typeof validInput);
+      const result = await updateWbsImportSchedule({ ...validInput, ...overrides } as unknown as typeof validInput);
 
       expect(result).toEqual({ success: false, error: "入力値が不正です。" });
       expect(mockScheduleService.updateWbsImportSchedule).not.toHaveBeenCalled();

@@ -336,7 +336,7 @@ export function ProgressHistoryContent({ wbsId, wbsName, snapshots }: Props) {
 
       {snapshots.length === 0 ? (
         <p className="text-gray-500 text-sm">
-          訂正対象のスナップショットがありません。WBSを同期するかガントでタスクを編集すると履歴が蓄積されます。
+          訂正対象のスナップショットがありません。WBSを差分でインポートするか、ガントでタスクを編集すると履歴が蓄積されます。
         </p>
       ) : (
         <div
@@ -457,7 +457,7 @@ export function ProgressHistoryContent({ wbsId, wbsName, snapshots }: Props) {
                                         variant="outline"
                                         className="h-4 px-1 text-[10px] font-normal"
                                       >
-                                        {snap.source === "manual" ? "手動" : "同期"}
+                                        {snap.source === "manual" ? "手動" : "インポート"}
                                       </Badge>
                                     </div>
                                     <div className="flex items-center gap-2">

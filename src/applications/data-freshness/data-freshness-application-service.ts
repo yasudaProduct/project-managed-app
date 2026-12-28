@@ -15,7 +15,8 @@ import type { IWorkRecordRepository } from '@/applications/work-record/repositor
 import type { IUserScheduleRepository } from '@/applications/calendar/iuser-schedule-repository';
 import type { ICompanyHolidayRepository } from '@/applications/calendar/icompany-holiday-repository';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
-import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
+import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
+import type { IImportJobRepository } from '@/applications/import-job/iimport-job-repository';
 import type { ISteadyWorkPlanRepository } from '@/applications/standing-work/isteady-work-plan-repository';
 import type { SteadyWorkPlan } from '@/domains/standing-work/steady-work-plan';
 
@@ -26,9 +27,10 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** データの鮮度（Server Action 経由でクライアントへ渡すため日付は ISO 文字列） */
 export type DataFreshnessDto = {
-  lastWbsSync: {
-    syncedAt: string;
-    status: 'SUCCESS' | 'FAILED' | 'PARTIAL';
+  /** 月報（実績）を最後に取り込んだ日時と対象月（全期間なら null）。取り込んだことがなければ null */
+  lastActualsImport: {
+    completedAt: string;
+    targetMonth: string | null;
   } | null;
   entryCheck: {
     windowStart: string | null;
@@ -52,11 +54,7 @@ export type GetDataFreshnessOptions = {
 };
 
 export interface IDataFreshnessApplicationService {
-  getDataFreshness(
-    wbsId: number,
-    projectId: string,
-    options?: GetDataFreshnessOptions
-  ): Promise<DataFreshnessDto>;
+  getDataFreshness(wbsId: number, options?: GetDataFreshnessOptions): Promise<DataFreshnessDto>;
 }
 
 /**
@@ -78,30 +76,29 @@ export class DataFreshnessApplicationService implements IDataFreshnessApplicatio
     private readonly companyHolidayRepository: ICompanyHolidayRepository,
     @inject(SYMBOL.ISystemSettingsRepository)
     private readonly systemSettingsRepository: ISystemSettingsRepository,
-    @inject(SYMBOL.ISyncLogRepository)
-    private readonly syncLogRepository: ISyncLogRepository,
+    @inject(SYMBOL.IWbsRepository)
+    private readonly wbsRepository: IWbsRepository,
+    @inject(SYMBOL.IImportJobRepository)
+    private readonly importJobRepository: IImportJobRepository,
     @inject(SYMBOL.ISteadyWorkPlanRepository)
     private readonly steadyWorkPlanRepository: ISteadyWorkPlanRepository
   ) {}
 
   public async getDataFreshness(
     wbsId: number,
-    projectId: string,
     options: GetDataFreshnessOptions = {}
   ): Promise<DataFreshnessDto> {
     const today = calendarDateInTimeZone(options.now ?? new Date());
-    const [tasks, assignees, lastSync, steadyPlans] = await Promise.all([
+    const [tasks, assignees, lastActualsImport, steadyPlans] = await Promise.all([
       this.taskRepository.findActiveByWbsId(wbsId),
       this.wbsAssigneeRepository.findByWbsId(wbsId),
-      this.syncLogRepository.getLastSync(projectId),
+      this.findLastActualsImport(wbsId),
       // 常設プロジェクトの定常枠は有効期間を予定期間とみなす
       this.steadyWorkPlanRepository.findByWbsId(wbsId),
     ]);
 
     return {
-      lastWbsSync: lastSync
-        ? { syncedAt: lastSync.syncedAt.toISOString(), status: lastSync.syncStatus }
-        : null,
+      lastActualsImport,
       entryCheck: await this.checkWorkEntries(
         tasks,
         steadyPlans,
@@ -113,6 +110,16 @@ export class DataFreshnessApplicationService implements IDataFreshnessApplicatio
       ),
       taskIssues: this.countTaskIssues(tasks),
     };
+  }
+
+  /** 月報のジョブは、対象を WBS 名（Geppo の PROJECT_ID）で持つ */
+  private async findLastActualsImport(wbsId: number): Promise<DataFreshnessDto['lastActualsImport']> {
+    const wbs = await this.wbsRepository.findById(wbsId);
+    if (!wbs) return null;
+    const job = await this.importJobRepository.findLastCompletedActualsImport(wbs.name);
+    return job?.completedAt
+      ? { completedAt: job.completedAt.toISOString(), targetMonth: job.targetMonth ?? null }
+      : null;
   }
 
   private async checkWorkEntries(

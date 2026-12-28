@@ -1,5 +1,3 @@
-import type { WbsSyncMode } from './wbs-sync-mode';
-
 /** 定期インポートの実行タイミングを解釈するタイムゾーン */
 export const IMPORT_SCHEDULE_TIMEZONE = 'Asia/Tokyo';
 
@@ -17,16 +15,13 @@ export const IMPORT_SCHEDULE_PRESETS = [
 export const DEFAULT_IMPORT_SCHEDULE_CRON = IMPORT_SCHEDULE_PRESETS[0].cronExpression;
 
 /**
- * WBSごとの定期インポート設定の DTO（日時は ISO 8601 文字列）
+ * WBSごとの定期インポート（月報の前月・当月分）設定の DTO（日時は ISO 8601 文字列）
  */
 export interface WbsImportScheduleDto {
   wbsId: number;
   isEnabled: boolean;
   cronExpression: string;
   timezone: string;
-  syncMode: WbsSyncMode;
-  /** WBS同期の後に、そのWBSの実績（Geppo）の前月・当月分も取り込む */
-  includeActuals: boolean;
   nextRunAt: string | null;
   lastRunAt: string | null;
 }
@@ -42,8 +37,6 @@ export interface UpdateWbsImportScheduleInput {
   wbsId: number;
   isEnabled: boolean;
   cronExpression: string;
-  syncMode: WbsSyncMode;
-  includeActuals: boolean;
 }
 
 /** 定期インポート全体の設定 */

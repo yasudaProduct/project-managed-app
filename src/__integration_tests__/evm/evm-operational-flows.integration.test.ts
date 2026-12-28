@@ -15,6 +15,7 @@ import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repos
 import type { IPhaseRepository } from '@/applications/task/iphase-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository } from '@/applications/task/itask-repository';
+import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import type { ITaskApplicationService } from '@/applications/task/task-application-service';
 import { ExcelWbs } from '@/domains/sync/excel-wbs';
 import type { Geppo } from '@/domains/geppo/types';
@@ -144,6 +145,7 @@ describe('EVM 運用フロー結合テスト', () => {
       container.get<IPhaseRepository>(SYMBOL.IPhaseRepository),
       container.get<IWbsAssigneeRepository>(SYMBOL.IWbsAssigneeRepository),
       taskRepository,
+      container.get<ITaskDependencyRepository>(SYMBOL.ITaskDependencyRepository),
     );
 
     const geppoStub: IGeppoRepository = {
@@ -309,7 +311,7 @@ describe('EVM 運用フロー結合テスト', () => {
     it('【運用注意】タスクNo変更（採番変更）: カードEVは0に落ちるが、時系列as-ofはEVを保持し両者が食い違う。ACは維持', async () => {
       // E1-0001 → E1-0002 へ採番変更（実体は同じ作業のつもり）
       excelRows = [makeExcelRow({ WBS_ID: 'E1-0002', PROGRESS_RATE: 60 })];
-      const result = await syncService.syncDiff(testIds.wbsId);
+      const result = await syncService.syncDiff(testIds.wbsId, { confirmedDeletedTaskNos: ['E1-0001'] });
       expect(result.success).toBe(true);
       expect(result.addedCount).toBe(1); // 新taskNoは新規タスク
       expect(result.deletedCount).toBe(1); // 旧taskNoはtombstone化

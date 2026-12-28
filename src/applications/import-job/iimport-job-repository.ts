@@ -18,6 +18,8 @@ export interface IImportJobRepository {
   /** 作成順（古い順）に返す */
   findByStatus(status: ImportJobStatus): Promise<ImportJob[]>
   findByTypeAndStatus(type: ImportJobType, status: ImportJobStatus): Promise<ImportJob[]>
+  /** 指定したWBS（WBS名）の月報を最後に取り込んだ、完了済みのジョブ。対象の指定がないジョブは全WBSを取り込んだものとして含める */
+  findLastCompletedActualsImport(wbsName: string): Promise<ImportJob | null>
   addProgress(jobId: string, progress: ImportJobProgress): Promise<void>
   getProgress(jobId: string, limit?: number): Promise<ImportJobProgress[]>
 }

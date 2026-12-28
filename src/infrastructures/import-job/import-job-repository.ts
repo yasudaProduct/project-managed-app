@@ -140,6 +140,26 @@ export class ImportJobRepository implements IImportJobRepository {
     return jobs.map(job => this.toDomain(job))
   }
 
+  async findLastCompletedActualsImport(wbsName: string): Promise<ImportJob | null> {
+    // 検証だけのジョブ（dryRun）は保存していないので除く。
+    // options に dryRun のキーがない行は「dryRun が true でない」の条件に当てはまらない（SQL の NULL）ため、先に求めて除外する
+    const dryRunJobs = await prisma.importJob.findMany({
+      where: { type: 'GEPPO', status: 'COMPLETED', options: { path: ['dryRun'], equals: true } },
+      select: { id: true },
+    })
+    const job = await prisma.importJob.findFirst({
+      where: {
+        type: 'GEPPO',
+        status: 'COMPLETED',
+        id: { notIn: dryRunJobs.map(({ id }) => id) },
+        OR: [{ targetProjectIds: { has: wbsName } }, { targetProjectIds: { isEmpty: true } }],
+      },
+      orderBy: { completedAt: { sort: 'desc', nulls: 'last' } },
+    })
+
+    return job ? this.toDomain(job) : null
+  }
+
   async addProgress(jobId: string, progress: ImportJobProgress): Promise<void> {
     await prisma.importJobProgress.create({
       data: {

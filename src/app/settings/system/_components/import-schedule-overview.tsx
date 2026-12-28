@@ -19,7 +19,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { updateImportScheduleEnabled } from "@/app/settings/system/import-schedule-actions";
 import type { ImportScheduleSettingsDto, WbsImportScheduleListItemDto } from "@/types/import-schedule";
-import { getImportScheduleLabel, WBS_SYNC_MODE_LABELS } from "@/utils/import-schedule-labels";
+import { getImportScheduleLabel } from "@/utils/import-schedule-labels";
 import { formatDate } from "@/utils/date-util";
 
 type Props = {
@@ -29,7 +29,7 @@ type Props = {
 
 const formatRunAt = (iso: string) => formatDate(new Date(iso), "YYYY/MM/DD HH:mm:ss");
 
-/** 定期インポートの全体スイッチと、WBSごとの設定一覧（設定の変更は各WBSの設定タブで行う） */
+/** 月報の定期インポートの全体スイッチと、WBSごとの設定一覧（設定の変更は各WBSの設定タブで行う） */
 export function ImportScheduleOverview({ settings, schedules }: Props) {
   const router = useRouter();
   const [isEnabled, setIsEnabled] = useState(settings.isEnabled);
@@ -47,7 +47,7 @@ export function ImportScheduleOverview({ settings, schedules }: Props) {
     setIsEnabled(checked);
     toast({
       title: "保存しました",
-      description: checked ? "定期インポートを再開しました。" : "定期インポートを停止しました。",
+      description: checked ? "月報の定期インポートを再開しました。" : "月報の定期インポートを停止しました。",
     });
     router.refresh();
   };
@@ -55,7 +55,7 @@ export function ImportScheduleOverview({ settings, schedules }: Props) {
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle className="text-lg">定期インポート</CardTitle>
+        <CardTitle className="text-lg">月報の定期インポート</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-start gap-3">
@@ -67,10 +67,10 @@ export function ImportScheduleOverview({ settings, schedules }: Props) {
           />
           <div className="space-y-1">
             <Label htmlFor="import-schedule-global-enabled" className="text-base font-medium">
-              定期インポートを有効にする
+              月報の定期インポートを有効にする
             </Label>
             <p className="text-sm text-muted-foreground">
-              すべてのWBSの定期インポートをまとめて停止・再開します。各WBSの頻度や対象は、WBS画面の「設定」タブで変更します。
+              すべてのWBSの月報の定期インポートをまとめて停止・再開します。各WBSの設定は、WBS画面の「設定」タブで変更します。
             </p>
             {!isEnabled && (
               <p className="text-sm text-amber-700">
@@ -97,8 +97,6 @@ export function ImportScheduleOverview({ settings, schedules }: Props) {
                   <TableHead>WBS</TableHead>
                   <TableHead>定期インポート</TableHead>
                   <TableHead>頻度</TableHead>
-                  <TableHead>同期モード</TableHead>
-                  <TableHead>実績（Geppo）</TableHead>
                   <TableHead>次回実行予定</TableHead>
                   <TableHead>前回実行</TableHead>
                   <TableHead />
@@ -115,8 +113,6 @@ export function ImportScheduleOverview({ settings, schedules }: Props) {
                       </Badge>
                     </TableCell>
                     <TableCell>{getImportScheduleLabel(schedule.cronExpression)}</TableCell>
-                    <TableCell>{WBS_SYNC_MODE_LABELS[schedule.syncMode]}</TableCell>
-                    <TableCell>{schedule.includeActuals ? "取り込む" : "取り込まない"}</TableCell>
                     <TableCell>
                       {schedule.isEnabled && schedule.nextRunAt ? formatRunAt(schedule.nextRunAt) : "—"}
                     </TableCell>

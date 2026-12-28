@@ -106,7 +106,7 @@ export default async function ProjectPage({
   const previousReviewDate = await getPreviousReviewDate(settings.progressReviewCycle);
   const [taskDelays, dataFreshness, milestoneForecasts, evmTrend, steadyWorkTasks] = await Promise.all([
     listTaskDelays(latestWbs.id, settings.deadlineAlertDays, previousReviewDate ?? undefined),
-    getDataFreshness(latestWbs.id, projectId),
+    getDataFreshness(latestWbs.id),
     listMilestoneForecasts(latestWbs.id),
     getEvmTrend(latestWbs.id, projectId),
     // 常設プロジェクトのみ定常枠タブを表示する

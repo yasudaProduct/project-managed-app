@@ -461,7 +461,7 @@ export class TaskRepository implements ITaskRepository {
                     where: { id: task.id, wbsId },
                     data: {
                         name: task.name,
-                        // Excelは差分同期の唯一の真実源。値が無いnullableは undefined（=変更しない）ではなく
+                        // 差分インポートはExcelの値で上書きする。値が無いnullableは undefined（=変更しない）ではなく
                         // 明示的にクリアする（担当者/進捗を外したときに古い値が残らないようにする）。
                         assigneeId: task.assigneeId ?? null,
                         phaseId: task.phaseId ?? null,

@@ -5,7 +5,7 @@ import { DataFreshnessPanel } from "@/components/wbs/data-freshness-panel";
 import type { DataFreshnessDto } from "@/applications/data-freshness/data-freshness-application-service";
 
 const makeFreshness = (overrides: Partial<DataFreshnessDto> = {}): DataFreshnessDto => ({
-  lastWbsSync: { syncedAt: "2026-10-31T00:00:00.000Z", status: "SUCCESS" },
+  lastActualsImport: { completedAt: "2026-10-31T00:00:00.000Z", targetMonth: "2026-10" },
   entryCheck: {
     windowStart: "2026-10-19T00:00:00.000Z",
     windowEnd: "2026-10-30T00:00:00.000Z",
@@ -60,9 +60,29 @@ describe("DataFreshnessPanel", () => {
     expect(screen.queryByText(/基準工数未設定/)).not.toBeInTheDocument();
   });
 
-  it("同期履歴がなければ未同期と表示する", () => {
-    render(<DataFreshnessPanel freshness={makeFreshness({ lastWbsSync: null })} />);
+  it("月報を最後に取り込んだ日時と対象月を表示する", () => {
+    render(<DataFreshnessPanel freshness={makeFreshness()} />);
 
-    expect(screen.getByText(/WBS同期: 履歴なし/)).toBeInTheDocument();
+    expect(screen.getByText(/月報の取り込み: 2026\/10\/31 .+（2026-10分）/)).toBeInTheDocument();
+    // タスク（WBS）の正はシステムなので、WBSの取り込み日時は鮮度として示さない
+    expect(screen.queryByText(/WBS同期/)).not.toBeInTheDocument();
+  });
+
+  it("対象月を指定せずに取り込んだ場合は全期間と表示する", () => {
+    render(
+      <DataFreshnessPanel
+        freshness={makeFreshness({
+          lastActualsImport: { completedAt: "2026-10-31T00:00:00.000Z", targetMonth: null },
+        })}
+      />
+    );
+
+    expect(screen.getByText(/月報の取り込み: .+（全期間）/)).toBeInTheDocument();
+  });
+
+  it("月報を取り込んだ履歴がなければその旨を表示する", () => {
+    render(<DataFreshnessPanel freshness={makeFreshness({ lastActualsImport: null })} />);
+
+    expect(screen.getByText(/月報の取り込み: 履歴なし/)).toBeInTheDocument();
   });
 });

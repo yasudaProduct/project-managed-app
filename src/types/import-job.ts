@@ -1,3 +1,5 @@
+import type { WbsSyncMode } from './wbs-sync-mode';
+
 export const ImportJobTypes = {
   WBS: 'WBS',
   GEPPO: 'GEPPO',
@@ -42,6 +44,10 @@ export interface ImportJobDto {
   targetMonth?: string | null;
   wbsId?: number | null;
   wbsName?: string | null;
+  /** 実行者の名前。定期実行や未ログインでの実行は null */
+  executorName: string | null;
+  /** WBSのインポートのモード。月報は null */
+  syncMode: WbsSyncMode | null;
   errorDetails?: unknown;
   result?: unknown;
 }

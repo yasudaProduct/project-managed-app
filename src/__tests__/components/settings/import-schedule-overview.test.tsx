@@ -32,8 +32,6 @@ function makeRow(overrides: Partial<WbsImportScheduleListItemDto> = {}): WbsImpo
     isEnabled: true,
     cronExpression: "0 9,12,17 * * *",
     timezone: "Asia/Tokyo",
-    syncMode: "replace",
-    includeActuals: true,
     nextRunAt: "2026-10-24T03:00:00.000Z",
     lastRunAt: null,
     ...overrides,
@@ -57,8 +55,6 @@ describe("ImportScheduleOverview", () => {
             wbsName: "保守B",
             isEnabled: false,
             cronExpression: "0 3 * * *",
-            syncMode: "diff",
-            includeActuals: false,
             nextRunAt: null,
           }),
         ]}
@@ -69,8 +65,6 @@ describe("ImportScheduleOverview", () => {
     expect(within(enabledRow).getByText("プロジェクト1")).toBeInTheDocument();
     expect(within(enabledRow).getByText("有効")).toBeInTheDocument();
     expect(within(enabledRow).getByText("毎日 9時・12時・17時")).toBeInTheDocument();
-    expect(within(enabledRow).getByText("洗い替え")).toBeInTheDocument();
-    expect(within(enabledRow).getByText("取り込む")).toBeInTheDocument();
     expect(within(enabledRow).getByRole("link", { name: "設定" })).toHaveAttribute("href", "/wbs/1?tab=settings");
 
     const disabledRow = screen.getByRole("row", { name: /保守B/ });
@@ -78,12 +72,13 @@ describe("ImportScheduleOverview", () => {
     expect(within(disabledRow).getByText("—")).toBeInTheDocument();
 
     expect(screen.getByText("有効 1件 / 全2件")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "同期モード" })).not.toBeInTheDocument();
   });
 
   it("全体スイッチを切り替えると保存して画面を更新する", async () => {
     render(<ImportScheduleOverview settings={{ isEnabled: true }} schedules={[makeRow()]} />);
 
-    fireEvent.click(screen.getByRole("switch", { name: "定期インポートを有効にする" }));
+    fireEvent.click(screen.getByRole("switch", { name: "月報の定期インポートを有効にする" }));
 
     await waitFor(() => expect(mockUpdateEnabled).toHaveBeenCalledWith(false));
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "保存しました" }));
@@ -93,7 +88,7 @@ describe("ImportScheduleOverview", () => {
   it("全体で停止中の場合は、予定がスキップされる旨を表示する", () => {
     render(<ImportScheduleOverview settings={{ isEnabled: false }} schedules={[makeRow()]} />);
 
-    expect(screen.getByRole("switch", { name: "定期インポートを有効にする" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "月報の定期インポートを有効にする" })).not.toBeChecked();
     expect(screen.getByText(/停止中/)).toBeInTheDocument();
   });
 

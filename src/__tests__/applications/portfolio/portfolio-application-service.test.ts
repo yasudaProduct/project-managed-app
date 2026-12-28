@@ -27,7 +27,7 @@ describe('PortfolioApplicationService', () => {
   let service: PortfolioApplicationService;
 
   const freshness = (missingCount: number) => ({
-    lastWbsSync: { syncedAt: '2026-11-01T00:00:00.000Z', status: 'SUCCESS' },
+    lastActualsImport: { completedAt: '2026-11-01T00:00:00.000Z', targetMonth: '2026-11' },
     entryCheck: {
       windowStart: null,
       windowEnd: null,
@@ -109,7 +109,7 @@ describe('PortfolioApplicationService', () => {
     );
   });
 
-  it('WBSごとにEVM・予測・遅れタスク数・入力漏れ人数・最終同期をまとめる', async () => {
+  it('WBSごとにEVM・予測・遅れタスク数・入力漏れ人数・月報の最終取り込みをまとめる', async () => {
     const rows = await service.listPortfolio(now);
     const b = rows.find((row) => row.projectId === 'p2')!;
 
@@ -128,14 +128,14 @@ describe('PortfolioApplicationService', () => {
       endOverdueCount: 2,
       startOverdueCount: 1,
       assigneesWithMissingEntries: 2,
-      lastWbsSyncAt: '2026-11-01T00:00:00.000Z',
+      lastActualsImportAt: '2026-11-01T00:00:00.000Z',
       isSpiDeteriorating: true,
       isCpiDeteriorating: false,
       loadError: null,
     });
     expect(b.eac).toBeCloseTo(100 + 140 / 0.6, 5);
     expect(taskDelayService.listTaskDelays).toHaveBeenCalledWith(2, { dueSoonDays: 3, now });
-    expect(dataFreshnessService.getDataFreshness).toHaveBeenCalledWith(2, 'p2', { now });
+    expect(dataFreshnessService.getDataFreshness).toHaveBeenCalledWith(2, { now });
   });
 
   it('危ない順（critical → warning → healthy → no_data、同じならSPIの低い順）に並べる', async () => {

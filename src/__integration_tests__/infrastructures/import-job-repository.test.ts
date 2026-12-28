@@ -126,4 +126,56 @@ describe('ImportJobRepository Integration Tests', () => {
       expect(pending.map((job) => job.id)).toEqual([first.id, second.id, third.id]);
     });
   });
+
+  describe('findLastCompletedActualsImport - 月報の最終取り込み', () => {
+    /** 指定した日時に終わったジョブを作る */
+    const createFinishedJob = async (
+      options: { type?: 'WBS' | 'GEPPO'; targetProjectIds?: string[]; targetMonth?: string; status?: 'COMPLETED' | 'FAILED'; options?: Record<string, unknown> },
+      completedAt: string
+    ): Promise<void> => {
+      const { status = 'COMPLETED', type = 'GEPPO', ...rest } = options;
+      const job = await repository.create(ImportJob.create({ type, ...rest, options: rest.options ?? {} }));
+      await global.prisma.importJob.update({
+        where: { id: job.id },
+        data: { status, completedAt: new Date(completedAt) },
+      });
+    };
+
+    it('そのWBSを対象にして完了した月報のジョブのうち、最後のものを返す', async () => {
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], targetMonth: '2026-10' }, '2026-11-01T00:00:00.000Z');
+      await createFinishedJob({ targetProjectIds: ['WBS-B', 'WBS-A'], targetMonth: '2026-11' }, '2026-11-02T00:00:00.000Z');
+      // 対象外：他のWBS・失敗・WBSのインポート
+      await createFinishedJob({ targetProjectIds: ['WBS-B'] }, '2026-11-03T00:00:00.000Z');
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], status: 'FAILED' }, '2026-11-04T00:00:00.000Z');
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], type: 'WBS' }, '2026-11-05T00:00:00.000Z');
+
+      const job = await repository.findLastCompletedActualsImport('WBS-A');
+
+      expect(job?.completedAt).toEqual(new Date('2026-11-02T00:00:00.000Z'));
+      expect(job?.targetMonth).toBe('2026-11');
+    });
+
+    it('対象を指定していないジョブは、すべてのWBSを取り込んだものとして数える', async () => {
+      await createFinishedJob({ targetMonth: '2026-11' }, '2026-11-02T00:00:00.000Z');
+
+      const job = await repository.findLastCompletedActualsImport('WBS-A');
+
+      expect(job?.completedAt).toEqual(new Date('2026-11-02T00:00:00.000Z'));
+    });
+
+    it('検証だけのジョブ（dryRun）は保存していないので数えない', async () => {
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], options: { dryRun: false } }, '2026-11-02T00:00:00.000Z');
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], options: { dryRun: true } }, '2026-11-03T00:00:00.000Z');
+
+      const job = await repository.findLastCompletedActualsImport('WBS-A');
+
+      expect(job?.completedAt).toEqual(new Date('2026-11-02T00:00:00.000Z'));
+    });
+
+    it('取り込んだことがなければ null', async () => {
+      await createPendingJob();
+
+      await expect(repository.findLastCompletedActualsImport('WBS-A')).resolves.toBeNull();
+    });
+  });
 });

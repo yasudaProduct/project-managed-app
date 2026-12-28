@@ -22,7 +22,7 @@ const makeRow = (overrides: Partial<PortfolioRowDto> = {}): PortfolioRowDto => (
   endOverdueCount: 2,
   startOverdueCount: 1,
   assigneesWithMissingEntries: 2,
-  lastWbsSyncAt: "2026-11-01T00:00:00.000Z",
+  lastActualsImportAt: "2026-11-01T00:00:00.000Z",
   isSpiDeteriorating: false,
   isCpiDeteriorating: false,
   loadError: null,
@@ -45,6 +45,8 @@ describe("PortfolioTable", () => {
     expect(row).toHaveTextContent("終了遅れ 2");
     expect(row).toHaveTextContent("開始遅れ 1");
     expect(row).toHaveTextContent("2人");
+    expect(screen.getByRole("columnheader", { name: "月報の取り込み" })).toBeInTheDocument();
+    expect(row).toHaveTextContent("2026/11/01");
   });
 
   it("取得に失敗した行はエラーを表示する", () => {

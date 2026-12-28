@@ -639,7 +639,7 @@ PM が、工程の区切りと、リスクがクローズしたときに行う�
 
 `docs/reports/` と過去の計画書（`evm-progress-history-and-wbs-upsert.md`、`p1-layer-violation-remediation.md`）は、その時点の記録なので変えない。
 
-Excel インポートに関わる記述（`docs/specs/06-mysql-import.md`、`docs/specs/10-data-freshness.md`、`docs/07-system-architecture.md`、`02-evm.md` の「WBS同期」の言い回し）は、`docs/plans/excel-wbs-import-as-input-aid.md` の改修項目11で改訂する。
+Excel インポートに関わる記述（`docs/specs/06-mysql-import.md`、`docs/specs/10-data-freshness.md`、`docs/07-system-architecture.md`、`02-evm.md` の「WBS同期」の言い回し）は、`docs/plans/excel-wbs-import-as-input-aid.md` の改修項目11で改訂した（段階2）。
 
 ## 付録：計算例
 

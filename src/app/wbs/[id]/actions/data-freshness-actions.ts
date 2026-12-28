@@ -10,22 +10,20 @@ import type {
 
 const getDataFreshnessSchema = z.object({
   wbsId: z.number().int().positive(),
-  projectId: z.string().min(1),
 });
 
 /**
- * データの鮮度（WBSの最終同期・実績の入力漏れ・タスクデータの不備）を返す。
+ * データの鮮度（月報の最終取り込み・実績の入力漏れ・タスクデータの不備）を返す。
  * 入力が不正な場合は null を返す。
  */
 export async function getDataFreshness(
-  wbsId: number,
-  projectId: string
+  wbsId: number
 ): Promise<DataFreshnessDto | null> {
-  const parsed = getDataFreshnessSchema.safeParse({ wbsId, projectId });
+  const parsed = getDataFreshnessSchema.safeParse({ wbsId });
   if (!parsed.success) return null;
 
   const service = container.get<IDataFreshnessApplicationService>(
     SYMBOL.IDataFreshnessApplicationService
   );
-  return service.getDataFreshness(parsed.data.wbsId, parsed.data.projectId);
+  return service.getDataFreshness(parsed.data.wbsId);
 }

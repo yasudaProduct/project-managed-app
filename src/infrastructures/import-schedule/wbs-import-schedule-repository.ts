@@ -2,7 +2,6 @@ import { injectable } from 'inversify'
 import type { WbsImportSchedule as PrismaWbsImportSchedule } from '@prisma/client'
 import type { IWbsImportScheduleRepository } from '@/applications/import-schedule/iwbs-import-schedule-repository'
 import { WbsImportSchedule } from '@/domains/import-schedule/wbs-import-schedule'
-import type { WbsSyncMode } from '@/types/wbs-sync-mode'
 import prisma from '@/lib/prisma/prisma'
 
 @injectable()
@@ -51,8 +50,6 @@ export class WbsImportScheduleRepository implements IWbsImportScheduleRepository
       isEnabled: schedule.isEnabled,
       cronExpression: schedule.cronExpression,
       timezone: schedule.timezone,
-      syncMode: schedule.syncMode,
-      includeActuals: schedule.includeActuals,
       nextRunAt: schedule.nextRunAt,
       lastRunAt: schedule.lastRunAt,
     }
@@ -64,8 +61,6 @@ export class WbsImportScheduleRepository implements IWbsImportScheduleRepository
       isEnabled: record.isEnabled,
       cronExpression: record.cronExpression,
       timezone: record.timezone,
-      syncMode: (record.syncMode === 'replace' ? 'replace' : 'diff') satisfies WbsSyncMode,
-      includeActuals: record.includeActuals,
       nextRunAt: record.nextRunAt,
       lastRunAt: record.lastRunAt,
     })
