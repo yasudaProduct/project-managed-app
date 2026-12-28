@@ -208,8 +208,8 @@ describe('BufferOperationApplicationService', () => {
         // 比率 10% × 残作業 540h ＋ リスク 70% × 100h
         reserve: { requiredHours: 124, differenceHours: -69 },
         items: [
-          { itemId: 1, requiredHours: 54, releasableHours: 90 },
-          { itemId: 2, requiredHours: 70, releasableHours: 70 },
+          { itemId: 1, releasedHours: 0, requiredHours: 54, releasableHours: 90 },
+          { itemId: 2, releasedHours: 0, requiredHours: 70, releasableHours: 70 },
         ],
         scopeChanges: [],
         phases: [{ id: 10, name: '設計' }, { id: 20, name: '実装' }],
