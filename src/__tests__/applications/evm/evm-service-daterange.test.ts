@@ -1,4 +1,4 @@
-import { createUnconfirmedBufferPlanRepository } from '@/__tests__/helpers/buffer-plan-repository-helper';
+import { createEmptyPlanChangeRepository, createUnconfirmedBufferPlanRepository } from '@/__tests__/helpers/buffer-plan-repository-helper';
 import { EvmService } from '@/applications/evm/evm-service';
 import { IWbsEvmRepository, WbsEvmData } from '@/applications/evm/iwbs-evm-repository';
 
@@ -34,7 +34,11 @@ describe('EvmService: 時系列日付レンジ', () => {
       getCompanyHolidays: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<IWbsEvmRepository>;
 
-    evmService = new EvmService(mockRepository, createUnconfirmedBufferPlanRepository());
+    evmService = new EvmService(
+      mockRepository,
+      createUnconfirmedBufferPlanRepository(),
+      createEmptyPlanChangeRepository()
+    );
   });
 
   it('週次: 刻みが合わない場合でも最終点としてendDateが含まれる', async () => {

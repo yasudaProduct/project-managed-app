@@ -1,6 +1,8 @@
 // filepath: /Users/yuta/Develop/project-managed-app/src/__tests__/applications/task-application-service.test.ts
 import { ITaskRepository, ManualSnapshotContext } from "@/applications/task/itask-repository";
 import { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
+import type { IBufferPlanRepository } from "@/applications/buffer/ibuffer-plan-repository";
+import { BufferPlan } from "@/domains/buffer/buffer-plan";
 import { TaskApplicationService } from "@/applications/task/task-application-service";
 import { Task } from "@/domains/task/task";
 import { TaskNo } from "@/domains/task/value-object/task-id";
@@ -22,6 +24,7 @@ describe('TaskApplicationService', () => {
   let taskRepository: jest.Mocked<ITaskRepository>;
   let taskFactory: jest.Mocked<ITaskFactory>;
   let wbsAssigneeRepository: jest.Mocked<IWbsAssigneeRepository>;
+  let bufferPlanRepository: jest.Mocked<IBufferPlanRepository>;
   let taskApplicationService: TaskApplicationService;
   const startDate = new Date('2025-05-01');
   const endDate = new Date('2025-05-31');
@@ -51,13 +54,24 @@ describe('TaskApplicationService', () => {
 
     taskFactory = {
       createTaskId: jest.fn(),
+      createTaskIds: jest.fn(),
     };
 
     wbsAssigneeRepository = {
       findByWbsId: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<IWbsAssigneeRepository>;
 
-    taskApplicationService = new TaskApplicationService(taskRepository, taskFactory, wbsAssigneeRepository);
+    // バッファ計画がまだない（確定前）
+    bufferPlanRepository = {
+      findByWbsId: jest.fn().mockResolvedValue(null),
+    } as unknown as jest.Mocked<IBufferPlanRepository>;
+
+    taskApplicationService = new TaskApplicationService(
+      taskRepository,
+      taskFactory,
+      wbsAssigneeRepository,
+      bufferPlanRepository
+    );
   });
 
   describe('getTaskById', () => {
@@ -680,6 +694,100 @@ describe('TaskApplicationService', () => {
 
       expect(result.success).toBe(false);
       expect(taskRepository.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  // docs/specs/15-buffer.md 6章・8章。確定後に BAC か基準が変わる変更は、計画変更の記録を通してだけ行う
+  describe('バッファ計画の確定後の制限', () => {
+    const confirmedPlan = BufferPlan.createFromDb({
+      id: 7,
+      wbsId,
+      items: [],
+      confirmation: { initialBacHours: 100, initialBacAmount: 500000, hourlyRate: 5000, rateMethod: 'AVERAGE_RATE' },
+      version: 1,
+    });
+    const planningPlan = BufferPlan.createFromDb({ id: 7, wbsId, items: [], confirmation: null, version: 1 });
+    const buildTask = () =>
+      Task.createFromDb({
+        id: 1,
+        taskNo: TaskNo.reconstruct('D1-0001'),
+        wbsId,
+        name: 'テストタスク',
+        phaseId: 1,
+        status: new TaskStatus({ status: 'NOT_STARTED' }),
+        periods: [buildPeriod('YOTEI', startDate, endDate, 10), buildPeriod('KIJUN', kijunStart, kijunEnd, 8)],
+      });
+    const createCommand = {
+      name: '追加タスク',
+      wbsId,
+      phaseId: 1,
+      yoteiStartDate: startDate,
+      yoteiEndDate: endDate,
+      yoteiKosu: 10,
+      status: 'NOT_STARTED' as const,
+    };
+    const updateArgs = (overrides = {}) => ({
+      wbsId,
+      updateTask: { id: 1, name: '変更後の名前', status: 'IN_PROGRESS' as const, phaseId: 1, ...overrides },
+    });
+
+    beforeEach(() => {
+      bufferPlanRepository.findByWbsId.mockResolvedValue(confirmedPlan);
+      taskRepository.findById.mockResolvedValue(buildTask());
+      taskRepository.update.mockImplementation(async (_wbsId, task) => task);
+      taskRepository.create.mockResolvedValue(buildTask());
+      taskFactory.createTaskId.mockResolvedValue(TaskNo.reconstruct('D1-0002'));
+    });
+
+    it('タスクを直接追加できないこと', async () => {
+      await expect(taskApplicationService.createTask(createCommand)).resolves.toEqual({
+        success: false,
+        error: 'バッファ計画を確定したWBSでは、タスクを直接追加できません。計画変更として登録してください',
+      });
+      expect(bufferPlanRepository.findByWbsId).toHaveBeenCalledWith(wbsId);
+      expect(taskRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('タスクを直接削除できないこと', async () => {
+      await expect(taskApplicationService.deleteTask(1)).resolves.toEqual({
+        success: false,
+        error: 'バッファ計画を確定したWBSでは、タスクを直接削除できません。計画変更として登録してください',
+      });
+      expect(taskRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['工数', { kijunStart, kijunEnd, kijunKosu: 9 }],
+      ['開始日', { kijunStart: new Date('2025-05-02T00:00:00.000Z'), kijunEnd, kijunKosu: 8 }],
+      ['終了日', { kijunStart, kijunEnd: new Date('2025-05-21T00:00:00.000Z'), kijunKosu: 8 }],
+    ])('基準の%sを直接変更できないこと', async (_name, kijun) => {
+      await expect(taskApplicationService.updateTask(updateArgs(kijun))).resolves.toEqual({
+        success: false,
+        error: 'バッファ計画を確定したWBSでは、基準を直接変更できません。計画変更として登録してください',
+      });
+      expect(taskRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('基準を変えなければ、予定・状態・進捗などは変更できること（編集画面は今の基準も一緒に送る）', async () => {
+      for (const kijun of [{}, { kijunStart, kijunEnd, kijunKosu: 8 }]) {
+        const result = await taskApplicationService.updateTask(
+          updateArgs({ ...kijun, yoteiStart: startDate, yoteiEnd: endDate, yoteiKosu: 30, progressRate: 50 })
+        );
+
+        expect(result.success).toBe(true);
+        const [, saved] = taskRepository.update.mock.calls.at(-1)!;
+        expect([saved.name, saved.getYoteiKosus(), saved.getKijunKosus()]).toEqual(['変更後の名前', 30, 8]);
+      }
+    });
+
+    it('計画中（確定の取り消し後を含む）なら、これまでどおり変更できること', async () => {
+      bufferPlanRepository.findByWbsId.mockResolvedValue(planningPlan);
+
+      expect((await taskApplicationService.createTask(createCommand)).success).toBe(true);
+      expect(
+        (await taskApplicationService.updateTask(updateArgs({ kijunStart, kijunEnd, kijunKosu: 9 }))).success
+      ).toBe(true);
+      expect((await taskApplicationService.deleteTask(1)).success).toBe(true);
     });
   });
 });

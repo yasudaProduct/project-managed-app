@@ -2,8 +2,12 @@ import { EvmService } from '@/applications/evm/evm-service';
 import { serializeEvmDashboardData } from '@/applications/evm/evm-dashboard-dto';
 import type { IWbsEvmRepository, WbsEvmData } from '@/applications/evm/iwbs-evm-repository';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import type { IPlanChangeRepository } from '@/applications/plan-change/iplan-change-repository';
 import { BufferLedger, type BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
+import { BufferPlan } from '@/domains/buffer/buffer-plan';
 import { TaskEvmData } from '@/domains/evm/task-evm-data';
+import { PlanChange } from '@/domains/plan-change/plan-change';
+import { addTaskItem, removeTaskItem } from '@/domains/plan-change/plan-change-item';
 
 /** EVM ダッシュボードに渡すバッファの消化と判定（docs/specs/15-buffer.md 7.2・9章。数値は付録の計算例） */
 describe('EvmService: バッファの消化', () => {
@@ -23,12 +27,12 @@ describe('EvmService: バッファの消化', () => {
     ],
     settings: null,
   };
-  const entry = (type: BufferLedgerEntry['type'], hours: number, amount: number): BufferLedgerEntry => ({
-    type, hours, amount, entryDate: new Date('2025-01-01T00:00:00.000Z'), reason: null, decidedBy: 'pm-1',
+  const entry = (type: BufferLedgerEntry['type'], hours: number, amount: number, id = 1): BufferLedgerEntry => ({
+    id, type, hours, amount, entryDate: new Date('2025-01-01T00:00:00.000Z'), reason: null, decidedBy: 'pm-1',
   });
   const confirmedLedger = new BufferLedger([entry('CONFIRM', 170, 850000), entry('DRAWDOWN', 80, 400000)]);
 
-  const createService = (ledger: BufferLedger, data: WbsEvmData = wbsData, ac = 575) => {
+  const createService = (ledger: BufferLedger, data: WbsEvmData = wbsData, ac = 575, changes: PlanChange[] = []) => {
     const evmRepository = {
       getWbsEvmData: jest.fn().mockResolvedValue(data),
       getActualCostByDate: jest.fn().mockResolvedValue(new Map([['2025-01-20', ac]])),
@@ -36,9 +40,24 @@ describe('EvmService: バッファの消化', () => {
       getProgressSnapshots: jest.fn().mockResolvedValue([]),
       getCompanyHolidays: jest.fn().mockResolvedValue([]),
     } as unknown as IWbsEvmRepository;
-    const bufferPlanRepository = { findLedgerByWbsId: jest.fn().mockResolvedValue(ledger) };
-    const service = new EvmService(evmRepository, bufferPlanRepository as unknown as IBufferPlanRepository);
-    return { service, bufferPlanRepository };
+    const plan = BufferPlan.createFromDb({
+      id: 7,
+      wbsId: 1,
+      items: [],
+      confirmation: { initialBacHours: 1000, initialBacAmount: 5000000, hourlyRate: 5000, rateMethod: 'AVERAGE_RATE' },
+      version: 1,
+    });
+    const bufferPlanRepository = {
+      findLedgerByWbsId: jest.fn().mockResolvedValue(ledger),
+      findByWbsId: jest.fn().mockResolvedValue(plan),
+    };
+    const planChangeRepository = { findByWbsId: jest.fn().mockResolvedValue(changes) };
+    const service = new EvmService(
+      evmRepository,
+      bufferPlanRepository as unknown as IBufferPlanRepository,
+      planChangeRepository as unknown as IPlanChangeRepository
+    );
+    return { service, bufferPlanRepository, planChangeRepository };
   };
 
   it('確定後は、台帳と現在の超過から消化率と判定を出す', async () => {
@@ -110,5 +129,83 @@ describe('EvmService: バッファの消化', () => {
     const result = await service.getEvmDashboardData(1);
 
     expect(serializeEvmDashboardData(result).buffer).toEqual(result.buffer);
+  });
+
+  // docs/specs/15-buffer.md 8章。当初BAC 1,000h → 現在 1,080h
+  describe('BAC の内訳', () => {
+    const d = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
+    const baseline = (manHours: number) => ({ startDate: d('2025-01-06'), endDate: d('2025-01-10'), manHours });
+    const base = { wbsId: 1, confirmationEntryId: 1, changedOn: d('2025-01-10'), source: 'SCREEN', registeredBy: 'pm-1' } as const;
+    const scopeChangeOf = (id: number, confirmationEntryId: number) =>
+      PlanChange.createFromDb({
+        ...base,
+        id,
+        confirmationEntryId,
+        category: 'SCOPE_CHANGE',
+        approval: { isPaid: false, approver: '部門長', approvedOn: d('2025-01-09') },
+        description: '帳票の追加',
+        items: [addTaskItem({ taskNo: 'D1-0002', taskName: '帳票', baseline: baseline(90) })],
+      });
+    const scopeChange = scopeChangeOf(11, 1);
+    const correction = PlanChange.createFromDb({
+      ...base,
+      id: 12,
+      category: 'CORRECTION',
+      approval: null,
+      description: '重複の削除',
+      items: [removeTaskItem({ taskId: 3, taskNo: 'D1-0003', name: '重複', baseline: baseline(10), isStarted: false })],
+    });
+    const beforeReconfirmation = scopeChangeOf(10, 99); // 確定し直す前の記録
+    const changes = [beforeReconfirmation, scopeChange, correction];
+    const breakdown = {
+      initialHours: 1000,
+      categories: [
+        {
+          category: 'SCOPE_CHANGE',
+          deltaHours: 90,
+          changes: [
+            { id: 11, changedOn: '2025-01-10T00:00:00.000Z', deltaHours: 90, description: '帳票の追加', approval: { isPaid: false, approver: '部門長' } },
+          ],
+        },
+        { category: 'REPLAN', deltaHours: 0, changes: [] },
+        {
+          category: 'CORRECTION',
+          deltaHours: -10,
+          changes: [{ id: 12, changedOn: '2025-01-10T00:00:00.000Z', deltaHours: -10, description: '重複の削除', approval: null }],
+        },
+      ],
+      currentHours: 1080,
+      unexplainedHours: 0,
+    };
+
+    it('有効な確定に対する計画変更だけで、当初BACからの差を説明する', async () => {
+      const { service } = createService(confirmedLedger, wbsData, 575, changes);
+
+      const result = await service.getEvmDashboardData(1);
+
+      expect(result.bacBreakdown).toEqual(breakdown);
+      expect(serializeEvmDashboardData(result).bacBreakdown).toEqual(breakdown);
+    });
+
+    it('金額モードでも、工数で示す', async () => {
+      const { service } = createService(confirmedLedger, wbsData, 575 * 5000, changes);
+
+      expect((await service.getEvmDashboardData(1, { calculationMode: 'cost' })).bacBreakdown).toEqual(breakdown);
+    });
+
+    it('記録のない変更があれば、理由の記録がない差として示す', async () => {
+      const { service } = createService(confirmedLedger, wbsData, 575, [scopeChange]);
+
+      expect((await service.getEvmDashboardData(1)).bacBreakdown).toMatchObject({ currentHours: 1080, unexplainedHours: -10 });
+    });
+
+    it('未確定のときと、フェーズを指定したときは、内訳を出さない', async () => {
+      const unconfirmed = createService(new BufferLedger([]));
+      expect((await unconfirmed.service.getEvmDashboardData(1)).bacBreakdown).toBeNull();
+      expect(unconfirmed.planChangeRepository.findByWbsId).not.toHaveBeenCalled();
+
+      const { service } = createService(confirmedLedger, wbsData, 575, changes);
+      expect((await service.getEvmDashboardData(1, { phaseId: 10 })).bacBreakdown).toBeNull();
+    });
   });
 });

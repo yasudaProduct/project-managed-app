@@ -437,4 +437,42 @@ describe("TaskFactory", () => {
       });
     });
   });
+
+  // 計画変更では、複数のタスクを保存する前にまとめて採番する
+  describe("createTaskIds", () => {
+    const wbsId = 1;
+    const phaseId = 100;
+    const existing = (id: number, taskNo: string) =>
+      Task.createFromDb({
+        id,
+        name: `タスク${id}`,
+        wbsId,
+        phaseId,
+        taskNo: TaskNo.reconstruct(taskNo),
+        status: new TaskStatus({ status: "NOT_STARTED" }),
+      });
+
+    beforeEach(() => {
+      mockPhaseRepository.setPhases([
+        Phase.createFromDb({ id: phaseId, name: "設計", code: new PhaseCode("D1"), seq: 1 }),
+        Phase.createFromDb({ id: 101, name: "実装", code: new PhaseCode("D2"), seq: 2 }),
+      ]);
+    });
+
+    it("同じ工程には続きの番号を振り、工程の指定順に返す", async () => {
+      mockTaskRepository.setTasks([existing(1, "D1-0003"), existing(2, "D2-0001")]);
+
+      const result = await taskFactory.createTaskIds(wbsId, [phaseId, 101, phaseId]);
+
+      expect(result.map((taskNo) => taskNo.getValue())).toEqual(["D1-0004", "D2-0002", "D1-0005"]);
+    });
+
+    it("工程の指定がなければ空を返す", async () => {
+      await expect(taskFactory.createTaskIds(wbsId, [])).resolves.toEqual([]);
+    });
+
+    it("存在しない工程が含まれていればエラーになる", async () => {
+      await expect(taskFactory.createTaskIds(wbsId, [phaseId, 999])).rejects.toThrow("Phase not found");
+    });
+  });
 });

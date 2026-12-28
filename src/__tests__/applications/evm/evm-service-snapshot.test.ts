@@ -1,4 +1,4 @@
-import { createUnconfirmedBufferPlanRepository } from '@/__tests__/helpers/buffer-plan-repository-helper';
+import { createEmptyPlanChangeRepository, createUnconfirmedBufferPlanRepository } from '@/__tests__/helpers/buffer-plan-repository-helper';
 import { EvmService } from '@/applications/evm/evm-service';
 import {
   IWbsEvmRepository,
@@ -28,7 +28,11 @@ describe('EvmService - スナップショットas-of時系列（2B）', () => {
       updateProgressSnapshot: jest.fn().mockResolvedValue(undefined),
       getCompanyHolidays: jest.fn().mockResolvedValue([]),
     } as jest.Mocked<IWbsEvmRepository>;
-    evmService = new EvmService(mockRepository, createUnconfirmedBufferPlanRepository());
+    evmService = new EvmService(
+      mockRepository,
+      createUnconfirmedBufferPlanRepository(),
+      createEmptyPlanChangeRepository()
+    );
   });
 
   // 現在進捗90%のライブタスク（plannedManHours=100）

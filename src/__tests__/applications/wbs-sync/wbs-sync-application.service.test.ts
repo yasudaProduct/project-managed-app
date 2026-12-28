@@ -7,6 +7,8 @@ import type { IPhaseRepository } from '@/applications/task/iphase-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository, SyncDiffBuckets, TaskSyncState } from '@/applications/task/itask-repository';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
+import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import { BufferPlan } from '@/domains/buffer/buffer-plan';
 import { Phase } from '@/domains/phase/phase';
 import { PhaseCode } from '@/domains/phase/phase-code';
 import { Task } from '@/domains/task/task';
@@ -54,6 +56,7 @@ describe('WbsSyncApplicationService', () => {
   let wbsAssigneeRepository: jest.Mocked<IWbsAssigneeRepository>;
   let taskRepository: jest.Mocked<ITaskRepository>;
   let taskDependencyRepository: jest.Mocked<ITaskDependencyRepository>;
+  let bufferPlanRepository: jest.Mocked<IBufferPlanRepository>;
   let service: WbsSyncApplicationService;
 
   // applySyncDiff に渡されたバケット／context を取り出すヘルパ
@@ -78,6 +81,9 @@ describe('WbsSyncApplicationService', () => {
     taskDependencyRepository = {
       findByWbsId: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<ITaskDependencyRepository>;
+    bufferPlanRepository = {
+      findByWbsId: jest.fn().mockResolvedValue(null),
+    } as unknown as jest.Mocked<IBufferPlanRepository>;
 
     // 既定のスタブ
     (wbsRepository.findById as jest.Mock).mockResolvedValue({ id: WBS_ID, name: 'WBS-A' });
@@ -94,6 +100,7 @@ describe('WbsSyncApplicationService', () => {
       wbsAssigneeRepository,
       taskRepository,
       taskDependencyRepository,
+      bufferPlanRepository,
     );
   });
 
@@ -703,6 +710,47 @@ describe('WbsSyncApplicationService', () => {
       expect(syncLogRepository.recordSync).toHaveBeenCalledWith(
         expect.objectContaining({ syncStatus: 'FAILED' }),
       );
+    });
+  });
+
+  // 確定後のルール（段階7）を作るまでは、記録なしで BAC が変わらないようにインポート自体を止める
+  describe('バッファ計画の確定後', () => {
+    const message =
+      'バッファ計画を確定したWBSには、ExcelのWBSをインポートできません。タスクの追加・削除・基準の変更は、計画変更として登録してください';
+    const planOf = (confirmed: boolean) =>
+      BufferPlan.createFromDb({
+        id: 1,
+        wbsId: WBS_ID,
+        items: [],
+        confirmation: confirmed
+          ? { initialBacHours: 100, initialBacAmount: 500000, hourlyRate: 5000, rateMethod: 'AVERAGE_RATE' }
+          : null,
+        version: 1,
+      });
+
+    beforeEach(() => {
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-0001' })]);
+      stubState([]);
+    });
+
+    it('差分・洗い替え・プレビューのどれも受け付けず、Excelにもアクセスしない', async () => {
+      bufferPlanRepository.findByWbsId.mockResolvedValue(planOf(true));
+
+      for (const result of [await service.syncDiff(WBS_ID), await service.replaceAll(WBS_ID)]) {
+        expect(result.success).toBe(false);
+        expect(result.errorDetails).toEqual({ message });
+      }
+      await expect(service.previewImport(WBS_ID, 'diff')).resolves.toEqual({ success: false, error: message });
+      expect(bufferPlanRepository.findByWbsId).toHaveBeenCalledWith(WBS_ID);
+      expect(excelWbsRepository.findByWbsName).not.toHaveBeenCalled();
+      expect(taskRepository.applySyncDiff).not.toHaveBeenCalled();
+      expect(taskRepository.replaceAllTasks).not.toHaveBeenCalled();
+    });
+
+    it('計画中（確定の取り消し後を含む）なら、取り込める', async () => {
+      bufferPlanRepository.findByWbsId.mockResolvedValue(planOf(false));
+
+      expect((await service.syncDiff(WBS_ID)).success).toBe(true);
     });
   });
 });
