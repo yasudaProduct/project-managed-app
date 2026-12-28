@@ -33,7 +33,9 @@ export function analyzeReserve(args: {
   /** バッファ残（工数） */
   remainingHours: number;
 }): ReserveAnalysis {
-  const coveredScopeChangeIds = new Set(args.items.flatMap((item) => (item.type === 'RATIO' ? (item.scopeChangeId ?? []) : [])));
+  const coveredScopeChangeIds = new Set(
+    args.items.flatMap((item) => (item.type === 'RATIO' ? (item.scopeChangeId ?? []) : []))
+  );
   const items = args.items.map((item) => ({
     itemId: item.id ?? 0,
     requiredHours: calculateRequiredHours(item, args.tasks, coveredScopeChangeIds),

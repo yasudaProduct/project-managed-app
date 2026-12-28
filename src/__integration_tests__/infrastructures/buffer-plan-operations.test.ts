@@ -27,7 +27,7 @@ describe('BufferPlanRepository の確定後の操作', () => {
   const repository = new BufferPlanRepository();
   const planChangeRepository = new PlanChangeRepository();
   const taskRepository = new TaskRepository();
-  const { wbsId } = testIds;
+  let wbsId: number;
   const d = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
   const baseline = (manHours: number) => ({ startDate: d('2026-11-02'), endDate: d('2026-11-13'), manHours });
 
@@ -111,6 +111,7 @@ describe('BufferPlanRepository の確定後の操作', () => {
 
   beforeAll(async () => {
     await seedTestProject(global.prisma);
+    wbsId = testIds.wbsId; // シードで決まる
   });
 
   // 確保量 170h（比率 100h ＋ リスク 70h）で確定した計画

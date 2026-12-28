@@ -1,26 +1,35 @@
 import { injectable } from 'inversify';
 import prisma from '@/lib/prisma/prisma';
-import type {
-  BufferItem as BufferItemDb,
-  BufferLedgerEntry as BufferLedgerEntryDb,
-  BufferPlan as BufferPlanDb,
-  BufferPlanStatus as PrismaBufferPlanStatus,
-  Prisma,
-} from '@prisma/client';
-import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import type { BufferPlanStatus as PrismaBufferPlanStatus } from '@prisma/client';
+import type { DrawdownCancelTaskWrite, IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
 import type { BaselineFill, BufferSourceTask, TaskSchedule } from '@/domains/buffer/buffer-baseline';
-import { RatioBufferItem, RiskBufferItem, type BufferItem } from '@/domains/buffer/buffer-item';
-import { BufferLedger, type BufferLedgerEntry } from '@/domains/buffer/buffer-ledger';
+import type { BufferItem } from '@/domains/buffer/buffer-item';
+import { BufferLedger } from '@/domains/buffer/buffer-ledger';
 import {
   BufferPlan,
-  type BufferPlanConfirmation,
+  type AddedBuffer,
   type CanceledBufferPlan,
+  type CanceledDrawdown,
   type ConfirmedBufferPlan,
+  type DrawnBuffer,
+  type ReleasedBuffer,
+  type ReviewedRisk,
 } from '@/domains/buffer/buffer-plan';
 import { DEFAULT_COST_PER_HOUR } from '@/domains/evm/evm-constants';
-
-// $transaction コールバックが受け取る tx クライアントの型（拡張込みで推論）
-type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+import type { Task } from '@/domains/task/task';
+import { createPlanChangeTx } from '@/infrastructures/plan-change/plan-change-tx-writer';
+import { createManualSnapshotTx, createTaskTx, type TxClient } from '@/infrastructures/task/task-tx-writer';
+import { lockConfirmedPlanTx } from './buffer-plan-lock';
+import {
+  requireColumn,
+  toConfirmation,
+  toItem,
+  toItemColumns,
+  toLedgerColumns,
+  toLedgerEntry,
+  toMutableItemColumns,
+  toNumberOrNull,
+} from './buffer-plan-mapper';
 
 @injectable()
 export class BufferPlanRepository implements IBufferPlanRepository {
@@ -138,7 +147,7 @@ export class BufferPlanRepository implements IBufferPlanRepository {
       if ([...baselinePeriods.values()].some((period) => period.hasManHours)) return false;
       if (!(await this.changeStatus(tx, plan, 'PLANNING', 'CONFIRMED'))) return false;
       await this.fillBaselines(tx, plan.wbsId, fills, baselinePeriods);
-      await this.saveFixedHours(tx, plan.items);
+      await this.saveMutableColumns(tx, plan.items);
       const { id: ledgerEntryId } = await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns(entry) } });
       await tx.bufferBaselineTask.createMany({
         data: baselineTasks.map((task) => ({
@@ -158,8 +167,67 @@ export class BufferPlanRepository implements IBufferPlanRepository {
     const planId = requirePlanId(plan);
     return prisma.$transaction(async (tx) => {
       if (!(await this.changeStatus(tx, plan, 'CONFIRMED', 'PLANNING'))) return false;
-      await this.saveFixedHours(tx, plan.items);
+      await this.saveMutableColumns(tx, plan.items);
       await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns(entry) } });
+      return true;
+    });
+  }
+
+  async recordAddition({ plan, item, entry }: AddedBuffer): Promise<boolean> {
+    return this.recordOperation(plan, async (tx, planId) => {
+      const { id: itemId } = await tx.bufferItem.create({ data: { planId, ...toItemColumns(item) } });
+      await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns({ ...entry, itemId }) } });
+    });
+  }
+
+  async recordDrawdown({ plan, entry, occurredRisk }: DrawnBuffer, task: Task): Promise<boolean> {
+    return this.recordOperation(plan, async (tx, planId) => {
+      const taskId = await createTaskTx(tx, task);
+      if (occurredRisk) await this.saveMutableColumns(tx, [occurredRisk]);
+      await tx.bufferLedgerEntry.create({
+        data: { planId, ...toLedgerColumns({ ...entry, task: { ...entry.task, taskId } }) },
+      });
+    });
+  }
+
+  async recordDrawdownCancel(
+    { plan, entry, drawdown }: CanceledDrawdown,
+    write: DrawdownCancelTaskWrite
+  ): Promise<boolean> {
+    const { taskId } = drawdown.task;
+    if (write.type !== entry.taskHandling || taskId === null) {
+      throw new Error('取り崩しの取り消しの内容と、タスクの変更が一致していません');
+    }
+    return this.recordOperation(plan, async (tx, planId) => {
+      if (write.type === 'DELETE') {
+        await createManualSnapshotTx(tx, write.tombstone, taskId);
+        await tx.wbsTask.delete({ where: { id: taskId, wbsId: plan.wbsId } });
+      } else {
+        await createPlanChangeTx(tx, write.change);
+      }
+      await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns(entry) } });
+    });
+  }
+
+  async recordRelease({ plan, entry }: ReleasedBuffer): Promise<boolean> {
+    return this.recordOperation(plan, async (tx, planId) => {
+      await tx.bufferLedgerEntry.create({ data: { planId, ...toLedgerColumns(entry) } });
+    });
+  }
+
+  async recordRiskReview({ plan, item }: ReviewedRisk): Promise<boolean> {
+    return this.recordOperation(plan, (tx) => this.saveMutableColumns(tx, [item]));
+  }
+
+  /** 確定後の操作を1つのトランザクションで反映する。読み込んだ後に計画が変わっていれば、何も書き込まず false */
+  private async recordOperation(
+    plan: BufferPlan,
+    write: (tx: TxClient, planId: number) => Promise<void>
+  ): Promise<boolean> {
+    const planId = requirePlanId(plan);
+    return prisma.$transaction(async (tx) => {
+      if (!(await lockConfirmedPlanTx(tx, plan.wbsId, plan.version))) return false;
+      await write(tx, planId);
       return true;
     });
   }
@@ -240,15 +308,9 @@ export class BufferPlanRepository implements IBufferPlanRepository {
     });
   }
 
-  private async saveFixedHours(tx: TxClient, items: ReadonlyArray<BufferItem>): Promise<void> {
+  private async saveMutableColumns(tx: TxClient, items: ReadonlyArray<BufferItem>): Promise<void> {
     for (const item of items) {
-      await tx.bufferItem.update({
-        where: { id: item.id },
-        data: {
-          securedHours: item.securedHours,
-          targetHours: item.type === 'RATIO' ? item.targetHours : null,
-        },
-      });
+      await tx.bufferItem.update({ where: { id: item.id }, data: toMutableItemColumns(item) });
     }
   }
 }
@@ -256,97 +318,4 @@ export class BufferPlanRepository implements IBufferPlanRepository {
 function requirePlanId(plan: BufferPlan): number {
   if (plan.id === undefined) throw new Error('保存対象のバッファ計画にIDがありません');
   return plan.id;
-}
-
-function toConfirmation(row: BufferPlanDb): BufferPlanConfirmation | null {
-  if (row.status !== 'CONFIRMED') return null;
-  return {
-    initialBacHours: Number(requireColumn(row.initialBacHours, 'initialBacHours')),
-    initialBacAmount: Number(requireColumn(row.initialBacAmount, 'initialBacAmount')),
-    hourlyRate: Number(requireColumn(row.hourlyRate, 'hourlyRate')),
-    rateMethod: requireColumn(row.rateMethod, 'rateMethod'),
-  };
-}
-
-function toItem(row: BufferItemDb): BufferItem {
-  const common = {
-    id: row.id,
-    title: row.title,
-    securedHours: toNumberOrNull(row.securedHours),
-  };
-  if (row.type === 'RISK') {
-    return RiskBufferItem.create({
-      ...common,
-      riskDescription: requireColumn(row.riskDescription, 'riskDescription'),
-      impactHours: Number(requireColumn(row.impactHours, 'impactHours')),
-      impactBreakdown: requireColumn(row.impactBreakdown, 'impactBreakdown'),
-      probabilityLevel: requireColumn(row.probabilityLevel, 'probabilityLevel'),
-      probabilityPct: requireColumn(row.probabilityPct, 'probabilityPct'),
-      probabilityReason: requireColumn(row.probabilityReason, 'probabilityReason'),
-      releaseCondition: requireColumn(row.releaseCondition, 'releaseCondition'),
-    });
-  }
-  return RatioBufferItem.create({
-    ...common,
-    phaseId: row.phaseId,
-    ratioPct: Number(requireColumn(row.ratioPct, 'ratioPct')),
-    ratioReason: requireColumn(row.ratioReason, 'ratioReason'),
-    releaseCondition: row.releaseCondition,
-    targetHours: toNumberOrNull(row.targetHours),
-  });
-}
-
-/** 種別を変えたときに前の種別の値が残らないよう、使わない列には NULL を書く */
-function toItemColumns(item: BufferItem) {
-  const risk = item.type === 'RISK' ? item : null;
-  const ratio = item.type === 'RATIO' ? item : null;
-  return {
-    type: item.type,
-    title: item.title,
-    releaseCondition: item.releaseCondition,
-    securedHours: item.securedHours,
-    riskDescription: risk?.riskDescription ?? null,
-    impactHours: risk?.impactHours ?? null,
-    impactBreakdown: risk?.impactBreakdown ?? null,
-    probabilityLevel: risk?.probabilityLevel ?? null,
-    probabilityPct: risk?.probabilityPct ?? null,
-    probabilityReason: risk?.probabilityReason ?? null,
-    phaseId: ratio?.phaseId ?? null,
-    ratioPct: ratio?.ratioPct ?? null,
-    ratioReason: ratio?.ratioReason ?? null,
-    targetHours: ratio?.targetHours ?? null,
-  } satisfies Omit<Prisma.BufferItemUncheckedCreateInput, 'planId'>;
-}
-
-function toLedgerEntry(row: BufferLedgerEntryDb): BufferLedgerEntry {
-  return {
-    id: row.id,
-    type: row.type,
-    entryDate: row.entryDate,
-    hours: Number(row.hours),
-    amount: Number(row.amount),
-    reason: row.reason,
-    decidedBy: row.decidedBy,
-  };
-}
-
-function toLedgerColumns(entry: BufferLedgerEntry) {
-  return {
-    type: entry.type,
-    entryDate: entry.entryDate,
-    hours: entry.hours,
-    amount: entry.amount,
-    reason: entry.reason,
-    decidedBy: entry.decidedBy,
-  } satisfies Omit<Prisma.BufferLedgerEntryUncheckedCreateInput, 'planId'>;
-}
-
-function toNumberOrNull(value: Prisma.Decimal | null): number | null {
-  return value === null ? null : Number(value);
-}
-
-/** 種別・状態に応じて必ず入っているはずの列が空なら、壊れたデータとして扱う */
-function requireColumn<T>(value: T | null, column: string): T {
-  if (value === null) throw new Error(`バッファのデータが不正です（${column} が空）`);
-  return value;
 }

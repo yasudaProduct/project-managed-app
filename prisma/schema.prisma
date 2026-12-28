@@ -479,6 +479,19 @@ enum BufferItemType {
   RATIO // 比率（対象工数 × 比率）
 }
 
+/// バッファの明細の出どころ
+enum BufferItemOrigin {
+  INITIAL // 当初（確定時の明細）
+  ADDITION // 追加（確定後の「追加」で加えた明細）
+}
+
+/// リスクの明細の状態
+enum BufferRiskStatus {
+  OPEN // 未発生
+  OCCURRED // 発生
+  CLOSED // クローズ
+}
+
 /// 発生確率の段階（%はシステム設定で決める）
 enum BufferProbabilityLevel {
   HIGH
@@ -494,6 +507,23 @@ enum BufferLedgerEntryType {
   DRAWDOWN // 取り崩し
   DRAWDOWN_CANCEL // 取り崩しの取り消し
   RELEASE // 解放
+}
+
+/// 取り崩しの理由の区分
+enum BufferDrawdownCause {
+  RISK_OCCURRENCE // リスクの発生
+  OMISSION // 計画漏れ
+}
+
+/// 取り崩しを取り消すときの、作ったタスクの扱い
+enum BufferDrawnTaskHandling {
+  DELETE // 削除する
+  RECLASSIFY // 計画変更の記録に付け替えて残す
+}
+
+/// 解放した工数の行き先（管理予備を持たないため、今は1つだけ）
+enum BufferReleaseDestination {
+  PROFIT_FORECAST // 見込み利益の上方修正
 }
 
 /// バッファ計画（WBSに1件）。確定時に固定する値を持つ（docs/specs/15-buffer.md 15章）
@@ -517,27 +547,34 @@ model BufferPlan {
 
 /// バッファの明細。リスクと比率で使う列が違い、使わない列はNULLにする
 model BufferItem {
-  id                Int                     @id @default(autoincrement())
-  planId            Int
-  type              BufferItemType
-  title             String // 内容
-  releaseCondition  String? // 不要になる条件（比率では任意）
-  securedHours      Decimal? // 確定時に固定した確保量。計画中はNULL（表示のたびに計算する）
-  riskDescription   String? // リスク：原因 → 事象 → 影響
-  impactHours       Decimal? // リスク：影響工数
-  impactBreakdown   String? // リスク：影響工数の内訳
-  probabilityLevel  BufferProbabilityLevel? // リスク：登録時の発生確率の段階
-  probabilityPct    Int? // リスク：登録時の発生確率(%)
-  probabilityReason String? // リスク：発生確率の根拠
-  phaseId           Int? // 比率：対象の工程。NULLはWBS全体
-  ratioPct          Decimal? // 比率(%)
-  ratioReason       String? // 比率の理由
-  targetHours       Decimal? // 比率：確定時に固定した対象工数。計画中はNULL
-  plan              BufferPlan              @relation(fields: [planId], references: [id], onDelete: Cascade)
+  id                      Int                     @id @default(autoincrement())
+  planId                  Int
+  type                    BufferItemType
+  origin                  BufferItemOrigin        @default(INITIAL) // 出どころ
+  title                   String // 内容
+  releaseCondition        String? // 不要になる条件（比率では任意）
+  securedHours            Decimal? // 確定時に固定した確保量。計画中はNULL（表示のたびに計算する）
+  riskDescription         String? // リスク：原因 → 事象 → 影響
+  impactHours             Decimal? // リスク：影響工数
+  impactBreakdown         String? // リスク：影響工数の内訳
+  probabilityLevel        BufferProbabilityLevel? // リスク：登録時の発生確率の段階
+  probabilityPct          Int? // リスク：登録時の発生確率(%)
+  probabilityReason       String? // リスク：発生確率の根拠
+  riskStatus              BufferRiskStatus? // リスク：状態
+  currentProbabilityLevel BufferProbabilityLevel? // リスク：現在の発生確率の段階（見直しで更新する）
+  currentProbabilityPct   Int? // リスク：現在の発生確率(%)
+  phaseId                 Int? // 比率：対象の工程。NULLはWBS全体
+  ratioPct                Decimal? // 比率(%)
+  ratioReason             String? // 比率の理由
+  targetHours             Decimal? // 比率：確定時に固定した対象工数。計画中はNULL
+  scopeChangeId           Int? // 比率：対象のスコープ変更（その変更で増えた範囲だけを対象にする）。「追加」の明細だけ
+  plan                    BufferPlan              @relation(fields: [planId], references: [id], onDelete: Cascade)
   // 工程の削除で対象が「WBS全体」に変わらないように、対象の工程は削除させない
-  phase             WbsPhase?               @relation(fields: [phaseId], references: [id], onDelete: Restrict)
-  createdAt         DateTime                @default(now()) @db.Timestamptz
-  updatedAt         DateTime                @updatedAt @db.Timestamptz
+  phase                   WbsPhase?               @relation(fields: [phaseId], references: [id], onDelete: Restrict)
+  scopeChange             PlanChange?             @relation(fields: [scopeChangeId], references: [id], onDelete: NoAction)
+  ledgerEntries           BufferLedgerEntry[]
+  createdAt               DateTime                @default(now()) @db.Timestamptz
+  updatedAt               DateTime                @updatedAt @db.Timestamptz
 
   @@index([planId])
   @@map("buffer_item")
@@ -545,18 +582,31 @@ model BufferItem {
 
 /// バッファの台帳。追記のみ（更新・削除しない）。量はこの記録の合計で求める
 model BufferLedgerEntry {
-  id            Int                   @id @default(autoincrement())
-  planId        Int
-  type          BufferLedgerEntryType
-  entryDate     DateTime              @db.Date // 日付
-  hours         Decimal // 工数（正の値。増減の向きは種類で決まる）
-  amount        Decimal // 金額（同上）
-  reason        String?
-  decidedBy     String // 判断者（ユーザーID）
-  plan          BufferPlan            @relation(fields: [planId], references: [id], onDelete: Cascade)
-  baselineTasks BufferBaselineTask[]
-  planChanges   PlanChange[]
-  recordedAt    DateTime              @default(now()) @db.Timestamptz // 記録日時
+  id                 Int                       @id @default(autoincrement())
+  planId             Int
+  type               BufferLedgerEntryType
+  entryDate          DateTime                  @db.Date // 日付
+  hours              Decimal // 工数（正の値。増減の向きは種類で決まる）
+  amount             Decimal // 金額（同上）
+  reason             String?
+  decidedBy          String // 判断者（ユーザーID）
+  itemId             Int? // 対象の明細（追加：加えた明細、取り崩し：発生したリスク、解放：落とす明細）
+  approver           String? // 追加：承認者
+  approvedOn         DateTime?                 @db.Date // 追加：承認日
+  drawdownCause      BufferDrawdownCause? // 取り崩し：理由の区分
+  taskId             Int? // 取り崩し：作ったタスク。後で削除されうるため、ID・タスクNo・名前は値として持つ（外部キーなし）
+  taskNo             String?
+  taskName           String?
+  canceledEntryId    Int?                      @unique // 取り崩しの取り消し：取り消した取り崩しの記録
+  taskHandling       BufferDrawnTaskHandling? // 取り崩しの取り消し：作ったタスクの扱い
+  releaseDestination BufferReleaseDestination? // 解放：行き先
+  plan               BufferPlan                @relation(fields: [planId], references: [id], onDelete: Cascade)
+  item               BufferItem?               @relation(fields: [itemId], references: [id], onDelete: NoAction)
+  canceledEntry      BufferLedgerEntry?        @relation("BufferDrawdownCancel", fields: [canceledEntryId], references: [id], onDelete: NoAction)
+  cancelEntry        BufferLedgerEntry?        @relation("BufferDrawdownCancel")
+  baselineTasks      BufferBaselineTask[]
+  planChanges        PlanChange[]
+  recordedAt         DateTime                  @default(now()) @db.Timestamptz // 記録日時
 
   @@index([planId])
   @@map("buffer_ledger_entry")
@@ -612,6 +662,7 @@ model PlanChange {
   wbs                 Wbs                @relation(fields: [wbsId], references: [id], onDelete: Cascade)
   confirmationEntry   BufferLedgerEntry  @relation(fields: [confirmationEntryId], references: [id], onDelete: Cascade)
   items               PlanChangeItem[]
+  bufferItems         BufferItem[]
   recordedAt          DateTime           @default(now()) @db.Timestamptz // 記録日時
 
   @@index([wbsId])
