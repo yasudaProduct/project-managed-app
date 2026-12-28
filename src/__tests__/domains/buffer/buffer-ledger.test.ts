@@ -114,6 +114,20 @@ describe('BufferLedger', () => {
       expect(ledger.activeDrawdowns).toEqual([drawdown(3)]);
     });
 
+    it('取り消されていない取り崩しで作ったタスクかどうかを見分ける', () => {
+      const ledger = new BufferLedger([
+        entry('CONFIRM', 150),
+        drawdown(2),
+        drawdown(3),
+        ledgerEntry('DRAWDOWN_CANCEL', { id: 4, canceledEntryId: 2 }),
+      ]);
+
+      expect(ledger.isDrawnTask(30)).toBe(true);
+      expect(ledger.isDrawnTask(20)).toBe(false); // 取り消して、計画変更に付け替えたタスク
+      expect(ledger.isDrawnTask(99)).toBe(false);
+      expect(ledger.isDrawnTask(undefined)).toBe(false);
+    });
+
     it('取り崩しがないか、確定していなければ空', () => {
       expect(new BufferLedger([entry('CONFIRM', 150)]).activeDrawdowns).toEqual([]);
       expect(new BufferLedger([]).activeDrawdowns).toEqual([]);

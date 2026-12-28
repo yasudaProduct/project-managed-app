@@ -14,7 +14,7 @@ import { container } from '@/lib/inversify.config';
 /** 計画変更の Server Action（入力の検証・ログイン） */
 describe('plan-change-actions', () => {
   const service = { getPlanChanges: jest.fn(), isPlanChangeRequired: jest.fn(), register: jest.fn() };
-  const ok = { success: true, data: undefined };
+  const ok = { success: true, data: { id: 31 } };
   const baseline = { startDate: '2026-10-05T00:00:00.000Z', endDate: '2026-10-09T00:00:00.000Z', manHours: 30 };
   const input: PlanChangeInput = {
     planVersion: 4,

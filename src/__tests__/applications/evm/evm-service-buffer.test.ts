@@ -30,6 +30,7 @@ describe('EvmService: バッファの消化', () => {
   };
   const entry = (type: BufferLedgerEntry['type'], hours: number, amount: number, id = 1): BufferLedgerEntry =>
     ledgerEntry(type, { id, hours, amount, entryDate: new Date('2025-01-01T00:00:00.000Z') });
+  const undrawnLedger = new BufferLedger([entry('CONFIRM', 170, 850000)]);
   const confirmedLedger = new BufferLedger([entry('CONFIRM', 170, 850000), entry('DRAWDOWN', 80, 400000)]);
 
   const createService = (ledger: BufferLedger, data: WbsEvmData = wbsData, ac = 575, changes: PlanChange[] = []) => {
@@ -131,6 +132,19 @@ describe('EvmService: バッファの消化', () => {
     expect(serializeEvmDashboardData(result).buffer).toEqual(result.buffer);
   });
 
+  it('バッファの操作のために、現在の出来高・実績とタスクごとの出来高を工数で返す（ダッシュボードと同じ値）', async () => {
+    const { service } = createService(confirmedLedger);
+
+    const progress = await service.getCurrentProgressHours(1);
+
+    const { currentMetrics } = await service.getEvmDashboardData(1);
+    expect(progress.earnedHours).toBeCloseTo(currentMetrics.ev, 5);
+    expect(progress.actualHours).toBe(575);
+    expect(progress.tasks).toEqual([
+      { taskId: 1, phaseId: 10, baseManHours: 1080, earnedHours: expect.closeTo(540, 5) },
+    ]);
+  });
+
   // docs/specs/15-buffer.md 8章。当初BAC 1,000h → 現在 1,080h
   describe('BAC の内訳', () => {
     const d = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
@@ -153,12 +167,30 @@ describe('EvmService: バッファの消化', () => {
       category: 'CORRECTION',
       approval: null,
       description: '重複の削除',
-      items: [removeTaskItem({ taskId: 3, taskNo: 'D1-0003', name: '重複', baseline: baseline(10), isStarted: false })],
+      items: [removeTaskItem({ taskId: 3, taskNo: 'D1-0003', name: '重複', baseline: baseline(10), isStarted: false, isDrawnDown: false })],
     });
     const beforeReconfirmation = scopeChangeOf(10, 99); // 確定し直す前の記録
     const changes = [beforeReconfirmation, scopeChange, correction];
+    // 取り崩し 80h のうち 20h は取り消した
+    const drawdown = (id: number, hours: number) =>
+      ledgerEntry('DRAWDOWN', {
+        id,
+        hours,
+        entryDate: d('2025-01-08'),
+        reason: '仕様の遅れ',
+        cause: 'RISK_OCCURRENCE',
+        itemId: 2,
+        task: { taskId: id * 10, taskNo: `D1-00${id}`, name: '連携処理の作り直し' },
+      });
+    const drawnLedger = new BufferLedger([
+      entry('CONFIRM', 170, 850000),
+      drawdown(51, 60),
+      drawdown(52, 20),
+      ledgerEntry('DRAWDOWN_CANCEL', { id: 53, hours: 20, canceledEntryId: 52 }),
+    ]);
     const breakdown = {
       initialHours: 1000,
+      drawdown: { hours: 0, entries: [] },
       categories: [
         {
           category: 'SCOPE_CHANGE',
@@ -179,7 +211,7 @@ describe('EvmService: バッファの消化', () => {
     };
 
     it('有効な確定に対する計画変更だけで、当初BACからの差を説明する', async () => {
-      const { service } = createService(confirmedLedger, wbsData, 575, changes);
+      const { service } = createService(undrawnLedger, wbsData, 575, changes);
 
       const result = await service.getEvmDashboardData(1);
 
@@ -187,14 +219,38 @@ describe('EvmService: バッファの消化', () => {
       expect(serializeEvmDashboardData(result).bacBreakdown).toEqual(breakdown);
     });
 
+    it('取り崩しは、取り消していないものだけを、作ったタスクと一緒に示す', async () => {
+      const data = { ...wbsData, totalBaseManHours: 1140 };
+      const { service } = createService(drawnLedger, data, 575, changes);
+
+      expect((await service.getEvmDashboardData(1)).bacBreakdown).toEqual({
+        ...breakdown,
+        drawdown: {
+          hours: 60,
+          entries: [
+            {
+              id: 51,
+              entryDate: '2025-01-08T00:00:00.000Z',
+              hours: 60,
+              cause: 'RISK_OCCURRENCE',
+              reason: '仕様の遅れ',
+              taskNo: 'D1-0051',
+              taskName: '連携処理の作り直し',
+            },
+          ],
+        },
+        currentHours: 1140,
+      });
+    });
+
     it('金額モードでも、工数で示す', async () => {
-      const { service } = createService(confirmedLedger, wbsData, 575 * 5000, changes);
+      const { service } = createService(undrawnLedger, wbsData, 575 * 5000, changes);
 
       expect((await service.getEvmDashboardData(1, { calculationMode: 'cost' })).bacBreakdown).toEqual(breakdown);
     });
 
     it('記録のない変更があれば、理由の記録がない差として示す', async () => {
-      const { service } = createService(confirmedLedger, wbsData, 575, [scopeChange]);
+      const { service } = createService(undrawnLedger, wbsData, 575, [scopeChange]);
 
       expect((await service.getEvmDashboardData(1)).bacBreakdown).toMatchObject({ currentHours: 1080, unexplainedHours: -10 });
     });

@@ -100,7 +100,7 @@ describe('BufferPlanRepository の確定後の操作', () => {
       description: '有償の追加作業として扱う',
       source: 'SCREEN',
       registeredBy: 'pm-1',
-      items: [reclassifyTaskItem({ taskId, taskNo: 'T-9', name: 'タスクT-9', baseline: baseline(80), isStarted: false })],
+      items: [reclassifyTaskItem({ taskId, taskNo: 'T-9', name: 'タスクT-9', baseline: baseline(80), isStarted: false, isDrawnDown: true })],
     });
   /** タスクの削除を示すスナップショット */
   const tombstoneOf = async (taskId: number) => {
