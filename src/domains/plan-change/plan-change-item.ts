@@ -54,6 +54,17 @@ export function addTaskItem(args: { taskNo: string; taskName: string; baseline: 
   };
 }
 
+/**
+ * 取り崩しで作ったタスクを、計画変更で追加したものとして引き継ぐ（取り崩しの取り消しで、タスクを残すとき）。
+ * タスクは今あるものをそのまま使うので、IDが決まっている
+ */
+export function reclassifyTaskItem(task: PlannedTask): PlanChangeItem {
+  return {
+    ...addTaskItem({ taskNo: task.taskNo, taskName: task.name, baseline: task.baseline }),
+    taskId: task.taskId,
+  };
+}
+
 /** タスクの削除。着手済みでも、理由を付ければ削除できる（実績は残り、超過として計上される） */
 export function removeTaskItem(task: PlannedTask): PlanChangeItem {
   return {

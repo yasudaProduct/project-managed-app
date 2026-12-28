@@ -11,6 +11,19 @@ export type BufferItemType = 'RISK' | 'RATIO';
 
 export const BUFFER_ITEM_TYPE_LABELS: Record<BufferItemType, string> = { RISK: 'リスク', RATIO: '比率' };
 
+/** 明細の出どころ（確定時の明細か、確定後の「追加」で加えた明細か） */
+export type BufferItemOrigin = 'INITIAL' | 'ADDITION';
+
+/** リスクの明細の状態 */
+export const BUFFER_RISK_STATUSES = ['OPEN', 'OCCURRED', 'CLOSED'] as const;
+export type BufferRiskStatus = (typeof BUFFER_RISK_STATUSES)[number];
+
+export const BUFFER_RISK_STATUS_LABELS: Record<BufferRiskStatus, string> = {
+  OPEN: '未発生',
+  OCCURRED: '発生',
+  CLOSED: 'クローズ',
+};
+
 /** 発生確率の段階（高／中／低） */
 export const BUFFER_PROBABILITY_LEVELS = ['HIGH', 'MEDIUM', 'LOW'] as const;
 export type BufferProbabilityLevel = (typeof BUFFER_PROBABILITY_LEVELS)[number];
@@ -42,4 +55,23 @@ export const BUFFER_LEDGER_ENTRY_TYPE_LABELS: Record<BufferLedgerEntryType, stri
   DRAWDOWN: '取り崩し',
   DRAWDOWN_CANCEL: '取り崩しの取り消し',
   RELEASE: '解放',
+};
+
+/** 取り崩しの理由の区分 */
+export const BUFFER_DRAWDOWN_CAUSES = ['RISK_OCCURRENCE', 'OMISSION'] as const;
+export type BufferDrawdownCause = (typeof BUFFER_DRAWDOWN_CAUSES)[number];
+
+export const BUFFER_DRAWDOWN_CAUSE_LABELS: Record<BufferDrawdownCause, string> = {
+  RISK_OCCURRENCE: 'リスクの発生',
+  OMISSION: '計画漏れ',
+};
+
+/** 取り崩しを取り消すときの、作ったタスクの扱い（削除／計画変更の記録に付け替えて残す） */
+export type BufferDrawnTaskHandling = 'DELETE' | 'RECLASSIFY';
+
+/** 解放した工数の行き先。管理予備を持たないため、今は見込み利益の上方修正だけ */
+export type BufferReleaseDestination = 'PROFIT_FORECAST';
+
+export const BUFFER_RELEASE_DESTINATION_LABELS: Record<BufferReleaseDestination, string> = {
+  PROFIT_FORECAST: '見込み利益の上方修正',
 };

@@ -8,3 +8,10 @@ export class BufferRuleError extends Error {
     this.name = 'BufferRuleError';
   }
 }
+
+/** 前後の空白を除いた入力を返す。空なら BufferRuleError */
+export function requireText(value: string, label: string): string {
+  const text = value.trim();
+  if (text === '') throw new BufferRuleError(`${label}を入力してください`);
+  return text;
+}

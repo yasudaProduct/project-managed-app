@@ -1,9 +1,21 @@
-import type { BufferPlanStatus } from '@/types/buffer';
+import type { BufferDrawnTaskHandling, BufferPlanStatus } from '@/types/buffer';
 import type { EvmBufferCostMethod } from '@/types/evm-buffer-cost-method';
-import type { BufferItem, BufferTargetTask } from './buffer-item';
-import type { BufferLedger, BufferLedgerEntry } from './buffer-ledger';
+import { judgeDrawdown } from './buffer-consumption';
+import type { BufferItem, BufferTargetTask, RiskBufferItem, RiskReview } from './buffer-item';
+import {
+  calculateUnused,
+  type BufferAdditionEntry,
+  type BufferConfirmCancelEntry,
+  type BufferConfirmEntry,
+  type BufferDrawdownCancelEntry,
+  type BufferDrawdownEntry,
+  type BufferLedger,
+  type BufferReleaseEntry,
+} from './buffer-ledger';
 import { roundAmount, roundHours } from './buffer-rounding';
-import { BufferRuleError } from './buffer-rule-error';
+import { BufferRuleError, requireText } from './buffer-rule-error';
+
+const NOT_CONFIRMED = 'バッファ計画が確定していないため、この操作はできません';
 
 /** 確定時に固定する値 */
 export type BufferPlanConfirmation = Readonly<{
@@ -45,15 +57,84 @@ export type CancelBufferConfirmationInput = Readonly<{
 export type ConfirmedBufferPlan = Readonly<{
   plan: BufferPlan;
   confirmation: BufferPlanConfirmation;
-  entry: BufferLedgerEntry;
+  entry: BufferConfirmEntry;
   baselineTasks: ReadonlyArray<BufferBaselineTask>;
 }>;
 
 /** 確定の取り消しの結果。計画と台帳は、1つのトランザクションで保存する */
 export type CanceledBufferPlan = Readonly<{
   plan: BufferPlan;
-  entry: BufferLedgerEntry;
+  entry: BufferConfirmCancelEntry;
 }>;
+
+export type AddBufferInput = Readonly<{
+  /** 根拠つきの新しい明細 */
+  item: BufferItem;
+  /** 今の全タスク（比率の対象工数を固定するために使う） */
+  tasks: ReadonlyArray<BufferTargetTask>;
+  reason: string;
+  approver: string;
+  /** 日付のみ（UTC 0時）。以下の日付も同じ */
+  approvedOn: Date;
+  addedOn: Date;
+  addedBy: string;
+}>;
+
+export type DrawDownInput = Readonly<{
+  /** 取り崩す工数。作るタスクの基準工数になる */
+  hours: number;
+  cause: Readonly<{ type: 'RISK_OCCURRENCE'; itemId: number }> | Readonly<{ type: 'OMISSION' }>;
+  reason: string;
+  /** 作るタスク */
+  task: Readonly<{ taskNo: string; name: string; costPerHour: number }>;
+  /** 現在の超過（工数） */
+  overrunHours: number;
+  /** バッファ残を超えることを確認したか */
+  acceptsShortage: boolean;
+  drawnOn: Date;
+  drawnBy: string;
+}>;
+
+export type CancelDrawdownInput = Readonly<{
+  /** 取り消す取り崩しの記録 */
+  drawdownEntryId: number;
+  taskHandling: BufferDrawnTaskHandling;
+  reason: string;
+  canceledOn: Date;
+  canceledBy: string;
+}>;
+
+export type ReleaseBufferInput = Readonly<{
+  itemId: number;
+  hours: number;
+  reason: string;
+  releasedOn: Date;
+  releasedBy: string;
+}>;
+
+/** 追加の結果。明細と台帳は、1つのトランザクションで保存する（以下の操作も同じ） */
+export type AddedBuffer = Readonly<{ plan: BufferPlan; item: BufferItem; entry: BufferAdditionEntry }>;
+
+/** 取り崩しの結果。作るタスクも一緒に保存する */
+export type DrawnBuffer = Readonly<{
+  plan: BufferPlan;
+  entry: BufferDrawdownEntry;
+  /** 「発生」にしたリスクの明細。理由が計画漏れなら null */
+  occurredRisk: RiskBufferItem | null;
+}>;
+
+/** 取り崩しの取り消しの結果。作ったタスクの削除か、計画変更の記録も一緒に保存する */
+export type CanceledDrawdown = Readonly<{
+  plan: BufferPlan;
+  entry: BufferDrawdownCancelEntry;
+  /** 取り消した取り崩し */
+  drawdown: BufferDrawdownEntry;
+}>;
+
+export type ReleasedBuffer = Readonly<{ plan: BufferPlan; entry: BufferReleaseEntry }>;
+
+/** 見直しの結果。台帳の操作ではないので、記録は残さない */
+export type ReviewedRisk = Readonly<{ plan: BufferPlan; item: RiskBufferItem }>;
 
 type BufferPlanArgs = {
   id?: number;
@@ -156,10 +237,7 @@ export class BufferPlan {
     if (ledger.hasOperations) {
       throw new BufferRuleError('確定後にバッファの操作が記録されているため、確定を取り消せません');
     }
-    const reason = input.reason.trim();
-    if (reason === '') {
-      throw new BufferRuleError('取り消しの理由を入力してください');
-    }
+    const reason = requireText(input.reason, '取り消しの理由');
 
     return {
       plan: new BufferPlan({
@@ -177,4 +255,160 @@ export class BufferPlan {
       },
     };
   }
+
+  /** 追加：決裁変更を経て、確保量を増やす。根拠つきの新しい明細として登録する */
+  addBuffer(input: AddBufferInput): AddedBuffer {
+    const { hourlyRate } = this.requireConfirmation();
+    const reason = requireText(input.reason, '追加の理由');
+    const approver = requireText(input.approver, '承認者');
+    if (Number.isNaN(input.approvedOn.getTime())) throw new BufferRuleError('承認日を入力してください');
+    if (input.approvedOn.getTime() > input.addedOn.getTime()) {
+      throw new BufferRuleError('承認日は、登録日以前の日付にしてください');
+    }
+    const item = input.item.asAddition().fix(input.tasks);
+    const hours = item.calculateSecuredHours(input.tasks);
+    if (hours <= 0) throw new BufferRuleError('確保量が 0h のため、追加できません');
+
+    return {
+      plan: this,
+      item,
+      entry: {
+        type: 'ADDITION',
+        entryDate: input.addedOn,
+        hours,
+        amount: roundAmount(hours * hourlyRate),
+        reason,
+        decidedBy: input.addedBy,
+        itemId: null,
+        approver,
+        approvedOn: input.approvedOn,
+      },
+    };
+  }
+
+  /**
+   * 取り崩し：バッファから工数を移して、新しいタスクを作る。
+   * すでに起きた超過の穴埋めには使わせないため、既存のタスクには取り崩せない。
+   */
+  drawDown(ledger: BufferLedger, input: DrawDownInput): DrawnBuffer {
+    const unused = this.requireUnused(ledger);
+    const reason = requireText(input.reason, '取り崩しの説明');
+    const taskName = requireText(input.task.name, 'タスク名');
+    const hours = requireHours(input.hours);
+    const remaining = roundHours(unused - input.overrunHours);
+    const judgement = judgeDrawdown(hours, { unused, remaining });
+    if (judgement === 'OVER_UNUSED') {
+      throw new BufferRuleError(
+        `未使用の枠（${unused}h）を超えるため、取り崩せません。先に「追加」で確保量を増やしてください`
+      );
+    }
+    if (judgement === 'OVER_REMAINING' && !input.acceptsShortage) {
+      throw new BufferRuleError(
+        `バッファ残（${remaining}h）を超えています。上位者へのエスカレーションを検討し、確認のうえで登録してください`
+      );
+    }
+    const occurredRisk = input.cause.type === 'RISK_OCCURRENCE' ? this.findRisk(input.cause.itemId)?.occur() : null;
+    if (occurredRisk === undefined) throw new BufferRuleError('発生したリスクの明細を選んでください');
+
+    return {
+      plan: occurredRisk ? this.replaceItem(occurredRisk) : this,
+      occurredRisk,
+      entry: {
+        type: 'DRAWDOWN',
+        entryDate: input.drawnOn,
+        hours,
+        amount: roundAmount(hours * input.task.costPerHour),
+        reason,
+        decidedBy: input.drawnBy,
+        cause: input.cause.type,
+        itemId: occurredRisk?.id ?? null,
+        task: { taskId: null, taskNo: input.task.taskNo, name: taskName },
+      },
+    };
+  }
+
+  /** 取り崩しの取り消し：元の記録を消さず、逆向きの記録を足す。リスクの状態は自動では戻さない */
+  cancelDrawdown(ledger: BufferLedger, input: CancelDrawdownInput): CanceledDrawdown {
+    this.requireConfirmation();
+    const reason = requireText(input.reason, '取り消しの理由');
+    const drawdown = ledger.activeDrawdowns.find((entry) => entry.id === input.drawdownEntryId);
+    if (!drawdown) {
+      throw new BufferRuleError('取り消す取り崩しが見つかりません。すでに取り消されている可能性があります');
+    }
+    return {
+      plan: this,
+      drawdown,
+      entry: {
+        type: 'DRAWDOWN_CANCEL',
+        entryDate: input.canceledOn,
+        hours: drawdown.hours,
+        amount: drawdown.amount,
+        reason,
+        decidedBy: input.canceledBy,
+        canceledEntryId: input.drawdownEntryId,
+        taskHandling: input.taskHandling,
+      },
+    };
+  }
+
+  /** 解放：見直しの結果、不要になった分を明細単位で落とす */
+  release(ledger: BufferLedger, input: ReleaseBufferInput): ReleasedBuffer {
+    const { hourlyRate } = this.requireConfirmation();
+    const unused = this.requireUnused(ledger);
+    const reason = requireText(input.reason, '解放の理由');
+    const hours = requireHours(input.hours);
+    const item = this.items.find((candidate) => candidate.id === input.itemId);
+    if (!item) throw new BufferRuleError('明細が見つかりません');
+    const releasable = roundHours((item.securedHours ?? 0) - ledger.releasedHoursOf(input.itemId));
+    if (hours > releasable) throw new BufferRuleError(`この明細で解放できるのは、残り ${releasable}h までです`);
+    if (hours > unused) throw new BufferRuleError(`未使用の枠（${unused}h）を超えて解放できません`);
+
+    return {
+      plan: this,
+      entry: {
+        type: 'RELEASE',
+        entryDate: input.releasedOn,
+        hours,
+        amount: roundAmount(hours * hourlyRate),
+        reason,
+        decidedBy: input.releasedBy,
+        itemId: input.itemId,
+        destination: 'PROFIT_FORECAST',
+      },
+    };
+  }
+
+  /** 見直し：リスクの明細の状態と、現在の発生確率を更新する。確保量は変わらない */
+  reviewRisk(itemId: number, review: RiskReview): ReviewedRisk {
+    this.requireConfirmation();
+    const item = this.findRisk(itemId)?.review(review);
+    if (!item) throw new BufferRuleError('見直すリスクの明細が見つかりません');
+    return { plan: this.replaceItem(item), item };
+  }
+
+  private requireConfirmation(): BufferPlanConfirmation {
+    if (this.confirmation === null) throw new BufferRuleError(NOT_CONFIRMED);
+    return this.confirmation;
+  }
+
+  /** 未使用の枠。計画か台帳のどちらかが未確定なら操作させない（読み込みの間に確定が取り消された場合を含む） */
+  private requireUnused(ledger: BufferLedger): number {
+    this.requireConfirmation();
+    if (ledger.totals === null) throw new BufferRuleError(NOT_CONFIRMED);
+    return calculateUnused(ledger.totals.hours);
+  }
+
+  private findRisk(itemId: number): RiskBufferItem | undefined {
+    return this.items.find((item): item is RiskBufferItem => item.type === 'RISK' && item.id === itemId);
+  }
+
+  private replaceItem(item: BufferItem): BufferPlan {
+    return new BufferPlan({ ...this, items: this.items.map((current) => (current.id === item.id ? item : current)) });
+  }
+}
+
+function requireHours(value: number): number {
+  const hours = roundHours(value);
+  if (!Number.isFinite(hours) || hours <= 0) throw new BufferRuleError('工数は0より大きい数値で入力してください');
+  return hours;
 }
