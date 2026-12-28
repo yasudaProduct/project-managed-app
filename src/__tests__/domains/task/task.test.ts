@@ -9,6 +9,7 @@ import { PeriodType } from "@/domains/task/value-object/period-type";
 import { ManHour } from "@/domains/task/man-hour";
 import { ManHourType } from "@/domains/task/value-object/man-hour-type";
 import { WorkRecord } from "@/domains/work-record/work-record";
+import type { TaskStatus as TaskStatusType } from "@/types/wbs";
 
 describe('Task', () => {
   const taskNo = TaskNo.reconstruct('D1-0001');
@@ -550,6 +551,36 @@ describe('Task', () => {
         ).toThrow('工数は0以上である必要があります');
         expect(task.getKijunKosus()).toBe(kijunKosu);
       });
+    });
+  });
+
+  // docs/specs/15-buffer.md 3章「着手済みのタスク」
+  describe('isStarted', () => {
+    const build = (args: { status?: TaskStatusType; progressRate?: number; hours?: number[] }) =>
+      Task.createFromDb({
+        id: taskId,
+        taskNo,
+        wbsId,
+        name,
+        status: new TaskStatus({ status: args.status ?? 'NOT_STARTED' }),
+        progressRate: args.progressRate,
+        workRecords: (args.hours ?? []).map((manHours, index) =>
+          WorkRecord.createFromDb({ id: index + 1, userId: 'u1', taskId, startDate, endDate: startDate, manHours })
+        ),
+      });
+
+    it('未着手で、実績も進捗もなければ、着手済みではないこと', () => {
+      expect(build({}).isStarted()).toBe(false);
+      expect(build({ progressRate: 0, hours: [0] }).isStarted()).toBe(false);
+    });
+
+    it.each(['IN_PROGRESS', 'COMPLETED', 'ON_HOLD'] as const)('状態が %s なら着手済みであること', (started) => {
+      expect(build({ status: started }).isStarted()).toBe(true);
+    });
+
+    it('状態が未着手でも、進捗率か作業実績があれば着手済みであること', () => {
+      expect(build({ progressRate: 1 }).isStarted()).toBe(true);
+      expect(build({ hours: [0, 0.5] }).isStarted()).toBe(true);
     });
   });
 });
