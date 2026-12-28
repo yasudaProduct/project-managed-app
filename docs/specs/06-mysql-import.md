@@ -16,7 +16,7 @@
 | 月報（実績工数）   | Excel    | 定期インポート、または画面・API から取り込む                                                   |
 | タスク（WBS）      | システム | 初回作成などの入力補助として、画面でプレビューを確認してから取り込む。定期・API では取り込まない |
 
-WBSの扱いを決めた経緯と、バッファ計画の確定後のルール（未実装）は [計画書](../plans/excel-wbs-import-as-input-aid.md) を参照。
+WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input-aid.md) を参照。バッファ計画の確定後のルールは 5.9 にまとめた。
 
 いずれも非同期の **インポートジョブ（`ImportJob`）** として登録・実行され、進捗・結果が永続化される。インポート元の MySQL は本アプリの主データベース（PostgreSQL）とは独立した接続として扱われる。
 
@@ -116,6 +116,7 @@ startJob() で status=RUNNING → executeImportInBackground(jobId)（完了は�
 | モード       | `options.syncMode`（WBSだけ）                                                                                 |
 | 内容の要約   | `result`。WBSは `recordCount` と、追加・変更・変更なし・削除の件数（5.2 の数え方。プレビューと同じ）         |
 | 確認した削除 | `options.confirmedDeletedTaskNos`（WBSだけ。プレビューで確認した、削除されるタスクのタスクNo）                |
+| 決めた内容   | `options.decision`（バッファ計画の確定後のWBSだけ。追加するタスクの扱いと、計画変更・取り崩しの理由。5.9）    |
 
 ### 3.6 月報の定期インポート
 
@@ -253,7 +254,7 @@ MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/
 
 画面の流れは、モードを選ぶ → プレビューを確認する → 実行する、の順。プレビューを通らずに取り込む経路はない。
 
-> 今は、すべてのWBSを「バッファ計画の確定前」として扱う。確定後のルール（取り込む項目の制限、削除の選択制、洗い替えの禁止など）は [計画書](../plans/excel-wbs-import-as-input-aid.md) 3章にあり、[ロードマップ](../plans/buffer-implementation-roadmap.md) の段階7で実装する。
+バッファ計画を確定したWBSでは、ルールが変わる。5.1〜5.8 は確定前のルールで、確定後のルールは 5.9 に示す。検証（5.4）と結果型（5.8）は共通である。
 
 ### 5.1 モードと取り込む項目
 
@@ -357,6 +358,57 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | `summary`                                      | 5.2 の数え方による件数（追加・変更・変更なし・削除）。成功時だけ。ジョブの結果に保存する    |
 | `errorDetails`                                 | 検証エラー、確認していない削除などの詳細                                                   |
 
+### 5.9 バッファ計画の確定後の差分インポート
+
+実行サービス: [`ConfirmedWbsImportService`](../../src/applications/wbs-sync/confirmed-wbs-import-service.ts)（`WbsSyncApplicationService` が、計画が確定済みなら処理を渡す）
+
+確定後は、承認された計画（基準と BAC）を記録なしで変えないように、次の制限を加える（[15: バッファ管理仕様書](./15-buffer.md) 6章）。
+
+| 項目 | 確定後のルール |
+| --- | --- |
+| モード | 差分だけ。洗い替えは、プレビューも実行も受け付けない |
+| 既存のタスク | タスク名・工程・担当者・予定だけを取り込む。基準・状態・進捗率・実績日は取り込まない |
+| 追加するタスク | 上の項目と基準を取り込み、未着手・0% で作る。基準（日程・工数）のそろっていない行は追加できない |
+| Excelにないタスク | プレビューで選んだものだけを論理削除する。既定は削除しない |
+| 取り崩しで作ったタスク | 対象外。変更も削除もしない |
+
+差分は [`buildConfirmedWbsImportDiff`](../../src/domains/sync/confirmed-wbs-import-diff.ts) で求め、プレビューと実行で共通に使う。
+
+#### 追加と削除の扱い
+
+追加するタスクは、1件ずつ扱いを選ぶ（既定は「計画変更として追加」）。
+
+| 扱い | 登録するもの |
+| --- | --- |
+| 計画変更として追加 | 計画変更の記録（15: 8章）。選んだ削除とまとめて1件にし、出どころを「インポート」にする |
+| バッファの取り崩しとして追加 | タスク1件につき、取り崩し1件（15: 7.4）。取り崩し量は基準工数とし、理由の区分と理由を入力する |
+| 追加しない | 何も登録しない。Excelに残っているが、システムでは不要な行のために用意した。次のインポートでも、もう一度選ぶ |
+
+- 計画変更の区分のルール（組み替えは増減 0h、訂正では追加できない、など）は、画面から登録するときと同じ
+- 取り崩しの上限は、1回のインポートの合計で判定する。未使用の枠を超えれば受け付けず、バッファ残だけを超えるときは確認を求める
+- 基準工数が 0h のタスクは、取り崩しにはできない
+- 論理削除済みの同じ番号のタスクがあれば、そのタスクを復活させる。作業実績とのつながりを保つためである
+
+#### プレビュー
+
+5.3 の内容（洗い替えのものを除く）に加えて、次のものを示す。追加と削除の選び方に合わせて、件数と工数は表示し直す。
+
+- 当初BACとの差への影響
+- 基準がなく、追加できない行
+- 対象外のタスク（取り崩しで作ったタスク）と、Excelとの違い
+- 取り込まない項目に違いがあるタスク
+
+#### 実行
+
+- プレビューで決めた内容は、ジョブの `options.decision` に残す。実行者が計画変更と取り崩しの登録者になるため、ログインが必要
+- 実行するときに差分を求め直し、次のどれかに当たれば、**何も取り込まずに失敗にする**
+  - プレビューの後に、バッファ計画が変わった（版で照合する）
+  - 追加できるタスクか、その基準工数が、プレビューと違う
+  - 選んだ削除の対象が、削除できない状態になっている
+  - 計画変更や取り崩しのルールに反する
+- 変更の内容（予定など）がプレビューの後に変わっていても、中断はしない（5.5 と同じ）
+- タスク・計画変更の記録・取り崩し・バッファ計画の版・SyncLog・進捗スナップショットを、1つのトランザクションで書き込む
+
 ---
 
 ## 6. エントリーポイント（画面）
@@ -377,6 +429,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | 変換エラー（GEPPO・特定日） | 当該日をスキップし `errors[]` に蓄積、処理は継続                          |
 | 検証エラー（WBS）           | DBを一切変更せず中断（部分置換なし）、`SyncLog` に FAILED を記録          |
 | 確認していない削除（WBS）   | 同上（5.5）                                                               |
+| 確定後のルール違反（WBS）   | 同上（5.9）。理由をジョブに残す                                           |
 | トランザクションエラー      | ロールバック。`SyncError(TRANSACTION_ERROR)` に包んで再スロー             |
 | 冪等性（GEPPO `replace`）   | 対象ユーザー×対象WBS×日付範囲を削除してから再作成。再実行で同一結果に収束 |
 | 冪等性（GEPPO `merge`）     | (`userId`, `taskId`, `startDate`) をキーに upsert                         |
@@ -396,7 +449,9 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | `DAY01`〜`DAY31` がすべて0                 | WorkRecordは生成されない（工数>0の日のみ展開）                                       |
 | `targetMonth` 未指定（全期間）             | 削除範囲は変換結果の最小〜最大日付（`replace`時）                                    |
 | Geppoレコードが10,000件超                  | 取得上限10,000件で打ち切られる（1ページ取得のため）                                  |
-| バッファ計画を確定したWBSへのインポート     | プレビュー・差分・洗い替えとも受け付けず、理由を返す（Excelにはアクセスしない）。差分は、確定後のルールができるまでの制限（[15: バッファ管理仕様書](./15-buffer.md) 6章） |
+| バッファ計画を確定したWBSへの洗い替え       | プレビューも実行も受け付けず、理由を返す（Excelにはアクセスしない）                  |
+| プレビューの後に、確定・確定の取り消しをした | 何も取り込まずに失敗にする。もう一度プレビューを確認する                             |
+| プレビューの後に、バッファ計画が変わった    | 同上（5.9）                                                                          |
 | WBSのインポートでExcel側データなし         | プレビューはエラーを表示して閉じる。実行は `SyncError(VALIDATION_ERROR/CONNECTION_ERROR)` |
 | WBSのインポートで1行でも検証エラー         | プレビューに行番号と理由を示し、実行できない。実行側でもDBを変更せず中断する         |
 | プレビューの後に、削除されるタスクが増えた | 何も取り込まずに失敗にする。もう一度プレビューを確認する（5.5）                      |
@@ -444,6 +499,9 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | `GeppoImportApplicationService` | `src/applications/geppo-import/geppo-import-application-service.ts` | 月報インポートの検証・実行・日次展開      |
 | `WbsSyncApplicationService`     | `src/applications/wbs-sync/wbs-sync-application-service.ts`         | WBSのインポート（プレビュー・差分・洗い替え） |
 | `buildWbsImportDiff`            | `src/domains/sync/wbs-import-diff.ts`                               | プレビューと実行で共通の差分計算          |
+| `ConfirmedWbsImportService`     | `src/applications/wbs-sync/confirmed-wbs-import-service.ts`         | バッファ計画の確定後の差分インポート      |
+| `buildConfirmedWbsImportDiff`   | `src/domains/sync/confirmed-wbs-import-diff.ts`                     | 確定後の差分計算                          |
+| `ConfirmedWbsImportRepository`  | `src/infrastructures/sync/confirmed-wbs-import-repository.ts`       | 確定後の取り込みを1つのトランザクションで書き込む |
 | `ImportJobApplicationService`   | `src/applications/import-job/import-job-application-service.ts`     | インポートジョブの状態遷移・進捗管理      |
 | `WorkRecordApplicationService`  | `src/applications/work-record/work-record-application-service.ts`   | 作業記録の一括作成・upsert・範囲削除      |
 | `UserMappingService`            | `src/infrastructures/geppo-import/user-mapping.service.ts`          | 要員ID → ユーザーのマッピング             |
@@ -457,7 +515,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 定義: [`src/types/symbol.ts`](../../src/types/symbol.ts) / 登録: [`src/lib/inversify.config.ts`](../../src/lib/inversify.config.ts)
 
-`IGeppoImportApplicationService` / `IWbsSyncApplicationService` / `IImportJobApplicationService` / `IWorkRecordApplicationService` / `ProjectMappingService` / `UserMappingService` / `TaskMappingService` / `IGeppoRepository` / `IExcelWbsRepository` / `ISyncLogRepository`
+`IGeppoImportApplicationService` / `IWbsSyncApplicationService` / `IImportJobApplicationService` / `IWorkRecordApplicationService` / `ProjectMappingService` / `UserMappingService` / `TaskMappingService` / `IGeppoRepository` / `IExcelWbsRepository` / `ISyncLogRepository` / `IConfirmedWbsImportService` / `IConfirmedWbsImportRepository`
 
 ---
 

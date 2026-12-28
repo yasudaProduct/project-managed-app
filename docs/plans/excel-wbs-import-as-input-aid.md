@@ -1,7 +1,7 @@
 # 計画書: ExcelのWBSを「同期」から「入力補助のインポート」に切り替える
 
-> **ステータス：前半（確定に関係しない部分）は対応済み。後半（確定後のルール）は未着手**
-> 前半が本番に反映されるまでは「8. 暫定運用」に従う。
+> **ステータス：対応済み**（前半は段階2、確定後のルールは段階7）
+> 段階2が本番に反映されるまでは「8. 暫定運用」に従う。
 > 関連：`docs/specs/15-buffer.md`（バッファ管理仕様書）、`docs/plans/buffer-implementation-roadmap.md`（実装の順番。本書の改修は段階2と段階7に分けて行う）
 
 ## 1. 背景と目的
@@ -40,10 +40,9 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 
 | | 確定前（計画中） | 確定後（実行中） |
 |---|---|---|
-| 差分インポート | できる。Excel にないタスクは削除する（プレビューで確認） | できる。ただし次の制限がある<br>・取り込むのは計画の項目だけ（3.3）<br>・削除は、プレビューで選んだものだけ（既定は削除しない）<br>・取り崩しに紐付いたタスクは、変更も削除もしない<br>・追加・削除は、計画変更の記録（`docs/specs/15-buffer.md` 8章）として理由を付けて登録する。追加するタスクは、取り崩しとして登録することもできる<br>・追加するタスクは基準が必須（基準のない行は追加できない） |
+| 差分インポート | できる。Excel にないタスクは削除する（プレビューで確認） | できる。ただし次の制限がある<br>・取り込むのは計画の項目だけ（3.3）<br>・削除は、プレビューで選んだものだけ（既定は削除しない）<br>・取り崩しに紐付いたタスクは、変更も削除もしない<br>・追加・削除は、計画変更の記録（`docs/specs/15-buffer.md` 8章）として理由を付けて登録する。追加するタスクは、取り崩しとして登録することも、追加しないこともできる<br>・追加するタスクは基準が必須（基準のない行は追加できない） |
 | 洗い替えインポート | できる（注意を表示する） | **できない**。台帳の操作が0件なら、確定を取り消してから行う |
 
-> バッファ機能の段階5から段階7までの間は、確定後の差分インポートも受け付けない。確定後のルールができる前に取り込むと、記録を通さずに BAC が変わるためである。
 | 定期インポート | 廃止 | 廃止 |
 
 ### 3.2 プレビューと注意事項
@@ -59,7 +58,7 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 | 当初BACとの差への影響 | — | ○ |
 | 取り込まない項目（進捗・状態、既存タスクの基準など） | — | ○ |
 | 取り崩しに紐付いていて、対象外になるタスク | — | ○ |
-| 追加・削除の理由の入力（計画変更の記録か取り崩し） | — | ○ |
+| 追加・削除の選択と理由の入力（計画変更の記録か取り崩し） | — | ○ |
 | 基準がなく、追加できない行 | — | ○ |
 
 洗い替えでは、次のものが失われることを明示する（現行の実装を確認済み）。
@@ -81,6 +80,14 @@ ExcelのWBS（Geppo の MySQL を経由）を正とし、差分同期・洗い�
 | タスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`） | 取り込まない | 取り込まない | 取り込まない |
 
 確定後に既存タスクの基準を取り込まないのは、承認された計画の基準を一括の取り込みで変えられないようにするためである。確定後に基準を変えられるのは未着手のタスクだけで、システムで計画変更の記録として理由を付けて変える（`docs/specs/15-buffer.md` 6章・8章）。
+
+確定後の追加と削除について、段階7で次のことを決めた。
+
+- 追加できるタスクごとに「追加しない」も選べる。Excelに残っているがシステムでは不要な行があると、それだけで取り込めなくなるためである。選んだ結果は次のインポートに引き継がず、そのつど選ぶ
+- 計画変更として追加・削除するタスクは、1回のインポートで1件の記録にまとめる。理由が違うものは、インポートを分ける
+- 削除は、確定前と同じく論理削除にする。作業実績とのつながりを保つためである。同じ番号のタスクが Excel に戻れば、追加として扱い、元のタスクを復活させる
+
+実装の詳細は `docs/specs/06-mysql-import.md` 5.9 に示す。
 
 ### 3.4 実行の記録
 
@@ -155,9 +162,9 @@ WBSのインポートは、画面のプレビューからだけ実行できる�
 | # | 内容 | 主な対象 |
 |---|---|---|
 | 1 | WBSの定期インポートを廃止し、月報だけを定期実行する（**対応済み**：段階2） | `src/applications/import-schedule/`、`src/app/api/cron/import-schedules/route.ts`、`src/app/wbs/[id]/import-schedule-actions.ts`、`src/components/wbs/wbs-import-schedule-settings.tsx`、`src/app/settings/system/_components/import-schedule-overview.tsx`、`prisma/schema.prisma`（`WbsImportSchedule`） |
-| 2 | 差分インポートのルール（確定の前後、削除の選択制、取り込む項目、計画変更の記録・取り崩しとの連携）。確定前のルールは**対応済み**（段階2）、確定後は段階7 | `src/applications/wbs-sync/wbs-sync-application-service.ts`、`src/infrastructures/task-repository.ts`（`applySyncDiff`） |
+| 2 | 差分インポートのルール（確定の前後、削除の選択制、取り込む項目、計画変更の記録・取り崩しとの連携）。**対応済み**（確定前は段階2、確定後は段階7） | `src/applications/wbs-sync/wbs-sync-application-service.ts`、`src/applications/wbs-sync/confirmed-wbs-import-service.ts`、`src/infrastructures/task-repository.ts`（`applySyncDiff`） |
 | 3 | 確定後の洗い替えの禁止。**対応済み**（段階5） | `src/applications/wbs-sync/wbs-sync-application-service.ts`（`replaceAll`）、`src/infrastructures/task-repository.ts`（`replaceAllTasks`） |
-| 4 | プレビューと注意事項。確定前のものは**対応済み**（段階2）、確定後は段階7 | `src/components/wbs/wbs-import-preview-dialog.tsx`、`src/domains/sync/wbs-import-diff.ts` |
+| 4 | プレビューと注意事項。**対応済み**（確定前は段階2、確定後は段階7） | `src/components/wbs/wbs-import-preview-dialog.tsx`、`src/components/wbs/confirmed-wbs-import-form.tsx`、`src/domains/sync/wbs-import-diff.ts` |
 | 5 | 実行の記録（実行者を含む）（**対応済み**：段階2） | `ImportJob`、`src/app/import-jobs/` |
 | 6 | `KIJUN_KOSU_BUFFER` を取り込まない（**対応済み**：段階2） | `src/domains/sync/wbs-data-mapper.ts` |
 | 7 | タスクNoを再利用しない採番（**対応済み**：[#80](https://github.com/yasudaProduct/project-managed-app/pull/80)） | `src/applications/task/task-factory.ts`、`src/infrastructures/task-repository.ts` |
