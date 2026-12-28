@@ -27,7 +27,9 @@ export interface WbsTaskData {
   id: string;
   no: string;
   name: string;
+  /** 基準（KIJUN）の通常工数。未設定（期間または工数の行がない）なら null、明示的な 0h は 0 */
   kijunKosu: number | null;
+  /** 予定（YOTEI）の通常工数。未設定（期間または工数の行がない）なら null、明示的な 0h は 0 */
   yoteiKosu: number | null;
   jissekiKosu: number | null;
   kijunStart: Date | null;

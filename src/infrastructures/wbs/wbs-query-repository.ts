@@ -2,6 +2,14 @@ import { injectable } from "inversify";
 import prisma from "@/lib/prisma/prisma";
 import { IWbsQueryRepository, WbsTaskData, PhaseData, TaskActualMonthly } from "@/applications/wbs/query/iwbs-query-repository";
 
+/**
+ * $queryRaw の numeric 列を数値に変換する。未設定（null）と明示的な 0 を区別して返す。
+ * numeric 列は Decimal オブジェクトで返り、0 でも真と評価されるため、真偽値では判定しない。
+ */
+function toNumberOrNull(value: unknown): number | null {
+  return value === null ? null : Number(value);
+}
+
 @injectable()
 export class WbsQueryRepository implements IWbsQueryRepository {
   async getWbsTasks(wbsId: number): Promise<WbsTaskData[]> {
@@ -12,8 +20,8 @@ export class WbsQueryRepository implements IWbsQueryRepository {
         t.id,
         t."taskNo" AS "no",
         t.name,
-        COALESCE(tk_kijun."kijunKosu", 0) AS "kijunKosu",
-        COALESCE(tk_yotei."yoteiKosu", 0) AS "yoteiKosu",
+        tk_kijun."kijunKosu" AS "kijunKosu",
+        tk_yotei."yoteiKosu" AS "yoteiKosu",
         wr."jissekiKosu" AS "jissekiKosu",
         tp_kijun."startDate" AS "kijunStart",
         tp_kijun."endDate" AS "kijunEnd",
@@ -100,10 +108,10 @@ export class WbsQueryRepository implements IWbsQueryRepository {
 
     return tasks.map(task => ({
       ...task,
-      kijunKosu: task.kijunKosu ? Number(task.kijunKosu) : null,
-      yoteiKosu: task.yoteiKosu ? Number(task.yoteiKosu) : null,
-      jissekiKosu: task.jissekiKosu ? Number(task.jissekiKosu) : null,
-      progressRate: task.progressRate ? Number(task.progressRate) : null,
+      kijunKosu: toNumberOrNull(task.kijunKosu),
+      yoteiKosu: toNumberOrNull(task.yoteiKosu),
+      jissekiKosu: toNumberOrNull(task.jissekiKosu),
+      progressRate: toNumberOrNull(task.progressRate),
     }))
   }
 
