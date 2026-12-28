@@ -110,6 +110,7 @@ export class BufferOperationApplicationService implements IBufferOperationApplic
       reserve: { requiredHours: reserve.requiredHours, differenceHours: reserve.differenceHours },
       items: reserve.items.map((item) => ({
         ...item,
+        releasedHours: ledger.releasedHoursOf(item.itemId),
         releasableHours: plan.releasableHoursOf(ledger, item.itemId),
       })),
       scopeChanges: scopeChanges

@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { getMockData } from "./mock-data";
+import { seedBufferOperations } from "./seed-buffer-operations";
 import { seedBufferPlans } from "./seed-buffer-plans";
 import { seedPlanChanges } from "./seed-plan-changes";
 import { phases } from "../src/data/phases";
@@ -390,6 +391,7 @@ async function main() {
 
     await seedBufferPlans();
     await seedPlanChanges();
+    await seedBufferOperations();
 
     console.log("✅シードデータの挿入とシーケンス再調整が完了しました");
 

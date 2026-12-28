@@ -6,17 +6,10 @@ import type { z } from "zod";
 import { riskBufferItemSchema } from "@/app/wbs/[id]/buffer/schemas";
 import type { BufferItemDto } from "@/applications/buffer/buffer-plan-dto";
 import { FormButtons } from "@/components/form/form-buttons";
-import { TextFormField } from "@/components/form/text-form-field";
-import { Form, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  BUFFER_PROBABILITY_LEVELS,
-  BUFFER_PROBABILITY_LEVEL_LABELS,
-  type BufferProbabilityPcts,
-} from "@/types/buffer";
+import { Form } from "@/components/ui/form";
+import type { BufferProbabilityPcts } from "@/types/buffer";
+import { RiskBufferItemFields, type RiskFormValues } from "./risk-buffer-item-fields";
 
-type RiskFormValues = z.input<typeof riskBufferItemSchema>;
 export type RiskBufferItemValues = z.output<typeof riskBufferItemSchema>;
 
 type RiskBufferItemFormProps = {
@@ -48,60 +41,7 @@ export function RiskBufferItemForm({ item, probabilityPcts, onSubmit, onCancel }
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <TextFormField control={form.control} name="title" label="内容" description="何に備えるか" />
-        <TextFormField
-          control={form.control}
-          name="riskDescription"
-          label="リスクの記述"
-          kind="textarea"
-          description="原因 → 何が起きるか → どう影響するか"
-        />
-        <TextFormField
-          control={form.control}
-          name="impactHours"
-          label="影響工数（h）"
-          kind="number"
-          description="リスクが起きたときの対応の工数。事前に打つ手の工数は含めず、WBS のタスクにします"
-        />
-        <TextFormField
-          control={form.control}
-          name="impactBreakdown"
-          label="影響工数の内訳"
-          kind="textarea"
-          description="起きたときに何をするか、その工数"
-        />
-        <FormField
-          control={form.control}
-          name="probabilityLevel"
-          render={({ field }) => (
-            <FormItem>
-              <Label>発生確率</Label>
-              <RadioGroup
-                value={field.value ?? ""}
-                onValueChange={field.onChange}
-                aria-label="発生確率"
-                className="flex gap-6"
-              >
-                {BUFFER_PROBABILITY_LEVELS.map((level) => (
-                  <div key={level} className="flex items-center space-x-2">
-                    <RadioGroupItem value={level} id={`buffer-probability-${level}`} />
-                    <Label htmlFor={`buffer-probability-${level}`} className="cursor-pointer font-normal">
-                      {`${BUFFER_PROBABILITY_LEVEL_LABELS[level]}（${pcts[level]}%）`}
-                    </Label>
-                  </div>
-                ))}
-              </RadioGroup>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <TextFormField control={form.control} name="probabilityReason" label="発生確率の根拠" />
-        <TextFormField
-          control={form.control}
-          name="releaseCondition"
-          label="不要になる条件"
-          description="いつ解放を検討するか（例：外部API仕様の確定）"
-        />
+        <RiskBufferItemFields probabilityPcts={pcts} />
         <FormButtons isSubmitting={form.formState.isSubmitting} onCancel={onCancel} submitLabel="保存" />
       </form>
     </Form>

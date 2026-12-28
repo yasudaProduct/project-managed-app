@@ -17,7 +17,10 @@ type PlanChangeTaskPickerProps = {
   onSelect: (task: PlanChangeTaskDto) => void;
 };
 
-/** タスクNo・タスク名・工程で絞り込める、対象のタスクの選択（FormField の中で使う） */
+/**
+ * タスクNo・タスク名・工程で絞り込める、対象のタスクの選択（FormField の中で使う）。
+ * バッファの取り崩しで作ったタスクは、取り崩しの取り消しで扱うため選べない
+ */
 export function PlanChangeTaskPicker({ tasks, selectedTask, disablesStarted, onSelect }: PlanChangeTaskPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -49,7 +52,7 @@ export function PlanChangeTaskPicker({ tasks, selectedTask, disablesStarted, onS
                 <CommandItem
                   key={task.taskId}
                   value={`${task.taskNo} ${task.name} ${task.phaseName ?? ""}`}
-                  disabled={disablesStarted && task.isStarted}
+                  disabled={task.isDrawnDown || (disablesStarted && task.isStarted)}
                   onSelect={() => {
                     onSelect(task);
                     setIsOpen(false);
@@ -57,7 +60,7 @@ export function PlanChangeTaskPicker({ tasks, selectedTask, disablesStarted, onS
                 >
                   <span className="truncate">{`${task.taskNo} ${task.name}`}</span>
                   <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
-                    {[task.phaseName, task.isStarted && "着手済み"].filter(Boolean).join("・")}
+                    {[task.phaseName, task.isStarted && "着手済み", task.isDrawnDown && "取り崩しで作成"].filter(Boolean).join("・")}
                   </span>
                 </CommandItem>
               ))}

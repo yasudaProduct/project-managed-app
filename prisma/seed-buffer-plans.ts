@@ -12,7 +12,8 @@ const repository = new BufferPlanRepository();
  * タスクの期間を作るため、全プロジェクトのタスクを入れた後に呼ぶ（seed.ts はタスクと期間の ID をそろえているため）。
  */
 export async function seedBufferPlans(): Promise<void> {
-    // 確定済みの例：EVM予測検証WBS（300h）。確保量 62h に対し、超過 20h で「健全」
+    // 確定済みの例：EVM予測検証WBS（300h）。確保量 62h に対し、超過 20h。
+    // この後のシードで計画変更とバッファの操作を加えると、消化率が出来高率を大きく上回り「危険」になる
     await seedPlan({
         wbsId: 7,
         createItems: () => [

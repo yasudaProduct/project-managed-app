@@ -4,20 +4,31 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { registerPlanChange } from "@/app/wbs/[id]/actions/plan-change-actions";
 import { planChangeFormSchema } from "@/app/wbs/[id]/plan-changes/schemas";
 import type { PlanChangeOverviewDto, PlanChangeTaskDto } from "@/applications/plan-change/plan-change-dto";
 import { FormButtons } from "@/components/form/form-buttons";
+import { RadioFormField } from "@/components/form/radio-form-field";
 import { runAction } from "@/components/form/run-action";
 import { TextFormField } from "@/components/form/text-form-field";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Form } from "@/components/ui/form";
 import { PLAN_CHANGE_CATEGORIES, PLAN_CHANGE_CATEGORY_LABELS, type PlanChangeCategory } from "@/types/plan-change";
-import { formatSignedHours } from "@/utils/buffer-format";
+import { formatBufferHours, formatSignedHours } from "@/utils/buffer-format";
 import {
   calculateItemDelta,
   createItemFormValues,
@@ -25,7 +36,8 @@ import {
   toBaselineFormValues,
   type PlanChangeFormValues,
 } from "./plan-change-form-values";
-import { DateField, PlanChangeItemFields } from "./plan-change-item-fields";
+import { PlanChangeItemFields } from "./plan-change-item-fields";
+import { ScopeChangeApprovalFields } from "./scope-change-approval-fields";
 
 type PlanChangeFormProps = Pick<PlanChangeOverviewDto, "tasks" | "phases" | "assignees"> & {
   wbsId: number;
@@ -42,6 +54,8 @@ const CATEGORY_DESCRIPTIONS: Record<PlanChangeCategory, string> = {
 /** 計画変更の登録（docs/specs/15-buffer.md 8章）。複数のタスクの変更を、1つの理由でまとめて登録する */
 export function PlanChangeForm({ wbsId, planVersion, tasks, phases, assignees }: PlanChangeFormProps) {
   const router = useRouter();
+  /** 登録した、工数の増えるスコープ変更。続けて、増えた範囲のバッファを追加するかを尋ねる */
+  const [registeredScopeChangeId, setRegisteredScopeChangeId] = useState<number | null>(null);
   const listPath = `/wbs/${wbsId}/plan-changes`;
   const form = useForm<PlanChangeFormValues, unknown, z.output<typeof planChangeFormSchema>>({
     resolver: zodResolver(planChangeFormSchema),
@@ -52,7 +66,8 @@ export function PlanChangeForm({ wbsId, planVersion, tasks, phases, assignees }:
   const [category, items] = useWatch({ control, name: ["category", "items"] });
 
   const deltas = items.map((item) => calculateItemDelta(item, tasks));
-  const totalDelta = formatSignedHours(deltas.reduce((sum, delta) => sum + delta, 0));
+  const totalHours = deltas.reduce((sum, delta) => sum + delta, 0);
+  const totalDelta = formatSignedHours(totalHours);
   const itemsError = form.formState.errors.items?.root?.message ?? form.formState.errors.items?.message;
 
   const selectableTasks = (index: number) =>
@@ -63,11 +78,16 @@ export function PlanChangeForm({ wbsId, planVersion, tasks, phases, assignees }:
   };
 
   const onSubmit = async (values: z.output<typeof planChangeFormSchema>) => {
-    const isRegistered = await runAction(
+    const registered = await runAction(
       () => registerPlanChange(wbsId, { planVersion, ...values }),
       "計画変更を登録しました"
     );
-    if (isRegistered) router.push(listPath);
+    if (!registered) return;
+    if (values.category === "SCOPE_CHANGE" && totalHours > 0 && totalDelta !== "0h") {
+      setRegisteredScopeChangeId(registered.data.id);
+    } else {
+      router.push(listPath);
+    }
   };
 
   return (
@@ -87,14 +107,17 @@ export function PlanChangeForm({ wbsId, planVersion, tasks, phases, assignees }:
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <CategoryField control={control} />
-              {category === "SCOPE_CHANGE" && (
-                <div className="grid items-start gap-4 md:grid-cols-3">
-                  <PaidField control={control} />
-                  <TextFormField control={control} name="approval.approver" label="承認者" />
-                  <DateField control={control} name="approval.approvedOn" label="承認日" />
-                </div>
-              )}
+              <RadioFormField
+                control={control}
+                name="category"
+                label="区分"
+                options={PLAN_CHANGE_CATEGORIES.map((value) => ({
+                  value,
+                  label: PLAN_CHANGE_CATEGORY_LABELS[value],
+                  description: CATEGORY_DESCRIPTIONS[value],
+                }))}
+              />
+              {category === "SCOPE_CHANGE" && <ScopeChangeApprovalFields />}
               <TextFormField
                 control={control}
                 name="description"
@@ -180,65 +203,25 @@ export function PlanChangeForm({ wbsId, planVersion, tasks, phases, assignees }:
           />
         </form>
       </Form>
+
+      <AlertDialog open={registeredScopeChangeId !== null}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>増えた範囲のバッファを追加しますか？</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`スコープ変更で BAC が${formatBufferHours(totalHours)}増えました。増えた範囲のバッファを足していない間は、判定が厳しめに出ます。追加には決裁の変更が必要です。あとから、バッファ計画の画面でも追加できます。`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => router.push(listPath)}>あとで</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => router.push(`/wbs/${wbsId}/buffer?scopeChangeId=${registeredScopeChangeId}`)}
+            >
+              バッファを追加する
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
-  );
-}
-
-type FieldProps = { control: ReturnType<typeof useForm<PlanChangeFormValues>>["control"] };
-
-function CategoryField({ control }: FieldProps) {
-  return (
-    <FormField
-      control={control}
-      name="category"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>区分</FormLabel>
-          <RadioGroup value={field.value} onValueChange={field.onChange} name={field.name}>
-            {PLAN_CHANGE_CATEGORIES.map((category) => (
-              <label key={category} className="flex cursor-pointer items-start gap-2 text-sm">
-                <RadioGroupItem value={category} className="mt-0.5" />
-                <span>
-                  {PLAN_CHANGE_CATEGORY_LABELS[category]}
-                  <span className="ml-2 text-muted-foreground">{CATEGORY_DESCRIPTIONS[category]}</span>
-                </span>
-              </label>
-            ))}
-          </RadioGroup>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
-}
-
-function PaidField({ control }: FieldProps) {
-  return (
-    <FormField
-      control={control}
-      name="approval.isPaid"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>有償・無償</FormLabel>
-          <RadioGroup
-            value={field.value}
-            onValueChange={field.onChange}
-            name={field.name}
-            className="flex h-10 items-center gap-4"
-          >
-            {[
-              { value: "PAID", label: "有償" },
-              { value: "FREE", label: "無償" },
-            ].map(({ value, label }) => (
-              <label key={value} className="flex cursor-pointer items-center gap-2 text-sm">
-                <RadioGroupItem value={value} />
-                {label}
-              </label>
-            ))}
-          </RadioGroup>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
   );
 }

@@ -49,19 +49,22 @@ export const planChangeSchema = z.object({
 
 const formFields = { description: requiredText('説明'), items: createItemsSchema(slashDate, hoursText) };
 
+/** スコープ変更の承認の情報（画面のフォーム） */
+export const scopeChangeApprovalFormSchema = z.object({
+  isPaid: z
+    .enum(['PAID', 'FREE'], { message: '有償か無償かを選択してください' })
+    .transform((value) => value === 'PAID'),
+  approver: requiredText('承認者'),
+  approvedOn: slashDate('承認日'),
+});
+
 /** 計画変更の登録画面のフォーム。承認はスコープ変更のときだけ入力し、それ以外では送らない */
 export const planChangeFormSchema = z.discriminatedUnion(
   'category',
   [
     z.object({
       category: z.literal('SCOPE_CHANGE'),
-      approval: z.object({
-        isPaid: z
-          .enum(['PAID', 'FREE'], { message: '有償か無償かを選択してください' })
-          .transform((value) => value === 'PAID'),
-        approver: requiredText('承認者'),
-        approvedOn: slashDate('承認日'),
-      }),
+      approval: scopeChangeApprovalFormSchema,
       ...formFields,
     }),
     z.object({
