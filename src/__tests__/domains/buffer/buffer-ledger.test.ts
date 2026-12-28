@@ -99,6 +99,42 @@ describe('BufferLedger', () => {
     });
   });
 
+  describe('ある日付時点の台帳（フィーバーチャートの軌跡に使う）', () => {
+    const d = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
+    const ledger = new BufferLedger([
+      ledgerEntry('CONFIRM', { id: 1, hours: 999, entryDate: d('2026-09-01') }),
+      ledgerEntry('CONFIRM_CANCEL', { id: 2, hours: 999, entryDate: d('2026-09-02') }),
+      ledgerEntry('CONFIRM', { id: 3, hours: 150, entryDate: d('2026-10-01') }),
+      ledgerEntry('DRAWDOWN', { id: 4, hours: 80, entryDate: d('2026-10-10') }),
+      ledgerEntry('DRAWDOWN_CANCEL', { id: 5, hours: 80, canceledEntryId: 4, entryDate: d('2026-10-20') }),
+      ledgerEntry('ADDITION', { id: 6, hours: 20, entryDate: d('2026-10-20') }),
+    ]);
+
+    it.each([
+      ['2026-10-01', { secured: 150, drawn: 0, released: 0 }],
+      ['2026-10-10', { secured: 150, drawn: 80, released: 0 }], // その日の記録を含む
+      ['2026-10-19', { secured: 150, drawn: 80, released: 0 }],
+      ['2026-10-20', { secured: 170, drawn: 0, released: 0 }],
+    ])('%s 時点の量は、その日までの記録の合計', (date, expected) => {
+      expect(ledger.asOf(d(date)).totals?.hours).toEqual(expected);
+    });
+
+    it('有効な確定より前の日付は、確定し直す前の記録があっても未確定とみなす', () => {
+      expect(ledger.asOf(d('2026-09-01')).totals).toBeNull();
+      expect(ledger.asOf(d('2026-09-30')).totals).toBeNull();
+    });
+  });
+
+  it('解放の記録を、記録した順に返す。確定し直す前の記録は含めない', () => {
+    const release = (id: number) => ledgerEntry('RELEASE', { id });
+
+    expect(new BufferLedger([entry('CONFIRM', 150), release(2), entry('DRAWDOWN', 10), release(4)]).releases).toEqual([
+      release(2),
+      release(4),
+    ]);
+    expect(new BufferLedger([]).releases).toEqual([]);
+  });
+
   describe('有効な取り崩し', () => {
     const drawdown = (id: number) =>
       ledgerEntry('DRAWDOWN', { id, task: { taskId: id * 10, taskNo: `D1-${id}`, name: `タスク${id}` } });

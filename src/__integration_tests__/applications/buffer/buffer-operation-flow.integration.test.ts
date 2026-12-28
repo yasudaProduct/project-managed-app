@@ -110,6 +110,22 @@ describe('バッファの操作の流れ（統合）', () => {
     await expect(drawDown('枠を超える作業', 60, { type: 'OMISSION' })).resolves.toMatchObject({ success: false });
   });
 
+  it('取り崩しは、消化の内訳に理由別・リスクの明細別に表れ、軌跡の最後の点は現在の値と一致する', async () => {
+    const itemId = await itemIdOf('外部API仕様の確定遅れ');
+    const { buffer, bufferMonitoring } = await evm.getEvmDashboardData(wbsId);
+
+    expect(buffer).toMatchObject({ remaining: 59.5, forecastRemaining: 59.5 }); // 実績がないので、計画どおりに終わる見込み
+    expect(bufferMonitoring?.breakdown).toEqual({
+      overrun: { total: 0, phases: [] },
+      drawdown: { total: 110.5, risks: [{ itemId, title: '外部API仕様の確定遅れ', value: 80 }], omission: 30.5 },
+      releases: [],
+    });
+    expect(bufferMonitoring?.trajectory).toEqual([
+      expect.objectContaining({ progressPct: 0, consumptionPct: expect.closeTo(65, 5), zone: 'critical' }), // 確定した今日の1点
+    ]);
+    await expect(evm.getBufferStatus(wbsId)).resolves.toEqual(buffer);
+  });
+
   it('取り崩しで作ったタスクは、タスクの画面からも計画変更からも、削除と基準の変更ができない', async () => {
     const task = (await taskOf('データ移行'))!;
     const refused = { success: false, error: expect.stringContaining('先に取り崩しを取り消してください') };
@@ -169,6 +185,8 @@ describe('バッファの操作の流れ（統合）', () => {
     if (!registered.success) throw new Error(registered.error);
     const scopeChangeId = registered.data.id;
     expect((await load()).scopeChanges[0]).toMatchObject({ id: scopeChangeId, deltaHours: 200, hasBuffer: false });
+    const unbufferedHours = async () => (await evm.getEvmDashboardData(wbsId)).bufferMonitoring?.unbufferedScopeHours;
+    await expect(unbufferedHours()).resolves.toBe(230.5); // 前のテストで付け替えた 30.5h を含む
 
     await expect(
       operations.addBuffer(wbsId, USER_ID, {
@@ -185,6 +203,7 @@ describe('バッファの操作の流れ（統合）', () => {
     const { balance, scopeChanges, items } = await load();
     expect(balance.securedHours).toBe(190);
     expect(scopeChanges[0].hasBuffer).toBe(true);
+    await expect(unbufferedHours()).resolves.toBe(30.5);
     // 帳票 200h の分は、追加した明細だけで数える。WBS全体の側は、残りの 1,030.5h の 10%（実績がないので出来高は 0h）
     const requiredOf = async (title: string) => {
       const itemId = await itemIdOf(title);
@@ -216,6 +235,10 @@ describe('バッファの操作の流れ（統合）', () => {
       requiredHours: 0,
       releasableHours: 0,
     });
+    const { bufferMonitoring } = await evm.getEvmDashboardData(wbsId);
+    expect(bufferMonitoring?.breakdown.releases).toMatchObject([
+      { itemTitle: '外部API仕様の確定遅れ', reason: '仕様が確定した', value: 70 },
+    ]);
     const { history, canCancelConfirmation } = await bufferPlans.getBufferPlan(wbsId);
     expect(history.map(({ type }) => type)).toEqual([
       'CONFIRM', 'DRAWDOWN', 'DRAWDOWN', 'DRAWDOWN_CANCEL', 'DRAWDOWN_CANCEL', 'ADDITION', 'RELEASE',

@@ -917,4 +917,24 @@ describe('EvmMetrics', () => {
       expect(metrics.progressMethod).toBe('FIFTY_FIFTY');
     });
   });
+
+  describe('予測が成り立つか（isForecastable）', () => {
+    const metrics = (args: { ev: number; ac: number; pv?: number; forecastMethod?: 'CPI_ONLY' | 'CPI_SPI' | 'PLANNED' }) =>
+      EvmMetrics.create({ pv_base: 100, pv: 100, bac: 200, date: new Date('2025-01-01'), ...args });
+
+    it('実績があるのに出来高がなければ、CPI を使う方式では残りの工数を予測できない', () => {
+      expect(metrics({ ev: 0, ac: 10 }).isForecastable).toBe(false);
+      expect(metrics({ ev: 0, ac: 10, forecastMethod: 'CPI_SPI' }).isForecastable).toBe(false);
+      expect(metrics({ ev: 0, ac: 10, forecastMethod: 'PLANNED' }).isForecastable).toBe(true);
+    });
+
+    it('出来高があるか、実績が未投入（計画どおりとみなす）なら予測できる', () => {
+      expect(metrics({ ev: 50, ac: 60 }).isForecastable).toBe(true);
+      expect(metrics({ ev: 0, ac: 0 }).isForecastable).toBe(true);
+    });
+
+    it('残作業がなければ、残りの工数は 0 と分かっているので予測できる', () => {
+      expect(metrics({ ev: 200, ac: 250 }).isForecastable).toBe(true);
+    });
+  });
 });
