@@ -81,4 +81,16 @@ describe("TaskModal（計画変更が必要なとき）", () => {
     expect(field("kijunKosu")).toHaveValue(40);
     expect(screen.queryByRole("link", { name: "計画変更を開く" })).not.toBeInTheDocument();
   });
+
+  // `new Date("2026/10/05")` はブラウザのタイムゾーンで解釈されるため、日本では保存するたびに1日前へずれる。
+  // UTC の環境では差が出ないので、確認するときは TZ=Asia/Tokyo で実行する
+  it("予定日は、日本のブラウザでも、入力した暦日のまま保存する", async () => {
+    await open(task);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "更新" })));
+
+    expect((updateTask as jest.Mock).mock.calls[0][1]).toMatchObject({
+      yoteiStart: d("2026-10-05"),
+      yoteiEnd: d("2026-10-09"),
+    });
+  });
 });
