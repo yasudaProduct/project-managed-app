@@ -4,6 +4,8 @@ import type { IEvmService } from '@/applications/evm/evm-service';
 import type { IWbsEvmRepository } from '@/applications/evm/iwbs-evm-repository';
 import type { IWbsQueryRepository } from '@/applications/wbs/query/iwbs-query-repository';
 import type { IForecastApplicationService } from '@/applications/forecast/forecast-application-service';
+import type { ITaskApplicationService } from '@/applications/task/task-application-service';
+import type { IEstimationAccuracyQueryRepository } from '@/applications/estimation-accuracy/iestimation-accuracy-query-repository';
 import type { IQueryBus } from '@/applications/shared/cqrs/base-classes';
 import { GetWbsTaskSummaryQuery } from '@/applications/wbs/query/get-wbs-task-summary-query';
 import type { WbsTaskSummaryResult } from '@/applications/wbs/query/wbs-task-summary-result';
@@ -33,8 +35,9 @@ type PeriodKosu = number | null;
 /** 期間ごとの工数。キーを省略すると期間そのものを作らない */
 async function createTask(
   taskNo: string,
-  kosu: { kijun?: PeriodKosu; yotei?: PeriodKosu }
-): Promise<void> {
+  kosu: { kijun?: PeriodKosu; yotei?: PeriodKosu },
+  status: 'NOT_STARTED' | 'COMPLETED' = 'NOT_STARTED'
+): Promise<number> {
   const toPeriod = (type: 'KIJUN' | 'YOTEI', startDate: Date, endDate: Date, value: PeriodKosu) => ({
     type,
     startDate,
@@ -47,13 +50,13 @@ async function createTask(
     },
   });
 
-  await global.prisma.wbsTask.create({
+  const task = await global.prisma.wbsTask.create({
     data: {
       taskNo,
       wbsId: testIds.wbsId,
       phaseId: testIds.phaseId,
       name: `基準の代用テスト ${taskNo}`,
-      status: 'NOT_STARTED',
+      status,
       progressRate: 0,
       periods: {
         create: [
@@ -67,6 +70,7 @@ async function createTask(
       },
     },
   });
+  return task.id;
 }
 
 describe('基準（KIJUN）・予定（YOTEI）が未設定のタスクの扱い', () => {
@@ -82,6 +86,7 @@ describe('基準（KIJUN）・予定（YOTEI）が未設定のタスクの扱い
   });
 
   afterEach(async () => {
+    await global.prisma.taskProgressSnapshot.deleteMany({ where: { wbsId: testIds.wbsId } });
     // 期間・工数はタスクの削除に連動して消える（onDelete: Cascade）
     await global.prisma.wbsTask.deleteMany({ where: { wbsId: testIds.wbsId } });
   });
@@ -185,6 +190,63 @@ describe('基準（KIJUN）・予定（YOTEI）が未設定のタスクの扱い
     expect(evmTask.plannedManHours).toBe(0);
     expect(metrics.bac).toBe(0);
     expect(metrics.pv).toBe(0);
+  });
+
+  /**
+   * 基準工数を別の経路で求めている箇所も、getWbsTasks と同じ基準工数になること
+   */
+  describe('getWbsTasks 以外で基準工数を求める箇所', () => {
+    const cases: { name: string; kosu: { kijun?: PeriodKosu; yotei: number }; expected: number }[] = [
+      { name: 'KIJUN期間なし', kosu: { yotei: 10 }, expected: 10 },
+      { name: 'KIJUN期間あり・工数の行なし', kosu: { kijun: null, yotei: 10 }, expected: 10 },
+      { name: 'KIJUN 0h', kosu: { kijun: 0, yotei: 10 }, expected: 0 },
+    ];
+
+    it.each(cases)(
+      '進捗スナップショット（$name）：記録した基準工数から求めた時系列のBACが、現在のBACと一致する',
+      async ({ kosu, expected }) => {
+        const taskAppService = container.get<ITaskApplicationService>(SYMBOL.ITaskApplicationService);
+        const id = await createTask('BF-201', kosu);
+
+        // 進捗だけを更新する（期間・工数は変えない）。このときスナップショットが記録される
+        const updated = await taskAppService.updateTask({
+          wbsId: testIds.wbsId,
+          updateTask: {
+            id,
+            taskNo: 'BF-201',
+            name: '基準の代用テスト BF-201',
+            status: 'IN_PROGRESS',
+            phaseId: testIds.phaseId,
+            progressRate: 50,
+          },
+        });
+        expect(updated.success).toBe(true);
+
+        const now = new Date();
+        const snapshots = await evmRepository.getProgressSnapshots(testIds.wbsId, now);
+        const [asOf] = await evmService.getEvmTimeSeries(testIds.wbsId, now, now, 'daily');
+        const current = await evmService.calculateCurrentEvmMetrics(testIds.wbsId, now);
+
+        expect(snapshots.map((s) => s.baseManHours)).toEqual([expected]);
+        expect(asOf.bac).toBe(expected);
+        expect(current.bac).toBe(expected);
+      }
+    );
+
+    it.each(cases)('見積精度（$name）：EVMのBACと同じ基準工数を使う', async ({ kosu, expected }) => {
+      const estimationRepository = container.get<IEstimationAccuracyQueryRepository>(
+        SYMBOL.IEstimationAccuracyQueryRepository
+      );
+      await createTask('BF-202', kosu, 'COMPLETED');
+
+      const estimates = (await estimationRepository.listCompletedTaskEstimates()).filter(
+        (estimate) => estimate.projectId === testIds.projectId
+      );
+      const [evmTask] = await evmRepository.getTasksEvmData(testIds.wbsId);
+
+      expect(estimates.map((estimate) => estimate.baselineHours)).toEqual([expected]);
+      expect(evmTask.baseManHours).toBe(expected);
+    });
   });
 
   /**

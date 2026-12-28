@@ -17,15 +17,16 @@ describe('buildProgressSnapshotInput', () => {
     type: 'KIJUN' | 'YOTEI',
     startDate: Date,
     endDate: Date,
-    kosu: number
+    kosu: number | null // null は「期間はあるが工数の行がない」ことを表す
   ): Period =>
     Period.create({
       type: new PeriodType({ type }),
       startDate,
       endDate,
-      manHours: [
-        ManHour.create({ type: new ManHourType({ type: 'NORMAL' }), kosu }),
-      ],
+      manHours:
+        kosu === null
+          ? []
+          : [ManHour.create({ type: new ManHourType({ type: 'NORMAL' }), kosu })],
     });
 
   const makeTask = (periods: Period[]): Task =>
@@ -104,6 +105,42 @@ describe('buildProgressSnapshotInput', () => {
 
       expect(input.baseManHours).toBe(0);
       expect(input.baseStart).toEqual(kijunStart);
+    });
+
+    it('KIJUN期間はあるが工数の行がない場合は、基準日付を残して工数だけ予定工数にフォールバックする', () => {
+      const task = makeTask([
+        makePeriod('KIJUN', kijunStart, kijunEnd, null),
+        makePeriod('YOTEI', yoteiStart, yoteiEnd, 120),
+      ]);
+
+      const input = buildProgressSnapshotInput({
+        task,
+        costPerHour: 5000,
+        actualStart: null,
+        actualEnd: null,
+      });
+
+      expect(input.baseManHours).toBe(120);
+      expect(input.plannedManHours).toBe(120);
+      expect(input.baseStart).toEqual(kijunStart);
+      expect(input.baseEnd).toEqual(kijunEnd);
+    });
+
+    it('KIJUN・YOTEIとも工数の行がない場合は、基準工数・予定工数とも0', () => {
+      const task = makeTask([
+        makePeriod('KIJUN', kijunStart, kijunEnd, null),
+        makePeriod('YOTEI', yoteiStart, yoteiEnd, null),
+      ]);
+
+      const input = buildProgressSnapshotInput({
+        task,
+        costPerHour: 5000,
+        actualStart: null,
+        actualEnd: null,
+      });
+
+      expect(input.baseManHours).toBe(0);
+      expect(input.plannedManHours).toBe(0);
     });
   });
 
