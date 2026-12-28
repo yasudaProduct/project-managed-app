@@ -8,6 +8,8 @@ import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-re
 import type { ITaskRepository, SyncDiffBuckets, TaskSyncState } from '@/applications/task/itask-repository';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
+import type { IConfirmedWbsImportService } from '@/applications/wbs-sync/confirmed-wbs-import-service';
+import type { WbsImportDecision } from '@/applications/wbs-sync/wbs-import-decision';
 import { BufferPlan } from '@/domains/buffer/buffer-plan';
 import { Phase } from '@/domains/phase/phase';
 import { PhaseCode } from '@/domains/phase/phase-code';
@@ -16,6 +18,7 @@ import { TaskDependency } from '@/domains/task-dependency/task-dependency';
 import { TaskNo } from '@/domains/task/value-object/task-id';
 import { TaskStatus } from '@/domains/task/value-object/task-status';
 import { WorkRecord } from '@/domains/work-record/work-record';
+import type { ConfirmedImportChangesDto } from '@/types/wbs-import';
 
 const WBS_ID = 1;
 const PROJECT_ID = 'PJ-1';
@@ -57,6 +60,7 @@ describe('WbsSyncApplicationService', () => {
   let taskRepository: jest.Mocked<ITaskRepository>;
   let taskDependencyRepository: jest.Mocked<ITaskDependencyRepository>;
   let bufferPlanRepository: jest.Mocked<IBufferPlanRepository>;
+  let confirmedImportService: jest.Mocked<IConfirmedWbsImportService>;
   let service: WbsSyncApplicationService;
 
   // applySyncDiff に渡されたバケット／context を取り出すヘルパ
@@ -84,6 +88,7 @@ describe('WbsSyncApplicationService', () => {
     bufferPlanRepository = {
       findByWbsId: jest.fn().mockResolvedValue(null),
     } as unknown as jest.Mocked<IBufferPlanRepository>;
+    confirmedImportService = { preview: jest.fn(), execute: jest.fn() };
 
     // 既定のスタブ
     (wbsRepository.findById as jest.Mock).mockResolvedValue({ id: WBS_ID, name: 'WBS-A' });
@@ -101,6 +106,7 @@ describe('WbsSyncApplicationService', () => {
       taskRepository,
       taskDependencyRepository,
       bufferPlanRepository,
+      confirmedImportService,
     );
   });
 
@@ -713,10 +719,7 @@ describe('WbsSyncApplicationService', () => {
     });
   });
 
-  // 確定後のルール（段階7）を作るまでは、記録なしで BAC が変わらないようにインポート自体を止める
   describe('バッファ計画の確定後', () => {
-    const message =
-      'バッファ計画を確定したWBSには、ExcelのWBSをインポートできません。タスクの追加・削除・基準の変更は、計画変更として登録してください';
     const planOf = (confirmed: boolean) =>
       BufferPlan.createFromDb({
         id: 1,
@@ -727,30 +730,105 @@ describe('WbsSyncApplicationService', () => {
           : null,
         version: 1,
       });
+    const decision: WbsImportDecision = { planVersion: 1, additions: [], planChange: null, acceptsShortage: false };
+    const options = { decision, confirmedDeletedTaskNos: ['D1-0009'], executedBy: 'pm-1' };
+    const summary = { addedCount: 1, changedCount: 2, unchangedCount: 3, deletedCount: 1 };
 
     beforeEach(() => {
       stubExcel([makeExcelRow({ WBS_ID: 'D1-0001' })]);
       stubState([]);
-    });
-
-    it('差分・洗い替え・プレビューのどれも受け付けず、Excelにもアクセスしない', async () => {
       bufferPlanRepository.findByWbsId.mockResolvedValue(planOf(true));
-
-      for (const result of [await service.syncDiff(WBS_ID), await service.replaceAll(WBS_ID)]) {
-        expect(result.success).toBe(false);
-        expect(result.errorDetails).toEqual({ message });
-      }
-      await expect(service.previewImport(WBS_ID, 'diff')).resolves.toEqual({ success: false, error: message });
-      expect(bufferPlanRepository.findByWbsId).toHaveBeenCalledWith(WBS_ID);
-      expect(excelWbsRepository.findByWbsName).not.toHaveBeenCalled();
+      confirmedImportService.execute.mockResolvedValue({ success: true, data: summary });
+    });
+    const expectNothingImported = () => {
       expect(taskRepository.applySyncDiff).not.toHaveBeenCalled();
       expect(taskRepository.replaceAllTasks).not.toHaveBeenCalled();
+      expect(confirmedImportService.execute).not.toHaveBeenCalled();
+    };
+
+    it('洗い替えは、プレビューも実行も受け付けず、Excelにもアクセスしない', async () => {
+      const message = 'バッファ計画を確定したWBSには、洗い替えでインポートできません。差分のインポートを使ってください';
+
+      const result = await service.replaceAll(WBS_ID);
+
+      expect(result.success).toBe(false);
+      expect(result.errorDetails).toEqual({ message });
+      await expect(service.previewImport(WBS_ID, 'replace')).resolves.toEqual({ success: false, error: message });
+      expect(excelWbsRepository.findByWbsName).not.toHaveBeenCalled();
+      expectNothingImported();
     });
 
-    it('計画中（確定の取り消し後を含む）なら、取り込める', async () => {
+    it('差分のプレビューは、確定後のルールの内容を返す', async () => {
+      const confirmedChanges = { planVersion: 1 } as ConfirmedImportChangesDto;
+      confirmedImportService.preview.mockResolvedValue({ success: true, data: confirmedChanges });
+
+      await expect(service.previewImport(WBS_ID, 'diff')).resolves.toEqual({
+        success: true,
+        data: { mode: 'diff', recordCount: 1, validationErrors: [], changes: null, confirmedChanges },
+      });
+      const [{ wbsId, plan, source }] = confirmedImportService.preview.mock.calls[0];
+      expect([wbsId, plan.version]).toEqual([WBS_ID, 1]);
+      expect(source.tasks.map((task) => task.taskNo.getValue())).toEqual(['D1-0001']);
+    });
+
+    it('差分のプレビューで、取り込めない行があれば、確定後のルールの内容は出さない', async () => {
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-0001', TANTO: '存在しない担当者' })]);
+
+      const result = await service.previewImport(WBS_ID, 'diff');
+
+      expect(result.success && result.data.validationErrors).toHaveLength(1);
+      expect(confirmedImportService.preview).not.toHaveBeenCalled();
+    });
+
+    it('差分は、プレビューで決めた内容と実行者を渡して、確定後のルールで取り込む', async () => {
+      const result = await service.syncDiff(WBS_ID, options);
+
+      expect(result).toMatchObject({ success: true, recordCount: 1, summary, addedCount: 1, updatedCount: 2, deletedCount: 1 });
+      expect(confirmedImportService.execute).toHaveBeenCalledWith(
+        expect.objectContaining({ wbsId: WBS_ID }),
+        { decision, deletedTaskNos: ['D1-0009'], executedBy: 'pm-1', projectId: PROJECT_ID, recordCount: 1 }
+      );
+      expect(taskRepository.applySyncDiff).not.toHaveBeenCalled();
+      expect(syncLogRepository.recordSync).not.toHaveBeenCalled(); // 成功のログは、取り込みと同じトランザクションで残す
+    });
+
+    it('ルールに反して取り込めなければ、理由を返して失敗のログを残す', async () => {
+      confirmedImportService.execute.mockResolvedValue({ success: false, error: '未使用の枠を超えています' });
+
+      const result = await service.syncDiff(WBS_ID, options);
+
+      expect(result).toMatchObject({ success: false, errorDetails: { message: '未使用の枠を超えています' } });
+      expect(syncLogRepository.recordSync).toHaveBeenCalledWith(expect.objectContaining({ syncStatus: 'FAILED' }));
+    });
+
+    it('取り込めない行があれば、確定前と同じく何も取り込まない', async () => {
+      stubExcel([makeExcelRow({ WBS_ID: 'D1-0001', TANTO: '存在しない担当者' })]);
+
+      expect((await service.syncDiff(WBS_ID, options)).errorDetails).toHaveProperty('validationErrors');
+      expectNothingImported();
+    });
+
+    it.each([
+      ['確定した', true, {}],
+      ['確定を取り消した', false, options],
+    ])('プレビューの後に%s場合は、プレビューと違う取り込みになるため中止する', async (_, isConfirmed, importOptions) => {
+      bufferPlanRepository.findByWbsId.mockResolvedValue(planOf(isConfirmed));
+
+      const result = await service.syncDiff(WBS_ID, importOptions);
+
+      expect(result).toMatchObject({
+        success: false,
+        errorDetails: { message: expect.stringContaining('もう一度プレビューを確認してから') },
+      });
+      expectNothingImported();
+    });
+
+    it('計画中（確定の取り消し後を含む）なら、これまでどおり取り込める', async () => {
       bufferPlanRepository.findByWbsId.mockResolvedValue(planOf(false));
 
       expect((await service.syncDiff(WBS_ID)).success).toBe(true);
+      expect(taskRepository.applySyncDiff).toHaveBeenCalledTimes(1);
+      expect(confirmedImportService.execute).not.toHaveBeenCalled();
     });
   });
 });
