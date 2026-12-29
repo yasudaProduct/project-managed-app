@@ -1,4 +1,4 @@
-import { buildConfirmedWbsImportDiff } from '@/domains/sync/confirmed-wbs-import-diff';
+import { buildConfirmedWbsImportDiff } from '@/domains/wbs-sync/confirmed-wbs-import-diff';
 import { ManHour } from '@/domains/task/man-hour';
 import { Period } from '@/domains/task/period';
 import { Task } from '@/domains/task/task';

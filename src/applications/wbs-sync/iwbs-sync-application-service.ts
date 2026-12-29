@@ -1,4 +1,4 @@
-import type { SyncResult } from '@/domains/sync/excel-wbs';
+import type { SyncResult } from '@/domains/wbs-sync/excel-wbs';
 import type { WbsImportPreviewDto } from '@/types/wbs-import';
 import type { WbsSyncMode } from '@/types/wbs-sync-mode';
 import type { WbsImportDecision } from './wbs-import-decision';

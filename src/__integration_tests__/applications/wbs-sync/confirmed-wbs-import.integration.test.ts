@@ -4,7 +4,7 @@ import type { IEvmService } from '@/applications/evm/evm-service';
 import type { IPlanChangeApplicationService } from '@/applications/plan-change/plan-change-application-service';
 import type { WbsImportDecision } from '@/applications/wbs-sync/wbs-import-decision';
 import { WbsSyncApplicationService } from '@/applications/wbs-sync/wbs-sync-application-service';
-import type { ExcelWbs } from '@/domains/sync/excel-wbs';
+import type { ExcelWbs } from '@/domains/wbs-sync/excel-wbs';
 import { container } from '@/lib/inversify.config';
 import { SYMBOL } from '@/types/symbol';
 import { cleanupTestData, seedTestProject, testIds } from '../../helpers';

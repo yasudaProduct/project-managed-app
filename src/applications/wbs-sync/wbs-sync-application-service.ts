@@ -1,7 +1,7 @@
 import { injectable, inject } from 'inversify';
-import { ExcelWbs, SyncResult, SyncError, SyncErrorType } from '@/domains/sync/excel-wbs';
-import { buildWbsImportDiff } from '@/domains/sync/wbs-import-diff';
-import type { WbsImportDiff } from '@/domains/sync/wbs-import-diff';
+import { ExcelWbs, SyncResult, SyncError, SyncErrorType } from '@/domains/wbs-sync/excel-wbs';
+import { buildWbsImportDiff } from '@/domains/wbs-sync/wbs-import-diff';
+import type { WbsImportDiff } from '@/domains/wbs-sync/wbs-import-diff';
 import type { BufferPlan } from '@/domains/buffer/buffer-plan';
 import { Task } from '@/domains/task/task';
 import type { IExcelWbsRepository } from '@/applications/wbs-sync/iexcel-wbs-repository';

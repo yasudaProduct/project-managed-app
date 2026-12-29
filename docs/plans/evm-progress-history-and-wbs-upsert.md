@@ -95,7 +95,7 @@ WBS同期が **洗い替え（replaceAll：全タスク削除→再作成）** �
 - `replaceAll` 内 `// TODO: ここからトランザクション貼る` を含め、`syncDiff` の**差分適用フェーズ**を `prisma.$transaction` で囲む。
 - **ただしtransaction単独では原子性は不十分**（catch-継続のため）。必ず **1D-pre の事前検証フェーズと併用**する。
 - `deletedCount/addedCount/updatedCount` を実差分で算出（現状は deleted=全件, updated=0 固定）。
-- **revive は `updatedCount` に含める**（独立カウンタは持たない）。現行 `SyncResult`（[ExcelWbs.ts](../../src/domains/sync/ExcelWbs.ts)）・`SyncLog` には added/updated/deleted しか無いため、reviveを独立項目にするとスキーマ追加が必要になる。reviveは「削除フラグ解除＋内容更新」であり update の一種として扱うのが妥当。
+- **revive は `updatedCount` に含める**（独立カウンタは持たない）。現行 `SyncResult`（[excel-wbs.ts](../../src/domains/wbs-sync/excel-wbs.ts)）・`SyncLog` には added/updated/deleted しか無いため、reviveを独立項目にするとスキーマ追加が必要になる。reviveは「削除フラグ解除＋内容更新」であり update の一種として扱うのが妥当。
 - 実現性：中。リポジトリが内部で `prisma` を直接参照しているため、トランザクションクライアント(tx)の引き回し方式を決める必要あり（後述）。
 
 ### 3.3 影響を受けるFK（設計確認済み）

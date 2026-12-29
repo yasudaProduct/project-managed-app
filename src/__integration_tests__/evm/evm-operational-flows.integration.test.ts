@@ -19,7 +19,7 @@ import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-r
 import type { IConfirmedWbsImportService } from '@/applications/wbs-sync/confirmed-wbs-import-service';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';
 import type { ITaskApplicationService } from '@/applications/task/task-application-service';
-import { ExcelWbs } from '@/domains/sync/excel-wbs';
+import { ExcelWbs } from '@/domains/wbs-sync/excel-wbs';
 import type { Geppo } from '@/domains/geppo/types';
 import { cleanupTestData, seedTestProject, testIds } from '../helpers';
 

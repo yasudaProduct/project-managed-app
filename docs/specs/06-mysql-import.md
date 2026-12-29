@@ -250,7 +250,7 @@ for day in 1..31:
 
 実行サービス: [`WbsSyncApplicationService`](../../src/applications/wbs-sync/wbs-sync-application-service.ts)
 
-MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/sync/excel-wbs-repository.ts)（`geppoPrisma.wbs` を参照）から取得し、本システムのWBSタスクへ取り込む。Excelデータは **WBS名（`wbs.name` = `PROJECT_ID`）** をキーに取得する。
+MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/wbs-sync/excel-wbs-repository.ts)（`geppoPrisma.wbs` を参照）から取得し、本システムのWBSタスクへ取り込む。Excelデータは **WBS名（`wbs.name` = `PROJECT_ID`）** をキーに取得する。
 
 画面の流れは、モードを選ぶ → プレビューを確認する → 実行する、の順。プレビューを通らずに取り込む経路はない。
 
@@ -269,7 +269,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 ### 5.2 差分の求め方
 
-プレビューと実行は、同じ関数（[`buildWbsImportDiff`](../../src/domains/sync/wbs-import-diff.ts)）で差分を求める。Excelの行と**有効なタスク**を、タスクNoで照合する。
+プレビューと実行は、同じ関数（[`buildWbsImportDiff`](../../src/domains/wbs-sync/wbs-import-diff.ts)）で差分を求める。Excelの行と**有効なタスク**を、タスクNoで照合する。
 
 | 区分     | 条件                                                                                                     |
 | -------- | -------------------------------------------------------------------------------------------------------- |
@@ -372,7 +372,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | Excelにないタスク | プレビューで選んだものだけを論理削除する。既定は削除しない |
 | 取り崩しで作ったタスク | 対象外。変更も削除もしない |
 
-差分は [`buildConfirmedWbsImportDiff`](../../src/domains/sync/confirmed-wbs-import-diff.ts) で求め、プレビューと実行で共通に使う。
+差分は [`buildConfirmedWbsImportDiff`](../../src/domains/wbs-sync/confirmed-wbs-import-diff.ts) で求め、プレビューと実行で共通に使う。
 
 #### 追加と削除の扱い
 
@@ -498,17 +498,17 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
 | `GeppoImportApplicationService` | `src/applications/geppo-import/geppo-import-application-service.ts` | 月報インポートの検証・実行・日次展開      |
 | `WbsSyncApplicationService`     | `src/applications/wbs-sync/wbs-sync-application-service.ts`         | WBSのインポート（プレビュー・差分・洗い替え） |
-| `buildWbsImportDiff`            | `src/domains/sync/wbs-import-diff.ts`                               | プレビューと実行で共通の差分計算          |
+| `buildWbsImportDiff`            | `src/domains/wbs-sync/wbs-import-diff.ts`                               | プレビューと実行で共通の差分計算          |
 | `ConfirmedWbsImportService`     | `src/applications/wbs-sync/confirmed-wbs-import-service.ts`         | バッファ計画の確定後の差分インポート      |
-| `buildConfirmedWbsImportDiff`   | `src/domains/sync/confirmed-wbs-import-diff.ts`                     | 確定後の差分計算                          |
-| `ConfirmedWbsImportRepository`  | `src/infrastructures/sync/confirmed-wbs-import-repository.ts`       | 確定後の取り込みを1つのトランザクションで書き込む |
+| `buildConfirmedWbsImportDiff`   | `src/domains/wbs-sync/confirmed-wbs-import-diff.ts`                     | 確定後の差分計算                          |
+| `ConfirmedWbsImportRepository`  | `src/infrastructures/wbs-sync/confirmed-wbs-import-repository.ts`       | 確定後の取り込みを1つのトランザクションで書き込む |
 | `ImportJobApplicationService`   | `src/applications/import-job/import-job-application-service.ts`     | インポートジョブの状態遷移・進捗管理      |
 | `WorkRecordApplicationService`  | `src/applications/work-record/work-record-application-service.ts`   | 作業記録の一括作成・upsert・範囲削除      |
 | `UserMappingService`            | `src/infrastructures/geppo-import/user-mapping-service.ts`          | 要員ID → ユーザーのマッピング             |
 | `ProjectMappingService`         | `src/infrastructures/geppo-import/project-mapping-service.ts`       | プロジェクトID → WBSのマッピング          |
 | `TaskMappingService`            | `src/infrastructures/geppo-import/task-mapping-service.ts`          | (PROJECT_ID, WBS_NO) → タスクのマッピング |
 | `GeppoRepository`               | `src/infrastructures/geppo/geppo-repository.ts`                     | MySQL `geppo` の検索・接続確認            |
-| `ExcelWbsRepository`            | `src/infrastructures/sync/excel-wbs-repository.ts`                  | MySQL `wbs` の取得                        |
+| `ExcelWbsRepository`            | `src/infrastructures/wbs-sync/excel-wbs-repository.ts`                  | MySQL `wbs` の取得                        |
 | `geppoPrisma`                   | `src/lib/prisma/geppo.ts`                                           | Geppo月報用 Prisma クライアント（MySQL）  |
 
 ### DI登録シンボル

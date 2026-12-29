@@ -71,11 +71,11 @@ import { ITaskDependencyService, TaskDependencyService } from "@/applications/ta
 import { WbsSyncApplicationService } from "@/applications/wbs-sync/wbs-sync-application-service";
 import { ConfirmedWbsImportService, type IConfirmedWbsImportService } from "@/applications/wbs-sync/confirmed-wbs-import-service";
 import type { IConfirmedWbsImportRepository } from "@/applications/wbs-sync/iconfirmed-wbs-import-repository";
-import { ConfirmedWbsImportRepository } from "@/infrastructures/sync/confirmed-wbs-import-repository";
+import { ConfirmedWbsImportRepository } from "@/infrastructures/wbs-sync/confirmed-wbs-import-repository";
 import type { IExcelWbsRepository } from "@/applications/wbs-sync/iexcel-wbs-repository";
-import { ExcelWbsRepository } from "@/infrastructures/sync/excel-wbs-repository";
+import { ExcelWbsRepository } from "@/infrastructures/wbs-sync/excel-wbs-repository";
 import type { ISyncLogRepository } from "@/applications/wbs-sync/isync-log-repository";
-import { SyncLogRepository } from "@/infrastructures/sync/sync-log-repository";
+import { SyncLogRepository } from "@/infrastructures/wbs-sync/sync-log-repository";
 
 // Calendar関連
 import type { ICompanyHolidayRepository } from "@/applications/calendar/icompany-holiday-repository";

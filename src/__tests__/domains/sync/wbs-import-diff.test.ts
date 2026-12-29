@@ -1,5 +1,5 @@
-import { buildWbsImportDiff, findRenumberedTasks, isStandardTaskNo } from '@/domains/sync/wbs-import-diff';
-import { UNTITLED_TASK_NAME } from '@/domains/sync/excel-wbs';
+import { buildWbsImportDiff, findRenumberedTasks, isStandardTaskNo } from '@/domains/wbs-sync/wbs-import-diff';
+import { UNTITLED_TASK_NAME } from '@/domains/wbs-sync/excel-wbs';
 import { Task } from '@/domains/task/task';
 import { Period } from '@/domains/task/period';
 import { ManHour } from '@/domains/task/man-hour';
