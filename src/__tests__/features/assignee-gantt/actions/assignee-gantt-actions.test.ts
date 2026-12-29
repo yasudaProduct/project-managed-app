@@ -15,7 +15,7 @@ jest.mock('@/lib/inversify.config', () => ({
   }
 }));
 
-import { getAssigneeWorkloads } from '@/app/wbs/[id]/assignee-gantt/assignee-gantt-actions';
+import { getAssigneeWorkloads } from '@/features/assignee-gantt/actions/assignee-gantt-actions';
 import { container } from '@/lib/inversify.config';
 import { SYMBOL } from '@/types/symbol';
 

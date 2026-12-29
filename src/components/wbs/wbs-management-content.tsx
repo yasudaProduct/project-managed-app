@@ -26,7 +26,7 @@ import { ProjectInfoCard } from "@/components/wbs/project-info-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MilestoneManagement from "@/features/milestone/components/milestone-management";
 import { WbsSummaryTables } from "@/components/wbs/wbs-summary-tables";
-import { AssigneeGanttChart } from "@/app/wbs/[id]/assignee-gantt/assignee-gantt-chart";
+import { AssigneeGanttChart } from "@/features/assignee-gantt/components/assignee-gantt-chart";
 import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
 import { TaskTableViewPage } from "@/components/wbs/task-table-view";
 import { EvmDashboard } from "@/features/evm/components/evm-dashboard";

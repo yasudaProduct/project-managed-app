@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { getAssigneeWorkloads } from "@/app/wbs/[id]/assignee-gantt/assignee-gantt-actions";
+import { getAssigneeWorkloads } from "@/features/assignee-gantt/actions/assignee-gantt-actions";
 import {
   WorkloadGanttChart,
   type WorkloadFetcher,
-} from "@/components/assignee-gantt/workload-gantt-chart";
+} from "@/features/assignee-gantt/components/workload-gantt-chart";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import type {

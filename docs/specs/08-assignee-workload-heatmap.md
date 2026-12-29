@@ -41,7 +41,7 @@
 ## 3. 全体フロー（アーキテクチャ）
 
 ```
-[UI] WorkloadGanttChart (client, src/components/assignee-gantt/)
+[UI] WorkloadGanttChart (client, src/features/assignee-gantt/components/)
   └─ fetcher(startYmd, endYmd) → AssigneeGanttResponse
        │
        ├─ [WBS単位・他WBS考慮OFF]
@@ -70,11 +70,11 @@
 | アプリケーション（単一WBS） | `src/applications/assignee-gantt/assignee-gantt-service.ts` |
 | アプリケーション（横断） | `src/applications/cross-wbs-workload/cross-wbs-workload-service.ts` |
 | アプリケーション（DTO変換） | `src/applications/assignee-gantt/workload-data-mapper.ts` |
-| Server Action（WBS単位） | `src/app/wbs/[id]/assignee-gantt/assignee-gantt-actions.ts` |
-| Server Action（横断） | `src/app/assignee-gantt/actions.ts` |
-| UI（汎用チャート） | `src/components/assignee-gantt/workload-gantt-chart.tsx` ほか同ディレクトリ |
-| UI（WBS単位コンテナ） | `src/app/wbs/[id]/assignee-gantt/assignee-gantt-chart.tsx` |
-| UI（横断コンテナ） | `src/app/assignee-gantt/_components/cross-project-gantt-chart.tsx` |
+| Server Action（WBS単位） | `src/features/assignee-gantt/actions/assignee-gantt-actions.ts` |
+| Server Action（横断） | `src/features/assignee-gantt/actions/cross-project-gantt-actions.ts` |
+| UI（汎用チャート） | `src/features/assignee-gantt/components/workload-gantt-chart.tsx` ほか同ディレクトリ |
+| UI（WBS単位コンテナ） | `src/features/assignee-gantt/components/assignee-gantt-chart.tsx` |
+| UI（横断コンテナ） | `src/features/assignee-gantt/components/cross-project-gantt-chart.tsx` |
 
 ---
 
@@ -144,7 +144,7 @@ unit = PER_MONTH → hours(d) = hours × avail(d) ÷ Σ_{d' ∈ d の月} avail(
 | 標準超過 (`isOverloadedByStandard`) | `配分工数 > 7.5h`（固定値。会社設定の標準勤務時間とは独立したハードコード） |
 | レート超過 (`isOverRateCapacity`) | `配分工数 > 稼働可能時間 × assigneeRate` |
 
-セルの色分け（`GanttCell.getCellColor`, `src/components/assignee-gantt/gantt-cell.tsx`）: 休日/週末=グレー、配分0=白、過負荷=赤、稼働率80%以上=オレンジ、60%以上=黄、それ未満=緑。レート超過は青い「R」バッジで別途表示。実現不可能タスク警告（[§8](#8-警告実現不可能タスク)）は⚠マークで表示。
+セルの色分け（`GanttCell.getCellColor`, `src/features/assignee-gantt/components/gantt-cell.tsx`）: 休日/週末=グレー、配分0=白、過負荷=赤、稼働率80%以上=オレンジ、60%以上=黄、それ未満=緑。レート超過は青い「R」バッジで別途表示。実現不可能タスク警告（[§8](#8-警告実現不可能タスク)）は⚠マークで表示。
 
 > **既知の挙動（単一WBSモード）**: `availableHours` は既に `AssigneeWorkingCalendar.getAvailableHours` で参画率キャップ（`min(標準−個人予定, 標準×rate)`）が適用済みの値である。上記の `isOverRateCapacity` はその `availableHours` に対して**さらに** `× assigneeRate` を掛けるため、参画率が1未満の担当者では参画率が実質的に二重適用された、より厳しい閾値になる（例: 標準7.5h・参画率0.5・個人予定なしの日は `availableHours=3.75`、`isOverRateCapacity` の閾値は `3.75×0.5=1.875`）。これは本機能の既存仕様であり、本ドキュメント作成時点で変更の予定はない。
 
@@ -272,10 +272,10 @@ isOverRateCapacity = rateJudgedHours > rateAllowedHours
 - `src/infrastructures/task/task-repository.ts` の `findActiveByWbsIds` / `src/infrastructures/wbs/wbs-assignee-repository.ts` の `findByWbsIds`
 
 ### UI
-- `src/components/assignee-gantt/workload-gantt-chart.tsx` — 汎用チャート本体（週/月ナビ・詳細Sheet・色分け）
-- `src/components/assignee-gantt/gantt-header.tsx` / `gantt-row.tsx` / `gantt-cell.tsx` — 表示部品
-- `src/app/wbs/[id]/assignee-gantt/assignee-gantt-chart.tsx` — WBS単位コンテナ（他WBS考慮トグル）
-- `src/app/wbs/[id]/assignee-gantt/assignee-gantt-actions.ts` — Server Action（`includeOtherWbs` オプション）
+- `src/features/assignee-gantt/components/workload-gantt-chart.tsx` — 汎用チャート本体（週/月ナビ・詳細Sheet・色分け）
+- `src/features/assignee-gantt/components/gantt-header.tsx` / `gantt-row.tsx` / `gantt-cell.tsx` — 表示部品
+- `src/features/assignee-gantt/components/assignee-gantt-chart.tsx` — WBS単位コンテナ（他WBS考慮トグル）
+- `src/features/assignee-gantt/actions/assignee-gantt-actions.ts` — Server Action（`includeOtherWbs` オプション）
 - `src/app/assignee-gantt/page.tsx` / `actions.ts` / `_components/cross-project-gantt-chart.tsx` — プロジェクト横断ページ
 - `src/components/side-menu.tsx` — 「担当者負荷」リンク
 
@@ -299,6 +299,6 @@ isOverRateCapacity = rateJudgedHours > rateAllowedHours
 | 単一WBSアプリサービス | `src/__tests__/applications/assignee-gantt/assignee-gantt.service.test.ts` |
 | 横断アプリサービス（対象WBS解決・合算・ハイブリッドRバッジ） | `src/__tests__/applications/cross-wbs-workload/cross-wbs-workload-service.test.ts` |
 | DTOマッパー（派生指標・`rateBasis`） | `src/__tests__/applications/assignee-gantt/workload-data-mapper.test.ts` |
-| WBS単位 Server Action（`includeOtherWbs`分岐） | `src/__tests__/app/wbs/[id]/assignee-gantt/assignee-gantt-actions.test.ts` |
-| 横断 Server Action | `src/__tests__/app/assignee-gantt/actions.test.ts` |
+| WBS単位 Server Action（`includeOtherWbs`分岐） | `src/__tests__/features/assignee-gantt/actions/assignee-gantt-actions.test.ts` |
+| 横断 Server Action | `src/__tests__/features/assignee-gantt/actions/cross-project-gantt-actions.test.ts` |
 | 統合テスト | `src/__integration_tests__/applications/assignee-gantt/assignee-gantt.integration.test.ts` |

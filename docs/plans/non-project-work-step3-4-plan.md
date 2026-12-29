@@ -35,7 +35,7 @@
 | 層 | 変更 |
 |---|---|
 | application | `StandingWorkApplicationService.createAdHocTask({ wbsId, name, assigneeId, startDate, endDate, hours })`。検証: 常設のみ・担当者は WBS 内・`startDate ≤ endDate`・`hours ≥ 0`。工程解決は既存の `resolvePhaseId` を共用。`listStandingWbsOptions()`: `findTargetWbs({ kinds: ['STANDING'] })` と担当者一覧（横断ページの選択肢） |
-| Server Action | `createAdHocTask`（`src/app/wbs/[id]/actions/steady-work-plan-actions.ts` に追加）、`listStandingWbsOptions`（`src/app/assignee-gantt/actions.ts`） |
+| Server Action | `createAdHocTask`（`src/app/wbs/[id]/actions/steady-work-plan-actions.ts` に追加）、`listStandingWbsOptions`（`src/features/assignee-gantt/actions/cross-project-gantt-actions.ts`） |
 | UI | `src/components/standing-work/ad-hoc-task-dialog.tsx`（react-hook-form + zod）。常設 WBS では定常枠パネルのヘッダー、横断ページでは `CrossProjectGanttChart` の `headerExtra` に配置 |
 
 ### 2.3 テスト

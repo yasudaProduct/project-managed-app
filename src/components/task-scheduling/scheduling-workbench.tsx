@@ -47,7 +47,7 @@ import {
   scheduledToAssigneeOptions,
 } from "./adapters/scheduled-to-gantt";
 import { SchedulingGanttPreview } from "./scheduling-gantt-preview";
-import { AssigneeGanttChart } from "@/app/wbs/[id]/assignee-gantt/assignee-gantt-chart";
+import { AssigneeGanttChart } from "@/features/assignee-gantt/components/assignee-gantt-chart";
 
 interface SchedulingWorkbenchProps {
   wbsId: number;

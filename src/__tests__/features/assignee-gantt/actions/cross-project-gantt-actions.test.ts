@@ -15,7 +15,7 @@ jest.mock('@/lib/inversify.config', () => ({
   }
 }));
 
-import { getCrossProjectAssigneeWorkloads, getTargetWbsList } from '@/app/assignee-gantt/actions';
+import { getCrossProjectAssigneeWorkloads, getTargetWbsList } from '@/features/assignee-gantt/actions/cross-project-gantt-actions';
 import { container } from '@/lib/inversify.config';
 
 describe('cross-project assignee-gantt actions', () => {

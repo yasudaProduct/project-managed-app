@@ -302,8 +302,8 @@ available = max(0, min(標準勤務時間 × 参画率, (標準勤務時間 − 
 - `scheduling-actions.ts` — Server Action
 - `adapters/scheduled-to-gantt.ts` — 結果→ガント変換
 - `src/components/wbs/project-settings.tsx` — 設定UI
-- `src/app/wbs/[id]/assignee-gantt/assignee-gantt-chart.tsx` — 負荷表示（preview props対応。他WBS考慮トグルは通常表示時のみ）
-- `src/components/assignee-gantt/workload-gantt-chart.tsx` — 負荷表示の汎用チャート本体（[08仕様書](./08-assignee-workload-heatmap.md)）
+- `src/features/assignee-gantt/components/assignee-gantt-chart.tsx` — 負荷表示（preview props対応。他WBS考慮トグルは通常表示時のみ）
+- `src/features/assignee-gantt/components/workload-gantt-chart.tsx` — 負荷表示の汎用チャート本体（[08仕様書](./08-assignee-workload-heatmap.md)）
 
 ---
 

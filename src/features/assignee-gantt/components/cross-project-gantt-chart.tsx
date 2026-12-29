@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
-import { getCrossProjectAssigneeWorkloads } from "@/app/assignee-gantt/actions";
+import { getCrossProjectAssigneeWorkloads } from "@/features/assignee-gantt/actions/cross-project-gantt-actions";
 import {
   WorkloadGanttChart,
   type WorkloadFetcher,
-} from "@/components/assignee-gantt/workload-gantt-chart";
+} from "@/features/assignee-gantt/components/workload-gantt-chart";
 
 /**
  * プロジェクト横断の担当者別ガントチャート
