@@ -1,5 +1,4 @@
-import { Suspense } from 'react';
-import { NotificationPageClient } from './notification-page-client';
+import { NotificationPageClient } from '@/features/notification/components/notification-page-client';
 
 export default function NotificationsPage() {
   return (
@@ -12,29 +11,8 @@ export default function NotificationsPage() {
           </p>
         </div>
 
-        <Suspense fallback={<NotificationPageSkeleton />}>
-          <NotificationPageClient />
-        </Suspense>
+        <NotificationPageClient />
       </div>
-    </div>
-  );
-}
-
-function NotificationPageSkeleton() {
-  return (
-    <div className="space-y-4">
-      {Array.from({ length: 5 }).map((_, index) => (
-        <div key={index} className="animate-pulse">
-          <div className="flex items-start space-x-3 p-4 border rounded-lg">
-            <div className="w-8 h-8 bg-gray-200 rounded-full"></div>
-            <div className="flex-1 space-y-2">
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-              <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-              <div className="h-3 bg-gray-200 rounded w-1/4"></div>
-            </div>
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

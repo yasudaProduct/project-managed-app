@@ -1,4 +1,4 @@
-import { NotificationSettings } from '@/app/settings/notifications/notification-settings-client';
+import { NotificationSettings } from '@/features/notification/components/notification-settings-client';
 
 export default function NotificationSettingsPage() {
   return (

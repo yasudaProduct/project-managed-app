@@ -22,14 +22,11 @@ const FEATURES_TO_APP_PATTERN = {
 // src/features の機能の一覧。基本的な機能から順に並べる。
 // 各機能は自分より前にある機能だけを参照できる（機能同士の循環を防ぐため）
 const FEATURES = [
-  "user", "phase", "assignee", "milestone", "assignee-gantt",
+  "auth", "notification", "system-settings", "user", "phase", "assignee", "milestone", "assignee-gantt",
   "plan-change", "buffer", "import-job", "import-schedule",
   "project-settings", "standing-work", "data-freshness", "progress-review", "task-delay", "evm",
   "task", "gantt", "task-scheduling", "wbs",
 ];
-
-// features への移行が済んでいない components。移行したら、ここから消す
-const UNMIGRATED_COMPONENTS = ["auth/**", "header.tsx", "settings/**"];
 
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
@@ -61,17 +58,16 @@ const eslintConfig = [
     },
   },
   {
-    files: ["src/app/**", "src/components/**", "src/hooks/**"],
+    files: ["src/app/**"],
     rules: { "no-restricted-imports": ["error", { patterns: [UI_LAYER_PATTERN] }] },
   },
   {
-    files: ["src/components/**"],
-    ignores: UNMIGRATED_COMPONENTS.map((path) => `src/components/${path}`),
+    files: ["src/components/**", "src/hooks/**"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [
         UI_LAYER_PATTERN,
         { group: ["@/app/**", "@/features/**"],
-          message: "components は業務を知らない汎用UIです。app / features は参照できません (docs/04)" },
+          message: "components と hooks は業務を知らない汎用の部品です。app / features は参照できません (docs/04)" },
       ]}],
     },
   },

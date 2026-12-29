@@ -161,7 +161,7 @@ WBSのインポートは、画面のプレビューからだけ実行できる�
 
 | # | 内容 | 主な対象 |
 |---|---|---|
-| 1 | WBSの定期インポートを廃止し、月報だけを定期実行する（**対応済み**：段階2） | `src/applications/import-schedule/`、`src/app/api/cron/import-schedules/route.ts`、`src/features/import-schedule/actions/wbs-import-schedule-actions.ts`、`src/features/import-schedule/components/wbs-import-schedule-settings.tsx`、`src/app/settings/system/_components/import-schedule-overview.tsx`、`prisma/schema.prisma`（`WbsImportSchedule`） |
+| 1 | WBSの定期インポートを廃止し、月報だけを定期実行する（**対応済み**：段階2） | `src/applications/import-schedule/`、`src/app/api/cron/import-schedules/route.ts`、`src/features/import-schedule/actions/wbs-import-schedule-actions.ts`、`src/features/import-schedule/components/wbs-import-schedule-settings.tsx`、`src/features/import-schedule/components/import-schedule-overview.tsx`、`prisma/schema.prisma`（`WbsImportSchedule`） |
 | 2 | 差分インポートのルール（確定の前後、削除の選択制、取り込む項目、計画変更の記録・取り崩しとの連携）。**対応済み**（確定前は段階2、確定後は段階7） | `src/applications/wbs-sync/wbs-sync-application-service.ts`、`src/applications/wbs-sync/confirmed-wbs-import-service.ts`、`src/infrastructures/task/task-repository.ts`（`applySyncDiff`） |
 | 3 | 確定後の洗い替えの禁止。**対応済み**（段階5） | `src/applications/wbs-sync/wbs-sync-application-service.ts`（`replaceAll`）、`src/infrastructures/task/task-repository.ts`（`replaceAllTasks`） |
 | 4 | プレビューと注意事項。**対応済み**（確定前は段階2、確定後は段階7） | `src/features/import-job/components/wbs-import-preview-dialog.tsx`、`src/features/import-job/components/confirmed-wbs-import-form.tsx`、`src/domains/wbs-sync/wbs-import-diff.ts` |

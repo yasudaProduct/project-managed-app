@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import { ModernCalendar } from "@/components/modern-calendar";
+import { ModernCalendar } from "@/app/schedule/_components/modern-calendar";
 import { getSchedules, getUsers } from "./actions";
 
 export default async function SchedulePage() {
