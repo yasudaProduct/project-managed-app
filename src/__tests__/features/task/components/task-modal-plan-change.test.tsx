@@ -2,17 +2,17 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import "@testing-library/jest-dom";
 import type { WbsTask } from "@/types/wbs";
 
-jest.mock("@/app/wbs/[id]/actions/wbs-task-actions", () => ({ createTask: jest.fn(), updateTask: jest.fn() }));
+jest.mock("@/features/task/actions/wbs-task-actions", () => ({ createTask: jest.fn(), updateTask: jest.fn() }));
 jest.mock("@/features/plan-change/actions/plan-change-actions", () => ({ isPlanChangeRequired: jest.fn() }));
-jest.mock("@/app/wbs/assignee/assignee-actions", () => ({ getWbsAssignees: jest.fn() }));
-jest.mock("@/app/wbs/[id]/actions/wbs-phase-actions", () => ({ getWbsPhases: jest.fn() }));
+jest.mock("@/features/assignee/actions/assignee-actions", () => ({ getWbsAssignees: jest.fn() }));
+jest.mock("@/features/phase/actions/wbs-phase-actions", () => ({ getWbsPhases: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
 import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
-import { getWbsPhases } from "@/app/wbs/[id]/actions/wbs-phase-actions";
-import { updateTask } from "@/app/wbs/[id]/actions/wbs-task-actions";
-import { getWbsAssignees } from "@/app/wbs/assignee/assignee-actions";
-import { TaskModal } from "@/components/wbs/task-modal";
+import { getWbsPhases } from "@/features/phase/actions/wbs-phase-actions";
+import { updateTask } from "@/features/task/actions/wbs-task-actions";
+import { getWbsAssignees } from "@/features/assignee/actions/assignee-actions";
+import { TaskModal } from "@/features/task/components/task-modal";
 
 const d = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
 const task: WbsTask = {

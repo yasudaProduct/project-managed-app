@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { TaskModal } from "@/components/wbs/task-modal";
+import { TaskModal } from "@/features/task/components/task-modal";
 import { ProjectSettings } from "@/components/wbs/project-settings";
 import { BufferSettings } from "@/components/wbs/buffer-settings";
 import { WbsImportScheduleSettings } from "@/components/wbs/wbs-import-schedule-settings";

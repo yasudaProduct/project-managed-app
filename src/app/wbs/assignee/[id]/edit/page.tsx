@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { WbsAssigneeForm } from "@/components/wbs/wbs-assignee-form";
 import { notFound } from "next/navigation";
-import { getWbsAssigneeById } from "../../assignee-actions";
+import { getWbsAssigneeById } from "@/features/assignee/actions/assignee-actions";
 
 export default async function EditWbsAssigneePage({
   params,

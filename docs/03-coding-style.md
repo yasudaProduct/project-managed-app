@@ -239,7 +239,7 @@ function handleUserCreated(e: UserCreatedEvent) {}
     schemas.ts     # フォームと Server Action で共用する Zod スキーマ
   ```
 
-  - 機能名は `domains` / `applications` / `infrastructures` のフォルダ名とそろえる。
+  - 機能名は `domains` / `applications` / `infrastructures` のフォルダ名とそろえる。ただし、大きな機能の一部を他の機能からも使う場合は、循環を避けるために分けてよい（例: 担当者は `domains/wbs` にあるが、UI は `features/assignee/` に置く）。
   - まとめて再エクスポートする `index.ts` は作らず、使うファイルを直接 import する。
   - 機能同士の参照のルールは docs/04 の「UI層の中の依存の向き」を参照。
   - 移行中のため、`src/components/` にはまだ機能ごとのUIが残っている（`eslint.config.mjs` の `UNMIGRATED_COMPONENTS`）。新規には追加しない。

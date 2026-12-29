@@ -1,12 +1,12 @@
-import { formSchema } from "@/components/wbs/task-modal";
+import { formSchema } from "@/features/task/components/task-modal";
 
 // モーダルが読み込むサーバーアクション（DIコンテナとPrismaを読み込む）は、スキーマの検証に不要なのでモックする
-jest.mock("@/app/wbs/[id]/actions/wbs-task-actions", () => ({
+jest.mock("@/features/task/actions/wbs-task-actions", () => ({
   createTask: jest.fn(),
   updateTask: jest.fn(),
 }));
-jest.mock("@/app/wbs/assignee/assignee-actions", () => ({ getWbsAssignees: jest.fn() }));
-jest.mock("@/app/wbs/[id]/actions/wbs-phase-actions", () => ({ getWbsPhases: jest.fn() }));
+jest.mock("@/features/assignee/actions/assignee-actions", () => ({ getWbsAssignees: jest.fn() }));
+jest.mock("@/features/phase/actions/wbs-phase-actions", () => ({ getWbsPhases: jest.fn() }));
 jest.mock("@/features/plan-change/actions/plan-change-actions", () => ({ isPlanChangeRequired: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 

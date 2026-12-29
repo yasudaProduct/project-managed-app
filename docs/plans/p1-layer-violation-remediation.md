@@ -76,7 +76,7 @@ P1 の多くは、戻り値の統一やレスポンス標準といった **P2 �
 |---|---|---|---|
 | 1 | [wbs-actions.ts](../../src/app/wbs/[id]/actions/wbs-actions.ts) | `WbsApplicationService`（`IWbsRepository` / `IWbsAssigneeRepository` / `IPhaseRepository` 既存） | wbs / wbsPhase / wbsAssignee は既存 IF で対応可。**wbsBuffer の取得 IF を新設**（`IWbsBufferRepository` or 既存 WBS 系に追加） |
 | 2 | [milestone-actions.ts](../../src/app/wbs/[id]/actions/milestone-actions.ts) | `MilestoneApplicationService` | **拡張**：現状 `getMilestones` のみ。`createMilestone` / `updateMilestone` / `deleteMilestone` を追加（`IMilestoneRepository` に create/update/delete が必要なら追加） |
-| 3 | [wbs-phase-actions.ts](../../src/app/wbs/[id]/actions/wbs-phase-actions.ts) | `PhaseApplicationService` | `IPhaseRepository` に `findByWbsId` / `update` / `delete` あり。read/update/delete を委譲。サービスに WBS フェーズ操作メソッドを追加 |
+| 3 | [wbs-phase-actions.ts](../../src/features/phase/actions/wbs-phase-actions.ts) | `PhaseApplicationService` | `IPhaseRepository` に `findByWbsId` / `update` / `delete` あり。read/update/delete を委譲。サービスに WBS フェーズ操作メソッドを追加 |
 | 4 | [wbs-assignee-actions.ts](../../src/app/wbs/[id]/actions/wbs-assignee-actions.ts) | `WbsApplicationService`（`IWbsAssigneeRepository` 既存：`findByWbsId` / `delete` あり） | read/delete を委譲。`getAssignees` は既存メソッドあり |
 | 5 | [project-settings-actions.ts](../../src/app/wbs/[id]/project-settings-actions.ts) | **新設** `ProjectSettingsApplicationService` | **C**：`IProjectSettingsRepository` ＋ Service を新設。scheduling 設定は既存 `ISchedulingSettingsRepository` との責務境界を整理（下記注記） |
 | 6 | [schedule/action.ts](../../src/app/schedule/action.ts) | `IUserScheduleRepository`（既存）＋ Application Service | userSchedule は既存 IF。users 取得は `IUserApplicationService` / `IUserRepository` へ。TSV インポートのトランザクションは Application Service に移管 |
