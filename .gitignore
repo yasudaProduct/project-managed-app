@@ -45,3 +45,6 @@ yarn-error.log*
 next-env.d.ts
 src/data/users-i.ts
 logs/
+
+# Claude Code (personal settings)
+.claude/settings.local.json
