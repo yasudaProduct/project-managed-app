@@ -11,7 +11,7 @@ import { listTaskDelays } from "./actions/task-delay-actions";
 import { getDataFreshness } from "./actions/data-freshness-actions";
 import { getPreviousReviewDate } from "./actions/progress-review-actions";
 import { getBufferStatus, getEvmTrend } from "./actions/evm-actions";
-import { isPlanChangeRequired } from "./actions/plan-change-actions";
+import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
 import { getProjectSettings } from "./project-settings-actions";
 import { getWbsImportSchedule } from "./import-schedule-actions";
 import { listSteadyWorkTasks } from "./actions/steady-work-plan-actions";

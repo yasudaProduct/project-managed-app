@@ -3,12 +3,12 @@ import "@testing-library/jest-dom";
 import type { WbsTask } from "@/types/wbs";
 
 jest.mock("@/app/wbs/[id]/actions/wbs-task-actions", () => ({ createTask: jest.fn(), updateTask: jest.fn() }));
-jest.mock("@/app/wbs/[id]/actions/plan-change-actions", () => ({ isPlanChangeRequired: jest.fn() }));
+jest.mock("@/features/plan-change/actions/plan-change-actions", () => ({ isPlanChangeRequired: jest.fn() }));
 jest.mock("@/app/wbs/assignee/assignee-actions", () => ({ getWbsAssignees: jest.fn() }));
 jest.mock("@/app/wbs/[id]/actions/wbs-phase-actions", () => ({ getWbsPhases: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
-import { isPlanChangeRequired } from "@/app/wbs/[id]/actions/plan-change-actions";
+import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
 import { getWbsPhases } from "@/app/wbs/[id]/actions/wbs-phase-actions";
 import { updateTask } from "@/app/wbs/[id]/actions/wbs-task-actions";
 import { getWbsAssignees } from "@/app/wbs/assignee/assignee-actions";

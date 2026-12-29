@@ -25,7 +25,7 @@ const FEATURES = ["plan-change", "buffer"];
 
 // features への移行が済んでいない components。移行したら、ここから消す
 const UNMIGRATED_COMPONENTS = [
-  "auth/**", "evm/**", "gantt/**", "header.tsx", "milestone/**", "plan-change/**",
+  "auth/**", "evm/**", "gantt/**", "header.tsx", "milestone/**",
   "settings/**", "standing-work/**", "task-scheduling/**", "wbs/**",
 ];
 

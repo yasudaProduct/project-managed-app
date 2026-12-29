@@ -6,7 +6,7 @@ import { PLAN_CHANGE_CATEGORY_LABELS, PLAN_CHANGE_ITEM_TYPE_LABELS, PLAN_CHANGE_
 import { formatSignedHours } from "@/utils/buffer-format";
 import { formatDate } from "@/utils/date-util";
 import { cn } from "@/utils/utils";
-import { formatBaseline } from "./format-baseline";
+import { formatBaseline } from "../utils/format-baseline";
 
 /** 計画変更の記録1件（理由と、タスクごとの変更前・変更後の基準） */
 export function PlanChangeRecord({ change }: { change: PlanChangeDto }) {

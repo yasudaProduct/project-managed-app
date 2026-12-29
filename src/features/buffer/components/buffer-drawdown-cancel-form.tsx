@@ -13,7 +13,7 @@ import {
   EMPTY_APPROVAL,
   ScopeChangeApprovalFields,
   type ScopeChangeApprovalFormValues,
-} from "@/components/plan-change/scope-change-approval-fields";
+} from "@/features/plan-change/components/scope-change-approval-fields";
 import { Form } from "@/components/ui/form";
 import type { BufferDrawnTaskHandling } from "@/types/buffer";
 

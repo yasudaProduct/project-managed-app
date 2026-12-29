@@ -1,7 +1,7 @@
 import type { PlanChangeTaskDto, TaskBaselineDto } from "@/applications/plan-change/plan-change-dto";
 import type { PlanChangeItemType } from "@/types/plan-change";
 import { utcDateKey } from "@/utils/date-util";
-import { EMPTY_REASON, type PlanChangeReasonFormValues } from "./plan-change-reason-fields";
+import { EMPTY_REASON, type PlanChangeReasonFormValues } from "../components/plan-change-reason-fields";
 
 /** 登録フォームの値。日付（YYYY/MM/DD）と工数は、入力欄の文字列のまま持つ */
 export type PlanChangeFormValues = PlanChangeReasonFormValues & { items: PlanChangeItemFormValues[] };

@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
-import { PlanChangeListContent } from '@/components/plan-change/plan-change-list-content';
-import { getPlanChanges } from '../actions/plan-change-actions';
+import { PlanChangeListContent } from '@/features/plan-change/components/plan-change-list-content';
+import { getPlanChanges } from '@/features/plan-change/actions/plan-change-actions';
 import { getProjectWbsOrNotFound } from '../get-project-wbs';
 
 /** 計画変更の記録の一覧 */

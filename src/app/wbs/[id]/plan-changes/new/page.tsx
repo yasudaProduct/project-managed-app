@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import { redirect } from 'next/navigation';
-import { PlanChangeForm } from '@/components/plan-change/plan-change-form';
-import { getPlanChanges } from '../../actions/plan-change-actions';
+import { PlanChangeForm } from '@/features/plan-change/components/plan-change-form';
+import { getPlanChanges } from '@/features/plan-change/actions/plan-change-actions';
 import { getProjectWbsOrNotFound } from '../../get-project-wbs';
 
 /** 計画変更の登録。確定前は記録が要らないため、一覧に戻して案内する */

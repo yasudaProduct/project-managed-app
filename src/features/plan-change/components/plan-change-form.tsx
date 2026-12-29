@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { registerPlanChange } from "@/app/wbs/[id]/actions/plan-change-actions";
+import { registerPlanChange } from "@/features/plan-change/actions/plan-change-actions";
 import { planChangeFormSchema } from "@/features/plan-change/schemas";
 import type { PlanChangeOverviewDto, PlanChangeTaskDto } from "@/applications/plan-change/plan-change-dto";
 import { FormButtons } from "@/components/form/form-buttons";
@@ -32,7 +32,7 @@ import {
   EMPTY_FORM_VALUES,
   toBaselineFormValues,
   type PlanChangeFormValues,
-} from "./plan-change-form-values";
+} from "../utils/plan-change-form-values";
 import { PlanChangeItemFields } from "./plan-change-item-fields";
 import { PlanChangeReasonFields } from "./plan-change-reason-fields";
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { isPlanChangeRequired } from "@/app/wbs/[id]/actions/plan-change-actions";
+import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
 import { ToastAction } from "@/components/ui/toast";
 import { toast } from "@/hooks/use-toast";
 
