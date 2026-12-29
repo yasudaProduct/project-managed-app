@@ -1,7 +1,9 @@
 module.exports = {
+  // このファイルは test/ にあるため、リポジトリのルートを基準にする
+  rootDir: "..",
   projects: [
-    "<rootDir>/jest.config.js",
-    "<rootDir>/jest.integration.config.js",
+    "<rootDir>/test/jest.config.js",
+    "<rootDir>/test/jest.integration.config.js",
   ],
   collectCoverage: true,
   collectCoverageFrom: [

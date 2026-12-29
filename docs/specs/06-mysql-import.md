@@ -72,7 +72,7 @@ WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input
 | `POST /api/import-jobs/[id]/execute` | 実行待ちのジョブを今すぐ開始する（通常は不要。`PENDING` 以外は 409） |
 | `GET /api/import-jobs/[id]/stream`   | SSEによる進捗のストリーミング配信                                    |
 
-`POST /api/import-jobs` が WBS を受け付けないのは、プレビューを通らずにタスクを書き換えられてしまうためである。WBSのジョブは、画面のサーバーアクション（`createImportJob`）だけが作る。APIの詳細は [IMPORT_API_DOCS.md](../../IMPORT_API_DOCS.md) を参照。
+`POST /api/import-jobs` が WBS を受け付けないのは、プレビューを通らずにタスクを書き換えられてしまうためである。WBSのジョブは、画面のサーバーアクション（`createImportJob`）だけが作る。APIの詳細は [IMPORT_API_DOCS.md](../IMPORT_API_DOCS.md) を参照。
 
 実装: [`src/app/api/import-jobs/route.ts`](../../src/app/api/import-jobs/route.ts)、[`src/app/api/import-jobs/[id]/execute/route.ts`](../../src/app/api/import-jobs/[id]/execute/route.ts)
 

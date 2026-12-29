@@ -6,7 +6,7 @@ generator client {
 
 generator markdown {
   provider = "prisma-markdown"
-  output   = "../ERD.mysql.md"
+  output   = "../docs/ERD.mysql.md"
   title    = "ER図 (MySQL - Geppo)"
 }
 

@@ -17,26 +17,27 @@
   - ドメイン層（エンティティ/値オブジェクト/ドメインサービス）
   - アプリケーション層（ユースケース、DI経由でリポジトリをモック）
   - UIコンポーネント（純粋な表示とイベントハンドリングの検証）
-- Integration（別設定: `jest.integration.config.js`）
+- Integration（別設定: `test/jest.integration.config.js`）
   - APIルートやサーバーアクションの薄い結合、複数モジュール間の振る舞い
 - E2E（Playwright）
   - 画面遷移、主要なユーザーフロー、ビジュアル回帰
 
 ## 使用ツールと設定
 
-- フレームワーク: Jest（`jest.config.js`）
+- フレームワーク: Jest（`test/jest.config.js`）
+  - 設定はルートに置いていないため、`npx jest` を直接使うときは `--config=test/jest.config.js` を指定する
   - テスト環境: `jest-environment-jsdom`
   - 変換: `babel-jest`（Next/babelプリセット + Decorators）
   - テスト探索: `testRegex: /src/__tests__/.*\.test\.[jt]sx?$/`
   - カバレッジ: `collectCoverageFrom` にて `src/**/*.{ts,tsx,js,jsx}` を対象
 - React Testing Library: `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`
 - モジュール解決: `@/` エイリアスは `<rootDir>/src/` にマップ
-- 既存モック: `next/cache` は `__mocks__/next-cache.js` でモック済み
-- セットアップ: `jest.setup.js`（fetch/TextEncoder/TextDecoderのポリフィルを含む）
+- 既存モック: `next/cache` は `test/__mocks__/next-cache.js` でモック済み
+- セットアップ: `test/jest.setup.js`（fetch/TextEncoder/TextDecoderのポリフィルを含む）
 
 ## ディレクトリ構成と命名
 
-- 置き場所: `src/__tests__/` 配下に配置（`jest.config.js` に準拠）
+- 置き場所: `src/__tests__/` 配下に配置（`test/jest.config.js` に準拠）
 - 命名規則: `*.test.ts` / `*.test.tsx`
 - ミラー構成推奨: 本体 `src/...` の構造を `src/__tests__/...` 側で概ね再現すると可読性が上がる
 - フィクスチャ/ファクトリ: `src/__tests__/fixtures/` / `src/__tests__/factories/` を任意で作成し再利用
@@ -74,7 +75,7 @@
   - `next/cache` は既にモック済み
   - App RouterのAPIルート/Server Actionsはロジックを **純粋なサービス** に抽出し、そのサービスをユニットテスト
 - 外部API/Fetch:
-  - `jest.setup.js` に簡易ポリフィルあり。各テストで `global.fetch = jest.fn()` を上書きし、ケースごとに戻り値を制御
+  - `test/jest.setup.js` に簡易ポリフィルあり。各テストで `global.fetch = jest.fn()` を上書きし、ケースごとに戻り値を制御
 - 時刻/タイマー:
   - `jest.useFakeTimers()` と `jest.setSystemTime()`（Date依存ロジックのテストで使用）
 
