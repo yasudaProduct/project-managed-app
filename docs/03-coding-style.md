@@ -224,6 +224,7 @@ function handleUserCreated(e: UserCreatedEvent) {}
   | 複数のルート、または他の機能 | `features/<機能>/components/` | `features/buffer/components/` |
   | 業務を知らない汎用UI（どの機能でも使える） | `components/` | `components/ui/`、`components/form/` |
 
+  - ファイルごとではなく、**機能の単位**で判断する。機能の一部でも他のルートや機能から使うなら、その機能のUI・Server Action をまとめて `features/` に置く。
   - 最初は `_components/` に置き、他のルートや機能からも使うようになったら `features/` へ移す。
   - `_components` の下線始まりは、ルーティング対象外であることを示す慣例。Next.jsの必須要件ではない。
 
