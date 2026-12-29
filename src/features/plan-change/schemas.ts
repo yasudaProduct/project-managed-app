@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { PLAN_CHANGE_CATEGORIES } from '@/types/plan-change';
-import { requiredId, requiredText, slashDate, utcDate } from '../schemas';
+import { requiredId, requiredText, slashDate, utcDate } from '@/utils/field-schemas';
 
 const HOURS_MESSAGE = '基準工数は0以上の数値で入力してください';
 const hours = z.number({ message: HOURS_MESSAGE }).min(0, HOURS_MESSAGE).finite(HOURS_MESSAGE);

@@ -90,7 +90,7 @@ npx prisma db seed
 - **Domains**（`src/domains/`）：コアビジネスロジックとエンティティ
 - **Applications**（`src/applications/`）：アプリケーションサービスとユースケース
 - **Infrastructures**（`src/infrastructures/`）：データアクセス層（リポジトリ）
-- **UI**（`src/app/`, `src/components/`）：Next.js App Routerページとリアクトコンポーネント
+- **UI**（`src/app/`, `src/features/`, `src/components/`）：Next.js App Routerページ、機能ごとのUIとServer Action、汎用コンポーネント
 
 ### 主要なアーキテクチャパターン
 
@@ -225,7 +225,8 @@ res.json({ dueDate: received.toISOString() });
 ## ファイル構造パターン
 
 - `/src/app/`：Next.js App Routerのページとレイアウト
-- `/src/components/`：再利用可能なReactコンポーネント
+- `/src/features/`：機能ごとのUI・フック・Server Action・スキーマ（複数の場所から使うもの）
+- `/src/components/`：業務を知らない汎用のReactコンポーネント
 - `/src/domains/`：ドメインエンティティとビジネスロジック
 - `/src/applications/`：アプリケーションサービスとインターフェース
 - `/src/infrastructures/`：リポジトリ実装

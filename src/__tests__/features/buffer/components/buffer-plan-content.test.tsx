@@ -1,10 +1,10 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { BufferPlanContent } from "@/components/buffer/buffer-plan-content";
+import { BufferPlanContent } from "@/features/buffer/components/buffer-plan-content";
 import type { BufferConfirmationPreview, BufferPlanDto } from "@/applications/buffer/buffer-plan-dto";
 
-jest.mock("@/app/wbs/[id]/actions/buffer-actions", () => ({
+jest.mock("@/features/buffer/actions/buffer-actions", () => ({
   addBufferItem: jest.fn(),
   updateBufferItem: jest.fn(),
   deleteBufferItem: jest.fn(),
@@ -12,7 +12,7 @@ jest.mock("@/app/wbs/[id]/actions/buffer-actions", () => ({
   confirmBufferPlan: jest.fn(),
   cancelBufferConfirmation: jest.fn(),
 }));
-jest.mock("@/app/wbs/[id]/actions/buffer-operation-actions", () => ({}));
+jest.mock("@/features/buffer/actions/buffer-operation-actions", () => ({}));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ replace: jest.fn(), refresh: jest.fn() }) }));
 
@@ -23,7 +23,7 @@ import {
   deleteBufferItem,
   previewBufferConfirmation,
   updateBufferItem,
-} from "@/app/wbs/[id]/actions/buffer-actions";
+} from "@/features/buffer/actions/buffer-actions";
 import { toast } from "@/hooks/use-toast";
 
 const ok = { success: true, data: undefined };

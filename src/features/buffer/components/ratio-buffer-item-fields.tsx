@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 import type { z } from "zod";
-import type { ratioBufferItemSchema } from "@/app/wbs/[id]/buffer/schemas";
+import type { ratioBufferItemSchema } from "@/features/buffer/schemas";
 import { IdSelectFormField } from "@/components/form/id-select-form-field";
 import { TextFormField } from "@/components/form/text-form-field";
 

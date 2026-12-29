@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { registerPlanChange } from "@/app/wbs/[id]/actions/plan-change-actions";
-import { planChangeFormSchema } from "@/app/wbs/[id]/plan-changes/schemas";
+import { planChangeFormSchema } from "@/features/plan-change/schemas";
 import type { PlanChangeOverviewDto, PlanChangeTaskDto } from "@/applications/plan-change/plan-change-dto";
 import { FormButtons } from "@/components/form/form-buttons";
 import { runAction } from "@/components/form/run-action";

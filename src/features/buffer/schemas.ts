@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { BUFFER_PROBABILITY_LEVELS, BUFFER_RISK_STATUSES } from '@/types/buffer';
-import { scopeChangeApprovalFormSchema, scopeChangeApprovalSchema } from '../plan-changes/schemas';
-import { positiveNumber, requiredId, requiredText, slashDate, utcDate } from '../schemas';
+import { scopeChangeApprovalFormSchema, scopeChangeApprovalSchema } from '@/features/plan-change/schemas';
+import { positiveNumber, requiredId, requiredText, slashDate, utcDate } from '@/utils/field-schemas';
 
 const RATIO_MESSAGE = '比率は0より大きく100以下の数値で入力してください';
 const IMPACT_MESSAGE = '影響工数は0より大きい数値で入力してください';

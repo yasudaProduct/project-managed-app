@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus } from "lucide-react";
-import { deleteBufferItem } from "@/app/wbs/[id]/actions/buffer-actions";
+import { deleteBufferItem } from "@/features/buffer/actions/buffer-actions";
 import type { BufferOperationsDto } from "@/applications/buffer/buffer-operation-dto";
 import type { BufferItemDto, BufferPlanDto } from "@/applications/buffer/buffer-plan-dto";
 import { runAction } from "@/components/form/run-action";

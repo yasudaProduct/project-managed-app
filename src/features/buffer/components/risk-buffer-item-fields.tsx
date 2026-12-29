@@ -1,6 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import type { z } from "zod";
-import type { riskBufferItemSchema } from "@/app/wbs/[id]/buffer/schemas";
+import type { riskBufferItemSchema } from "@/features/buffer/schemas";
 import { RadioFormField } from "@/components/form/radio-form-field";
 import { TextFormField } from "@/components/form/text-form-field";
 import {

@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic';
 
-import { BufferPlanContent } from '@/components/buffer/buffer-plan-content';
+import { BufferPlanContent } from '@/features/buffer/components/buffer-plan-content';
 import { isBufferConfirmationEnabled } from '@/lib/feature-flags';
-import { getBufferPlan } from '../actions/buffer-actions';
-import { getBufferOperations } from '../actions/buffer-operation-actions';
+import { getBufferPlan } from '@/features/buffer/actions/buffer-actions';
+import { getBufferOperations } from '@/features/buffer/actions/buffer-operation-actions';
 import { getWbsPhases } from '../actions/wbs-phase-actions';
 import { getProjectWbsOrNotFound } from '../get-project-wbs';
 

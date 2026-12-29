@@ -25,9 +25,10 @@ project-managed-app/
     __integration_tests__/
     app/                # Next.js App Router
     applications/       # ユースケース（アプリケーション層）
-    components/         # UI/複合コンポーネント(React)
+    components/         # 業務を知らない汎用UI(React)
     contexts/           # React Context
     domains/            # エンティティ/値オブジェクト/ドメインサービス
+    features/           # 機能ごとのUI・フック・Server Action・スキーマ
     hooks/              # React Hooks
     lib/                # 共通ユーティリティ
     infrastructures/    # DB/外部I/O/リポジトリ実装

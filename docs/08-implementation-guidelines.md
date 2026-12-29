@@ -38,7 +38,7 @@ Server Action・page.tsx・API Route から `@/lib/prisma` を import するこ�
 - `useState` による手書きフォームは禁止（検索ボックス等の単一入力を除く）。
 - 送信は Server Action を呼ぶ。フォームから `fetch` で API Route を叩かない。
 - Zod スキーマはフォームファイルにコロケーションしてよい。ただし**サーバー側（Server Action）でも必ず再検証する**。クライアント側の検証は UX のためであり、境界防御はサーバー側の責務。
-- クライアントとサーバーで同一スキーマを使える場合は、ルートセグメント配下の `schemas.ts` に切り出して共有する。
+- クライアントとサーバーで同一スキーマを使える場合は、ルートセグメントまたは `features/<機能>/` の `schemas.ts` に切り出して共有する。複数の機能で使う項目ごとの検証は `src/utils/field-schemas.ts` に置く。
 
 ## 3. バリデーション
 
@@ -85,7 +85,7 @@ Server Action・page.tsx・API Route から `@/lib/prisma` を import するこ�
 
 - `src/components/ui/`（shadcn/ui）のコンポーネントを優先使用する。素の `<button>` `<input>` `<select>` は原則禁止（Gantt チャート等、独自描画が必要な箇所は例外）。
 - 通知トーストは `useToast` + `<Toaster />`。
-- ページ専用コンポーネントは `app/<feature>/_components/`、全体共有は `src/components/` に配置（docs/03 参照）。
+- 1つのルートだけで使うものは `app/<route>/_components/`、複数の場所から使う機能ごとのUIは `src/features/<機能>/components/`、業務を知らない汎用UIは `src/components/` に配置（docs/03 参照）。
 
 ## 9. DI（Inversify）の登録手順
 
@@ -96,7 +96,7 @@ Server Action・page.tsx・API Route から `@/lib/prisma` を import するこ�
 3. `src/infrastructures/<feature>/` — リポジトリ実装
 4. `src/types/symbol.ts` — SYMBOL エントリ追加
 5. `src/lib/inversify.config.ts` — バインド追加
-6. UI（Server Action → `container.get<IXxx>(SYMBOL.IXxx)`）
+6. UI（Server Action → `container.get<IXxx>(SYMBOL.IXxx)`）。複数の場所から使う場合は `src/features/<feature>/` に置き、`eslint.config.mjs` の `FEATURES` に追加する
 
 規約:
 

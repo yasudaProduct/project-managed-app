@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { addBuffer } from "@/app/wbs/[id]/actions/buffer-operation-actions";
-import { bufferAdditionFormSchema } from "@/app/wbs/[id]/buffer/schemas";
+import { addBuffer } from "@/features/buffer/actions/buffer-operation-actions";
+import { bufferAdditionFormSchema } from "@/features/buffer/schemas";
 import type { BufferAdditionItemInput, BufferOperationsDto } from "@/applications/buffer/buffer-operation-dto";
 import { DateFormField } from "@/components/form/date-form-field";
 import { FormButtons } from "@/components/form/form-buttons";

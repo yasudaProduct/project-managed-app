@@ -216,19 +216,32 @@ function handleUserCreated(e: UserCreatedEvent) {}
 
 #### コンポーネントの配置（page.tsxからの切り出し）
 
-- 原則
-  - そのページ特有のUIは「同じルートセグメント配下」に配置する。
-  - 推奨: 同階層に _components フォルダを作り、その中に置く。
-    - 例: app/users/page.tsx → app/users/_components/UserTable.tsx
-    - 下線始まりは慣例（ルーティング対象外であることを示す目的）。Next.jsの必須要件ではない。
+- 置き場所は「どこから使うか」で決める
 
-- 共有度別の配置ルール
-  - ページ専用（1ページでのみ使用）
-    - app/xxx/_components/ 配下に配置。
-  - 機能横断（同一機能内の複数ページで共有）
-    - app/xxx/_components/ 配下に配置し、同機能内から参照。
-  - 全体共有（アプリ全体で再利用）
-    - src/components/ 配下に昇格して配置（プロジェクト共通のUIライブラリ）。
+  | どこから使うか | 置き場所 | 例 |
+  |---|---|---|
+  | 1つのルートだけ | `app/<route>/_components/` | `app/dashboard/_components/` |
+  | 複数のルート、または他の機能 | `features/<機能>/components/` | `features/buffer/components/` |
+  | 業務を知らない汎用UI（どの機能でも使える） | `components/` | `components/ui/`、`components/form/` |
+
+  - 最初は `_components/` に置き、他のルートや機能からも使うようになったら `features/` へ移す。
+  - `_components` の下線始まりは、ルーティング対象外であることを示す慣例。Next.jsの必須要件ではない。
+
+- `features/<機能>/` の中の構成（必要なものだけ作る）
+
+  ```text
+  features/buffer/
+    actions/       # Server Action（<topic>-actions.ts）
+    components/    # この機能のUI
+    hooks/         # この機能のフック
+    utils/         # この機能の関数（副作用なし）
+    schemas.ts     # フォームと Server Action で共用する Zod スキーマ
+  ```
+
+  - 機能名は `domains` / `applications` / `infrastructures` のフォルダ名とそろえる。
+  - まとめて再エクスポートする `index.ts` は作らず、使うファイルを直接 import する。
+  - 機能同士の参照のルールは docs/04 の「UI層の中の依存の向き」を参照。
+  - 移行中のため、`src/components/` にはまだ機能ごとのUIが残っている（`eslint.config.mjs` の `UNMIGRATED_COMPONENTS`）。新規には追加しない。
 
 - サーバー/クライアント境界
   - page.tsxはサーバーコンポーネント（'use client'禁止）。
@@ -236,9 +249,9 @@ function handleUserCreated(e: UserCreatedEvent) {}
   - server-only な実装はpage側またはサーバーコンポーネント側に保持し、クライアントからは直接importしない。
 
 - インポート方針
-  - 同一セグメント内は相対パスでOK。
-  - 他セグメントの私有コンポーネントへは依存しない（共有したい場合は昇格してから参照）。
-  - 全体共有はパスエイリアス（@/components/...）を使用。
+  - 同一セグメント内、同じ機能（`features/<機能>/`）の中は相対パスでOK。
+  - 他セグメントの私有コンポーネントへは依存しない（共有したい場合は `features/` へ移してから参照）。
+  - 別の機能や別の層はパスエイリアス（`@/features/...`、`@/components/...`）を使用。
 
 ### バリデーション
 
@@ -249,9 +262,10 @@ function handleUserCreated(e: UserCreatedEvent) {}
 
 #### 配置と命名
 
-- ページ/機能と同じルートセグメント配下に配置する（コロケーション）。
+- 1つのルートだけで使うものは、そのルートセグメント配下に配置する（コロケーション）。
   - アクションが少ない場合: `app/<feature>/actions.ts`（複数形で統一。`action.ts` は使わない）
   - アクションが多い場合: `app/<feature>/actions/<topic>-actions.ts`
+- 複数のルートや他の機能から使うもの、`features/` のUIから呼ぶものは `features/<機能>/actions/<topic>-actions.ts` に配置する。
 - 横断的な置き場 `src/app/actions/` は新規には使わない（既存は各機能セグメントへ移行対象）。
 - 関数名は動詞始まりの camelCase（`createProject`, `getWbsSummary`）。
 

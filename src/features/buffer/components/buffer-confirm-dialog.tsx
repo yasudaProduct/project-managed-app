@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { confirmBufferPlan, previewBufferConfirmation } from "@/app/wbs/[id]/actions/buffer-actions";
+import { confirmBufferPlan, previewBufferConfirmation } from "@/features/buffer/actions/buffer-actions";
 import type { BufferConfirmationPreview } from "@/applications/buffer/buffer-plan-dto";
 import { runAction } from "@/components/form/run-action";
 import { Alert, AlertDescription } from "@/components/ui/alert";

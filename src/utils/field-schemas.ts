@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { utcDateFromSlashYmd } from '@/utils/date-util';
 
-/** WBS 配下の画面（バッファ・計画変更）の入力で共用する、項目ごとの検証 */
+/** 複数の機能（バッファ・計画変更・WBS の取り込み）の入力で共用する、項目ごとの検証 */
 
 export const requiredText = (label: string) => z.string().trim().min(1, `${label}を入力してください`);
 

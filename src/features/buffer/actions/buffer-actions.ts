@@ -14,7 +14,7 @@ import { getCurrentUserId } from '@/lib/get-current-user-id';
 import { container } from '@/lib/inversify.config';
 import type { ActionResult } from '@/types/action-result';
 import { SYMBOL } from '@/types/symbol';
-import { bufferConfirmationSummarySchema, bufferItemSchema, cancelReasonSchema } from '../buffer/schemas';
+import { bufferConfirmationSummarySchema, bufferItemSchema, cancelReasonSchema } from '../schemas';
 
 const idSchema = z.number().int().positive();
 const CONFIRMATION_DISABLED = { success: false, error: 'バッファ計画の確定は、まだ利用できません' } as const;

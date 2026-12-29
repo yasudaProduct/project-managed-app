@@ -21,7 +21,7 @@ import {
   bufferDrawdownSchema,
   bufferReleaseSchema,
   bufferRiskReviewSchema,
-} from '../buffer/schemas';
+} from '../schemas';
 
 const idSchema = z.number().int().positive();
 

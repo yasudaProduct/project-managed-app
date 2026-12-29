@@ -3,8 +3,8 @@ import "@testing-library/jest-dom";
 import type { BufferOperationsDto } from "@/applications/buffer/buffer-operation-dto";
 import type { BufferPlanDto } from "@/applications/buffer/buffer-plan-dto";
 
-jest.mock("@/app/wbs/[id]/actions/buffer-actions", () => ({}));
-jest.mock("@/app/wbs/[id]/actions/buffer-operation-actions", () => ({
+jest.mock("@/features/buffer/actions/buffer-actions", () => ({}));
+jest.mock("@/features/buffer/actions/buffer-operation-actions", () => ({
   addBuffer: jest.fn(),
   drawDownBuffer: jest.fn(),
   cancelBufferDrawdown: jest.fn(),
@@ -21,8 +21,8 @@ import {
   drawDownBuffer,
   releaseBuffer,
   reviewBufferRisk,
-} from "@/app/wbs/[id]/actions/buffer-operation-actions";
-import { BufferPlanContent } from "@/components/buffer/buffer-plan-content";
+} from "@/features/buffer/actions/buffer-operation-actions";
+import { BufferPlanContent } from "@/features/buffer/components/buffer-plan-content";
 import { toast } from "@/hooks/use-toast";
 
 // jsdom に無い API（Radix が要求）をスタブ
