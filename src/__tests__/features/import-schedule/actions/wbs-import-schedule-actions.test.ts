@@ -23,7 +23,7 @@ import {
 import {
   getImportScheduleOverview,
   updateImportScheduleEnabled,
-} from "@/app/settings/system/import-schedule-actions";
+} from "@/features/import-schedule/actions/import-schedule-actions";
 import { container } from "@/lib/inversify.config";
 import { SYMBOL } from "@/types/symbol";
 

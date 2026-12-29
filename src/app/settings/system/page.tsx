@@ -1,10 +1,10 @@
 export const dynamic = "force-dynamic";
 
-import { BufferProbabilitySettingsForm } from "@/components/settings/buffer-probability-settings-form";
-import { SystemSettingsForm } from "@/components/settings/system-settings-form";
-import { getImportScheduleOverview } from "./import-schedule-actions";
-import { getSystemSettings } from "./system-settings-actions";
-import { ImportScheduleOverview } from "./_components/import-schedule-overview";
+import { BufferProbabilitySettingsForm } from "@/features/system-settings/components/buffer-probability-settings-form";
+import { SystemSettingsForm } from "@/features/system-settings/components/system-settings-form";
+import { getImportScheduleOverview } from "@/features/import-schedule/actions/import-schedule-actions";
+import { getSystemSettings } from "@/features/system-settings/actions/system-settings-actions";
+import { ImportScheduleOverview } from "@/features/import-schedule/components/import-schedule-overview";
 
 export default async function SystemSettingsPage() {
   const [importSchedule, { bufferProbabilityPcts }] = await Promise.all([

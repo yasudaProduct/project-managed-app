@@ -6,7 +6,7 @@ import { SYMBOL } from "@/types/symbol";
 import type { ISystemSettingsApplicationService } from "@/applications/system-settings/system-settings-application-service";
 import type { ActionResult } from "@/types/action-result";
 import type { BufferProbabilityPcts } from "@/types/buffer";
-import { bufferProbabilityPctsSchema } from "./schemas";
+import { bufferProbabilityPctsSchema } from "../schemas";
 
 export async function getSystemSettings(): Promise<{
   standardWorkingHours: number;

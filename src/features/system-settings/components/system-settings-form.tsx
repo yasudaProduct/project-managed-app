@@ -19,7 +19,7 @@ import {
 import {
   getSystemSettings,
   updateSystemSettings,
-} from "@/app/settings/system/system-settings-actions";
+} from "@/features/system-settings/actions/system-settings-actions";
 import { useToast } from "@/hooks/use-toast";
 
 // 数値入力は string で受け、送信時に数値へ変換する

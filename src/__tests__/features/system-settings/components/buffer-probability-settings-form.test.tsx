@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { BufferProbabilitySettingsForm } from "@/components/settings/buffer-probability-settings-form";
+import { BufferProbabilitySettingsForm } from "@/features/system-settings/components/buffer-probability-settings-form";
 
-jest.mock("@/app/settings/system/system-settings-actions", () => ({ updateBufferProbabilityPcts: jest.fn() }));
+jest.mock("@/features/system-settings/actions/system-settings-actions", () => ({ updateBufferProbabilityPcts: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
-import { updateBufferProbabilityPcts } from "@/app/settings/system/system-settings-actions";
+import { updateBufferProbabilityPcts } from "@/features/system-settings/actions/system-settings-actions";
 
 /** 発生確率の値（システム全体。docs/specs/15-buffer.md 5章・11章） */
 describe("BufferProbabilitySettingsForm", () => {

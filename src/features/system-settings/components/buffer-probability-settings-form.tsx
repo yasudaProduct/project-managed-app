@@ -2,8 +2,8 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { bufferProbabilityPctsSchema } from "@/app/settings/system/schemas";
-import { updateBufferProbabilityPcts } from "@/app/settings/system/system-settings-actions";
+import { bufferProbabilityPctsSchema } from "@/features/system-settings/schemas";
+import { updateBufferProbabilityPcts } from "@/features/system-settings/actions/system-settings-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
