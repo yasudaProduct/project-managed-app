@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { getCurrentUser } from "@/app/(auth)/login/login-actions";
+import { getCurrentUser } from "@/features/auth/actions/auth-actions";
 
 interface UserInfo {
   id: string;

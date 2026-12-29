@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { loginAction } from "@/app/(auth)/login/login-actions";
+import { loginAction } from "@/features/auth/actions/auth-actions";
 import { useRouter } from "next/navigation";
 const loginSchema = z.object({
   email: z.string().email("有効なメールアドレスを入力してください"),

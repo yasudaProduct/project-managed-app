@@ -1,4 +1,4 @@
-import LoginForm from "@/app/(auth)/login/_components/login-form";
+import LoginForm from "@/features/auth/components/login-form";
 import {
   Card,
   CardContent,

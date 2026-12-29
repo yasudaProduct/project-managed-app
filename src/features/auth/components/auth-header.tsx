@@ -2,11 +2,11 @@
 
 import { User, LogIn, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { logoutAction } from "@/app/(auth)/login/login-actions";
+import { logoutAction } from "@/features/auth/actions/auth-actions";
 import Link from "next/link";
 import { toast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/hooks/use-auth";
 import {
   DropdownMenu,
   DropdownMenuContent,

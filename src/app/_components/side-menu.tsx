@@ -17,7 +17,7 @@ import {
   Settings,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { AuthStatus } from "@/components/auth/auth-status";
+import { AuthStatus } from "@/features/auth/components/auth-status";
 import { useState } from "react";
 
 export function SideMenu() {

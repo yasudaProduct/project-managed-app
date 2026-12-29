@@ -3,10 +3,10 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AuthHeader } from "@/components/auth/auth-header";
+import { AuthHeader } from "@/features/auth/components/auth-header";
 import { NotificationCenter } from "@/components/notification/notification-center";
 import { UnlinkedWorkRecordsBadge } from "./unlinked-work-records-badge";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/hooks/use-auth";
 
 interface ProjectInfo {
   id: string;
