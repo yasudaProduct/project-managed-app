@@ -226,6 +226,46 @@ describe("TaskFactory", () => {
       expect(result.getValue()).toBe("D1-0004");
     });
 
+    it("番号が飛んでいる場合も、最大番号の次の番号を返す", async () => {
+      // Arrange: D1-0002 は欠番
+      const createTask = (id: number, taskNo: string) =>
+        Task.createFromDb({
+          id,
+          name: `既存タスク${id}`,
+          wbsId: wbsId,
+          phaseId: phaseId,
+          taskNo: TaskNo.reconstruct(taskNo),
+          status: new TaskStatus({ status: "NOT_STARTED" }),
+        });
+      mockTaskRepository.setTasks([createTask(1, "D1-0001"), createTask(3, "D1-0003")]);
+
+      // Act
+      const result = await taskFactory.createTaskId(wbsId, phaseId);
+
+      // Assert
+      expect(result.getValue()).toBe("D1-0004");
+    });
+
+    it("他のフェーズにしかタスクがない場合、初期番号（0001）を返す", async () => {
+      // Arrange
+      mockTaskRepository.setTasks([
+        Task.createFromDb({
+          id: 1,
+          name: "T1タスク",
+          wbsId: wbsId,
+          phaseId: 200,
+          taskNo: TaskNo.reconstruct("T1-0002"),
+          status: new TaskStatus({ status: "COMPLETED" }),
+        }),
+      ]);
+
+      // Act
+      const result = await taskFactory.createTaskId(wbsId, phaseId);
+
+      // Assert
+      expect(result.getValue()).toBe("D1-0001");
+    });
+
     it("異なるフェーズのタスクは採番に影響しない", async () => {
       // Arrange
       const otherPhaseId = 200;
