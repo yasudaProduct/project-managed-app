@@ -1,7 +1,7 @@
 import { injectable, inject } from "inversify";
 import { SYMBOL } from "@/types/symbol";
 import type { IWbsRepository } from "../wbs/iwbs-repository";
-import type { IProjectRepository } from "../projects/iproject-repository";
+import type { IProjectRepository } from "../project/iproject-repository";
 import type { ITaskRepository } from "../task/itask-repository";
 import type { ITaskDependencyRepository } from "../task-dependency/itask-dependency-repository";
 import type { IWbsAssigneeRepository } from "../wbs/iwbs-assignee-repository";

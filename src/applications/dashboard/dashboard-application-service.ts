@@ -1,4 +1,4 @@
-import type { IProjectRepository } from "@/applications/projects/iproject-repository";
+import type { IProjectRepository } from "@/applications/project/iproject-repository";
 import type { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import type { ITaskRepository } from "@/applications/task/itask-repository";
 import { Project } from "@/domains/project/project";

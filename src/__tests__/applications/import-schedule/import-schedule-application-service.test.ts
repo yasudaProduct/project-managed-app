@@ -3,7 +3,7 @@ import type { IWbsImportScheduleRepository } from '@/applications/import-schedul
 import type { IImportScheduleSettingsRepository } from '@/applications/import-schedule/iimport-schedule-settings-repository'
 import type { IImportJobApplicationService } from '@/applications/import-job/import-job-application-service'
 import type { IWbsRepository } from '@/applications/wbs/iwbs-repository'
-import type { IProjectRepository } from '@/applications/projects/iproject-repository'
+import type { IProjectRepository } from '@/applications/project/iproject-repository'
 import { WbsImportSchedule } from '@/domains/import-schedule/wbs-import-schedule'
 import { ImportScheduleSettings } from '@/domains/import-schedule/import-schedule-settings'
 import { ImportJob } from '@/domains/import-job/import-job'

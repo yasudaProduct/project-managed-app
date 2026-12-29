@@ -6,7 +6,7 @@ import type { ITaskRepository } from "@/applications/task/itask-repository";
 import type { IPhaseRepository } from "@/applications/task/iphase-repository";
 import type { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import type { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
-import type { IProjectRepository } from "@/applications/projects/iproject-repository";
+import type { IProjectRepository } from "@/applications/project/iproject-repository";
 import type { ITaskFactory } from "@/domains/task/interfaces/task-factory";
 import { SteadyWorkPlan } from "@/domains/standing-work/steady-work-plan";
 import { Task } from "@/domains/task/task";

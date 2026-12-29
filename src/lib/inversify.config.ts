@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { IProjectRepository } from "@/applications/projects/iproject-repository";
-import { IProjectApplicationService, ProjectApplicationService } from "@/applications/projects/project-application-service";
+import { IProjectRepository } from "@/applications/project/iproject-repository";
+import { IProjectApplicationService, ProjectApplicationService } from "@/applications/project/project-application-service";
 import { IAssigneeGanttService } from "@/applications/assignee-gantt/iassignee-gantt-service";
 import { AssigneeGanttService } from "@/applications/assignee-gantt/assignee-gantt-service";
 import { IPhaseRepository } from "@/applications/task/iphase-repository";
