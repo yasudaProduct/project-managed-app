@@ -7,7 +7,7 @@ jest.mock("@/app/wbs/[id]/actions/wbs-task-actions", () => ({
 }));
 jest.mock("@/app/wbs/assignee/assignee-actions", () => ({ getWbsAssignees: jest.fn() }));
 jest.mock("@/app/wbs/[id]/actions/wbs-phase-actions", () => ({ getWbsPhases: jest.fn() }));
-jest.mock("@/app/wbs/[id]/actions/plan-change-actions", () => ({ isPlanChangeRequired: jest.fn() }));
+jest.mock("@/features/plan-change/actions/plan-change-actions", () => ({ isPlanChangeRequired: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
 /** 基準以外は有効な入力（基準の欄だけを変えて検証する） */

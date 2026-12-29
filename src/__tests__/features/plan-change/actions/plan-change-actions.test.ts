@@ -7,7 +7,7 @@ jest.mock('next/cache', () => ({ revalidatePath: jest.fn() }));
 
 import { revalidatePath } from 'next/cache';
 import type { PlanChangeInput } from '@/applications/plan-change/plan-change-dto';
-import { getPlanChanges, isPlanChangeRequired, registerPlanChange } from '@/app/wbs/[id]/actions/plan-change-actions';
+import { getPlanChanges, isPlanChangeRequired, registerPlanChange } from '@/features/plan-change/actions/plan-change-actions';
 import { getCurrentUserId } from '@/lib/get-current-user-id';
 import { container } from '@/lib/inversify.config';
 

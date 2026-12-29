@@ -3,7 +3,7 @@ import { toRiskOptions } from "@/features/buffer/utils/to-risk-options";
 import { IdSelectFormField } from "@/components/form/id-select-form-field";
 import { RadioFormField } from "@/components/form/radio-form-field";
 import { TextFormField } from "@/components/form/text-form-field";
-import { formatBaseline } from "@/components/plan-change/format-baseline";
+import { formatBaseline } from "@/features/plan-change/utils/format-baseline";
 import { Badge } from "@/components/ui/badge";
 import { BUFFER_DRAWDOWN_CAUSES, BUFFER_DRAWDOWN_CAUSE_LABELS } from "@/types/buffer";
 import type { ConfirmedImportAddedTaskDto, ConfirmedImportChangesDto } from "@/types/wbs-import";

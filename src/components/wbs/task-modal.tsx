@@ -41,9 +41,9 @@ import { toast } from "@/hooks/use-toast";
 import { DatePicker } from "../date-picker";
 import { getWbsAssignees } from "@/app/wbs/assignee/assignee-actions";
 import { getWbsPhases } from "@/app/wbs/[id]/actions/wbs-phase-actions";
-import { isPlanChangeRequired } from "@/app/wbs/[id]/actions/plan-change-actions";
-import { formatBaseline } from "@/components/plan-change/format-baseline";
-import { PlanChangeNotice } from "@/components/plan-change/plan-change-notice";
+import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
+import { formatBaseline } from "@/features/plan-change/utils/format-baseline";
+import { PlanChangeNotice } from "@/features/plan-change/components/plan-change-notice";
 import {
   CalendarDays,
   User,

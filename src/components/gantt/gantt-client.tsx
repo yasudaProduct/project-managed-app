@@ -32,7 +32,7 @@ import { createTaskColumns } from "@/components/gantt/taskTableColumns";
 import { tsvBlob, downloadBlob } from "@/components/gantt/utils/downloadBlob";
 import { toErrorMessage } from "@/components/gantt/utils/toErrorMessage";
 import { toast } from "@/hooks/use-toast";
-import { usePlanChangeGuard } from "@/components/plan-change/use-plan-change-guard";
+import { usePlanChangeGuard } from "@/features/plan-change/hooks/use-plan-change-guard";
 
 const defaultGanttStyle: GanttStyle = {
   theme: "modern",

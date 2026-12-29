@@ -2,13 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import "@testing-library/jest-dom";
 import type { PlanChangeTaskDto } from "@/applications/plan-change/plan-change-dto";
 
-jest.mock("@/app/wbs/[id]/actions/plan-change-actions", () => ({ registerPlanChange: jest.fn() }));
+jest.mock("@/features/plan-change/actions/plan-change-actions", () => ({ registerPlanChange: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-import { registerPlanChange } from "@/app/wbs/[id]/actions/plan-change-actions";
-import { PlanChangeForm } from "@/components/plan-change/plan-change-form";
+import { registerPlanChange } from "@/features/plan-change/actions/plan-change-actions";
+import { PlanChangeForm } from "@/features/plan-change/components/plan-change-form";
 import { toast } from "@/hooks/use-toast";
 
 // jsdom に無い API（Radix・cmdk が要求）をスタブ

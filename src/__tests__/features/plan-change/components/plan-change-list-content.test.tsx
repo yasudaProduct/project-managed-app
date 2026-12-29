@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { PlanChangeDto, PlanChangeOverviewDto } from "@/applications/plan-change/plan-change-dto";
-import { PlanChangeListContent } from "@/components/plan-change/plan-change-list-content";
+import { PlanChangeListContent } from "@/features/plan-change/components/plan-change-list-content";
 
 const iso = (ymd: string) => `${ymd}T00:00:00.000Z`;
 const baseline = (manHours: number, start = "2026-10-05", end = "2026-10-09") => ({

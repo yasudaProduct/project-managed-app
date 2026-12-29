@@ -7,7 +7,7 @@ import { useForm, useFormContext, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { createConfirmedImportFormSchema } from "@/app/import-jobs/schemas";
 import { BufferShortageConfirmation } from "@/features/buffer/components/buffer-shortage-confirmation";
-import { PlanChangeReasonFields } from "@/components/plan-change/plan-change-reason-fields";
+import { PlanChangeReasonFields } from "@/features/plan-change/components/plan-change-reason-fields";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

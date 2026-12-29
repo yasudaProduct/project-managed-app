@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { createConfirmedImportFormSchema } from "@/app/import-jobs/schemas";
-import { EMPTY_REASON, type PlanChangeReasonFormValues } from "@/components/plan-change/plan-change-reason-fields";
+import { EMPTY_REASON, type PlanChangeReasonFormValues } from "@/features/plan-change/components/plan-change-reason-fields";
 import type { BufferDrawdownCause } from "@/types/buffer";
 import type { ConfirmedImportChangesDto } from "@/types/wbs-import";
 import type { ImportAdditionHandling } from "@/utils/confirmed-import-totals";

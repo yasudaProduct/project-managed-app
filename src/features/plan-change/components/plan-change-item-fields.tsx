@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { PLAN_CHANGE_ITEM_TYPE_LABELS } from "@/types/plan-change";
 import { formatSignedHours } from "@/utils/buffer-format";
-import { formatBaseline } from "./format-baseline";
-import type { PlanChangeFormValues, PlanChangeItemFormValues } from "./plan-change-form-values";
+import { formatBaseline } from "../utils/format-baseline";
+import type { PlanChangeFormValues, PlanChangeItemFormValues } from "../utils/plan-change-form-values";
 import { PlanChangeTaskPicker } from "./plan-change-task-picker";
 
 type Option = { id: number; name: string };
