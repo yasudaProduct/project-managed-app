@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { GanttClient } from "@/components/gantt/gantt-client";
+import { GanttClient } from "@/features/gantt/components/gantt-client";
 
 /**
  * WBS ルートの gantt ページ。

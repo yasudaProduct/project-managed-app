@@ -6,7 +6,7 @@ import { getLatestWbsByProjectId } from "@/app/wbs/[id]/actions/wbs-actions";
 import { getWbsPhases } from "@/features/phase/actions/wbs-phase-actions";
 import { getWbsAssignees } from "@/features/assignee/actions/assignee-actions";
 import { getTaskAll } from "@/features/task/actions/wbs-task-actions";
-import { getMilestones, listMilestoneForecasts } from "@/app/wbs/[id]/actions/milestone-actions";
+import { getMilestones, listMilestoneForecasts } from "@/features/milestone/actions/milestone-actions";
 import { listTaskDelays } from "@/app/wbs/[id]/actions/task-delay-actions";
 import { getDataFreshness } from "@/app/wbs/[id]/actions/data-freshness-actions";
 import { getPreviousReviewDate } from "@/app/wbs/[id]/actions/progress-review-actions";

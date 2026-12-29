@@ -32,7 +32,7 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { TaskModal } from "@/features/task/components/task-modal";
-import { getMilestones } from "../actions/milestone-actions";
+import { getMilestones } from "@/features/milestone/actions/milestone-actions";
 import { formatDate } from "@/utils/date-util";
 
 export default async function DashboardPage({

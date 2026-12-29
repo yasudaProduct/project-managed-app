@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getTargetWbsList } from "./actions";
-import { CrossProjectGanttChart } from "./_components/cross-project-gantt-chart";
+import { getTargetWbsList } from "@/features/assignee-gantt/actions/cross-project-gantt-actions";
+import { CrossProjectGanttChart } from "@/features/assignee-gantt/components/cross-project-gantt-chart";
 
 export const dynamic = "force-dynamic";
 

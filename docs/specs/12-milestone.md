@@ -2,7 +2,7 @@
 
 ## 1. 概要
 
-マイルストーンに「何が終われば達成か（対象）」を持たせ、対象の予測完了日と予定日を比べて達成見込みを出す。WBS 画面の「マイルストーン」タブで設定・確認する（`src/components/milestone/`）。
+マイルストーンに「何が終われば達成か（対象）」を持たせ、対象の予測完了日と予定日を比べて達成見込みを出す。WBS 画面の「マイルストーン」タブで設定・確認する（`src/features/milestone/`）。
 
 関連: [要件整理 2-3・§7.2](../plans/progress-management-analysis-requirements.md)
 
@@ -37,4 +37,4 @@
 
 - 一覧: 名前・予定日・対象（フェーズ名またはタスク指定、完了数 / 対象数、紐付け切れ）・達成見込み（見込み日または達成日、遅れ日数）・残り日数
 - 作成・編集: 名前・予定日・達成の対象（イベント／フェーズ完了／タスク指定）・対象フェーズまたは対象タスク（番号・名前で絞り込み）・達成日（任意）
-- データ取得: `listMilestoneForecasts`（`src/app/wbs/[id]/actions/milestone-actions.ts`）→ `MilestoneApplicationService.listMilestoneForecasts`。従来の `getMilestones`（ガント・サマリー用）は変えていない
+- データ取得: `listMilestoneForecasts`（`src/features/milestone/actions/milestone-actions.ts`）→ `MilestoneApplicationService.listMilestoneForecasts`。従来の `getMilestones`（ガント・サマリー用）は変えていない

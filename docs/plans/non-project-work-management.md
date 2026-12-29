@@ -251,7 +251,7 @@ Step 3・4 の詳細な実装計画（サブステップへの分割、仕様、
 | アプリケーション | `src/applications/data-freshness/` | 入力漏れ判定の予定期間に定常枠の有効期間を加える（設定で OFF） |
 | アプリケーション | 常設プロジェクト用の Application Service（作成・定常枠 CRUD・実績比較） | 新設。Server Action から Prisma を直接触らない（[04 原則](../04-architecture-principles.md)） |
 | インフラ | `ISteadyWorkPlanRepository` の Prisma 実装、`IProjectRepository` の種別対応 | 新設・拡張 |
-| UI | `/projects`、`/wbs/[id]`（タブ）、定常枠タブ、実績タブ、`src/components/assignee-gantt/`（セル詳細の常設グループ） | 追加・変更 |
+| UI | `/projects`、`/wbs/[id]`（タブ）、定常枠タブ、実績タブ、`src/features/assignee-gantt/`（セル詳細の常設グループ） | 追加・変更 |
 | DI | `src/types/symbol.ts`、`src/lib/inversify.config.ts` | 新規サービス・リポジトリの登録 |
 | ドキュメント | `docs/05-domain-model.md`、`docs/06-screen-list.md`、`docs/specs/08`・`07`・`10` | 常設の扱いを追記 |
 

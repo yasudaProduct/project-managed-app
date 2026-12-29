@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { AssigneeGanttChart } from './assignee-gantt-chart';
+import { AssigneeGanttChart } from '@/features/assignee-gantt/components/assignee-gantt-chart';
 
 interface AssigneeGanttPageProps {
   params: Promise<{ id: string }>;
