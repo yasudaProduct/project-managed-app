@@ -277,7 +277,7 @@ isOverRateCapacity = rateJudgedHours > rateAllowedHours
 - `src/features/assignee-gantt/components/assignee-gantt-chart.tsx` — WBS単位コンテナ（他WBS考慮トグル）
 - `src/features/assignee-gantt/actions/assignee-gantt-actions.ts` — Server Action（`includeOtherWbs` オプション）
 - `src/app/assignee-gantt/page.tsx` / `actions.ts` / `_components/cross-project-gantt-chart.tsx` — プロジェクト横断ページ
-- `src/components/side-menu.tsx` — 「担当者負荷」リンク
+- `src/app/_components/side-menu.tsx` — 「担当者負荷」リンク
 
 ### DI
 - `SYMBOL.ICrossWbsWorkloadService` / `SYMBOL.ITargetWbsQueryRepository`（`src/types/symbol.ts`）

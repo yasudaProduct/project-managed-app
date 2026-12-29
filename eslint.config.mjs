@@ -29,7 +29,7 @@ const FEATURES = [
 ];
 
 // features への移行が済んでいない components。移行したら、ここから消す
-const UNMIGRATED_COMPONENTS = ["auth/**", "header.tsx", "settings/**"];
+const UNMIGRATED_COMPONENTS = ["auth/**", "settings/**"];
 
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),

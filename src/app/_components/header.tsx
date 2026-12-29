@@ -3,9 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AuthHeader } from "./auth/auth-header";
-import { NotificationCenter } from "./notification/notification-center";
-import { UnlinkedWorkRecordsBadge } from "./header/unlinked-work-records-badge";
+import { AuthHeader } from "@/components/auth/auth-header";
+import { NotificationCenter } from "@/components/notification/notification-center";
+import { UnlinkedWorkRecordsBadge } from "./unlinked-work-records-badge";
 import { useAuth } from "@/hooks/use-auth";
 
 interface ProjectInfo {
