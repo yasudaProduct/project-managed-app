@@ -28,7 +28,7 @@ project-managed-app/
     components/         # 業務を知らない汎用UI(React)
     domains/            # エンティティ/値オブジェクト/ドメインサービス
     features/           # 機能ごとのUI・フック・Server Action・スキーマ
-    hooks/              # React Hooks
+    hooks/              # 業務を知らない汎用のReact Hooks
     lib/                # 共通ユーティリティ
     infrastructures/    # DB/外部I/O/リポジトリ実装
     types/              # 型定義

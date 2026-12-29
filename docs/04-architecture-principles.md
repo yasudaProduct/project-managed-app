@@ -67,7 +67,7 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 
 - `src/app/**`: ルーティング（page / layout / API Route）と、1つのルートだけで使うUI・Server Action
 - `src/features/<機能>/**`: 複数の場所から使う、機能ごとのUI・フック・Server Action・スキーマ
-- `src/components/**`: 業務を知らない汎用UI
+- `src/components/**`: 業務を知らない汎用UI（汎用のフックは `src/hooks/**`。参照のルールは `components` と同じ）
 
 依存は `app → features → components` の一方向とする。
 
@@ -80,7 +80,6 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 - 機能同士の参照は**一方向に限って認め、循環は禁止する**。WBSの画面のように、EVM・バッファなど複数の機能をまとめて表示する画面があるため。
 - 向きは `eslint.config.mjs` の `FEATURES` の並び順で決める。基本的な機能から順に並べ、各機能は自分より前にある機能だけを参照できる。
 - 新しい機能を作るときは `FEATURES` に追加する。双方向に参照したくなったら、共通の部分を前にある機能か `components` / `utils` へ切り出す。
-- `src/components/` の機能ごとのUIは、`features` へ移行中。残りは `eslint.config.mjs` の `UNMIGRATED_COMPONENTS` に並べてあり、移行したら消す。
 
 ### 境界運用の決まりごと
 
@@ -134,7 +133,7 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
   },
 },
 {
-  files: ["src/app/**", "src/components/**", "src/hooks/**"],
+  files: ["src/app/**"],
   rules: {
     "no-restricted-imports": ["error", { patterns: [
       { group: ["@/infrastructures/**", "@/domains/**", "@prisma/client", "@/lib/prisma/**"],
@@ -144,7 +143,7 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 },
 ```
 
-`src/features/**` と `src/components/**` には、これに加えて「UI層の中の依存の向き」のルールを設定している（`FEATURES` と `UNMIGRATED_COMPONENTS`）。
+`src/features/**`・`src/components/**`・`src/hooks/**` には、これに加えて「UI層の中の依存の向き」のルールを設定している（機能の並びは `FEATURES`）。
 
 導入時に発覚した UI→Domain 直接依存の既存違反（11 ファイル）は `docs/09-refactoring-backlog.md` の P1-7 に記録し、`eslint-disable-next-line no-restricted-imports` ＋ TODO コメントで個別に一時抑制している。新規コードでは抑制を追加せず、Application Service 経由でアクセスすること。
 

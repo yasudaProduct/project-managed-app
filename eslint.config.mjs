@@ -28,9 +28,6 @@ const FEATURES = [
   "task", "gantt", "task-scheduling", "wbs",
 ];
 
-// features への移行が済んでいない components。移行したら、ここから消す
-const UNMIGRATED_COMPONENTS = [];
-
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
@@ -61,17 +58,16 @@ const eslintConfig = [
     },
   },
   {
-    files: ["src/app/**", "src/components/**", "src/hooks/**"],
+    files: ["src/app/**"],
     rules: { "no-restricted-imports": ["error", { patterns: [UI_LAYER_PATTERN] }] },
   },
   {
-    files: ["src/components/**"],
-    ignores: UNMIGRATED_COMPONENTS.map((path) => `src/components/${path}`),
+    files: ["src/components/**", "src/hooks/**"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [
         UI_LAYER_PATTERN,
         { group: ["@/app/**", "@/features/**"],
-          message: "components は業務を知らない汎用UIです。app / features は参照できません (docs/04)" },
+          message: "components と hooks は業務を知らない汎用の部品です。app / features は参照できません (docs/04)" },
       ]}],
     },
   },
