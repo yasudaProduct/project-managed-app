@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { PhaseForm } from "@/app/wbs/phase/phase.form";
-import { getPhaseById } from "@/app/wbs/phase/phase-actions";
+import { PhaseForm } from "@/features/phase/components/phase-form";
+import { getPhaseById } from "@/features/phase/actions/phase-actions";
 
 export default async function EditPhasePage({
   params,

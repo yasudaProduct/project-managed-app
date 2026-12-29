@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import { WbsAssigneeForm } from "@/components/wbs/wbs-assignee-form";
+import { WbsAssigneeForm } from "@/features/assignee/components/wbs-assignee-form";
 import { notFound } from "next/navigation";
 import { getWbsAssigneeById } from "@/features/assignee/actions/assignee-actions";
 

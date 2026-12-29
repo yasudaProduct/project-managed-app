@@ -3,8 +3,8 @@ export const dynamic = 'force-dynamic';
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
-import { getPhaseTemplates } from "./phase-actions";
-import { columns } from "./columns";
+import { getPhaseTemplates } from "@/features/phase/actions/phase-actions";
+import { columns } from "@/features/phase/components/phase-columns";
 
 export default async function PhasePage() {
   const phases = await getPhaseTemplates();

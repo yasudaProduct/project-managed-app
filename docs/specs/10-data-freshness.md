@@ -2,7 +2,7 @@
 
 ## 1. 概要
 
-「この数字は信用できるか」を判断するため、WBS のサマリータブと EVM タブに「データの鮮度」を表示する（`src/components/wbs/data-freshness-panel.tsx`）。
+「この数字は信用できるか」を判断するため、WBS のサマリータブと EVM タブに「データの鮮度」を表示する（`src/features/data-freshness/components/data-freshness-panel.tsx`）。
 
 関連: [要件整理 1-4](../plans/progress-management-analysis-requirements.md)
 
@@ -41,4 +41,4 @@ WBS をインポートした日時は表示しない。タスク（WBS）の正�
 
 ## 5. データ取得
 
-`getDataFreshness`（`src/app/wbs/[id]/actions/data-freshness-actions.ts`）→ `DataFreshnessApplicationService`。WBS 画面・プロジェクト画面の表示時にサーバー側で取得する。
+`getDataFreshness`（`src/features/data-freshness/actions/data-freshness-actions.ts`）→ `DataFreshnessApplicationService`。WBS 画面・プロジェクト画面の表示時にサーバー側で取得する。

@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { WbsForm } from "@/components/wbs/wbs-form";
+import { WbsForm } from "@/features/wbs/components/wbs-form";
 import { getProjectById } from "@/app/projects/actions";
 
 export default async function NewWbsPage({

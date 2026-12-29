@@ -34,7 +34,7 @@ Server Action・page.tsx・API Route から `@/lib/prisma` を import するこ�
 
 ## 2. フォーム
 
-- **react-hook-form + zodResolver + shadcn/ui の `Form` コンポーネント**で実装する（参考実装: `src/app/projects/project-form.tsx`, `src/components/wbs/wbs-form.tsx`）。
+- **react-hook-form + zodResolver + shadcn/ui の `Form` コンポーネント**で実装する（参考実装: `src/app/projects/project-form.tsx`, `src/features/wbs/components/wbs-form.tsx`）。
 - `useState` による手書きフォームは禁止（検索ボックス等の単一入力を除く）。
 - 送信は Server Action を呼ぶ。フォームから `fetch` で API Route を叩かない。
 - Zod スキーマはフォームファイルにコロケーションしてよい。ただし**サーバー側（Server Action）でも必ず再検証する**。クライアント側の検証は UX のためであり、境界防御はサーバー側の責務。

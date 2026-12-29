@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
 import { CalendarCheck } from "lucide-react";
 import { getProjectById } from "../../actions";
-import { getLatestWbsByProjectId } from "@/app/wbs/[id]/actions/wbs-actions";
+import { getLatestWbsByProjectId } from "@/features/wbs/actions/wbs-actions";
 import { GanttClient } from "@/features/gantt/components/gantt-client";
 
 export default async function ProjectGanttPage({

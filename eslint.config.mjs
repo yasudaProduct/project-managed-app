@@ -21,13 +21,15 @@ const FEATURES_TO_APP_PATTERN = {
 
 // src/features の機能の一覧。基本的な機能から順に並べる。
 // 各機能は自分より前にある機能だけを参照できる（機能同士の循環を防ぐため）
-const FEATURES = ["phase", "assignee", "milestone", "assignee-gantt", "plan-change", "buffer", "evm", "task", "gantt", "task-scheduling"];
+const FEATURES = [
+  "user", "phase", "assignee", "milestone", "assignee-gantt",
+  "plan-change", "buffer", "import-job", "import-schedule",
+  "project-settings", "standing-work", "data-freshness", "progress-review", "task-delay", "evm",
+  "task", "gantt", "task-scheduling", "wbs",
+];
 
 // features への移行が済んでいない components。移行したら、ここから消す
-const UNMIGRATED_COMPONENTS = [
-  "auth/**", "header.tsx",
-  "settings/**", "standing-work/**", "wbs/**",
-];
+const UNMIGRATED_COMPONENTS = ["auth/**", "header.tsx", "settings/**"];
 
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),

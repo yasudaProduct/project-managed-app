@@ -3,8 +3,8 @@ export const dynamic = 'force-dynamic';
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
-import { getWbsAssignees } from "../actions/wbs-assignee-actions";
-import { columns } from "./columns";
+import { getWbsAssignees } from "@/features/assignee/actions/wbs-assignee-actions";
+import { columns } from "@/features/assignee/components/wbs-assignee-columns";
 
 export default async function WbsAssigneePage({
   params,

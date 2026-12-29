@@ -3,10 +3,10 @@ export const dynamic = 'force-dynamic';
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { columns } from "./columns";
+import { columns } from "@/features/wbs/components/wbs-columns";
 import { DataTable } from "@/components/data-table";
 import { getProjectById } from "../../actions";
-import { getWbsByProjectId } from "@/app/wbs/[id]/actions/wbs-actions";
+import { getWbsByProjectId } from "@/features/wbs/actions/wbs-actions";
 
 export default async function WbsPage({
   params,

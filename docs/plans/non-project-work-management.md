@@ -354,7 +354,7 @@ model SteadyWorkPlan {            // @@map("steady_work_plan")
 | domain | `Project`: `kind`（既定 `PROJECT`）・`category`（常設のみ。案件に付けると例外）・`isStanding()`。`src/domains/standing-work/steady-work-plan.ts`: 不変条件（`hours ≥ 0`、`validFrom ≤ validTo`）、`isActiveOn(date)`、`overlapsWith`、`assertNoOverlap`。`steady-work-allocation-service.ts`: 定常枠 → `DailyWorkAllocation[]`（`PER_DAY` は稼働日に固定値、`PER_MONTH` は月額を稼働可能時間比で按分。参画率は見ず rate=1 カレンダー、会社休日・全日休暇は 0）と、通常タスク分との日別マージ |
 | application | `ISteadyWorkPlanRepository`（`findByWbsId` / `findActiveByWbsIds(range)` は所属タスクの id・名前・担当者 id を伴う読み取りモデルを返す）。`IStandingWorkApplicationService`（定常タスク一覧・定常タスク追加・定常枠の作成/更新/削除。常設以外の WBS・担当者なしタスク・期間重複は `{ success: false, error }`）。`ProjectApplicationService.createProject` に `kind` / `category`。`TargetWbsInfo` に `projectKind` を追加し、`PortfolioApplicationService` と `NotificationEventDetector` は `PROJECT` のみ対象。`CrossWbsWorkloadService` / `AssigneeGanttService` は定常枠を持つタスクを枠で配分し（YOTEI 按分の対象から外して二重計上を防ぐ）、枠のみの担当者も行に出す。`DataFreshnessApplicationService` は枠の有効期間を予定期間に加える |
 | infrastructure | `SteadyWorkPlanRepository`（Prisma）。`ProjectRepository` / `TargetWbsQueryRepository` の種別マッピング。`EstimationAccuracyQueryRepository` / `DashboardQueryRepository` は `kind = PROJECT` に限定。DI 登録（`SYMBOL.ISteadyWorkPlanRepository`、`SYMBOL.IStandingWorkApplicationService`） |
-| UI | プロジェクト作成フォームに種別（作成時のみ）と分類（常設のみ）。一覧に種別列と `?kind=` フィルタ。`WbsManagementContent` は常設のとき **サマリー / リスト / 定常枠 / 担当者ガント / 設定** のみ表示（タブ構成は純粋関数 `getWbsTabs(kind)` に切り出してテスト）。定常枠パネル `src/components/standing-work/steady-work-plan-panel.tsx` と Server Action `src/app/wbs/[id]/actions/steady-work-plan-actions.ts` |
+| UI | プロジェクト作成フォームに種別（作成時のみ）と分類（常設のみ）。一覧に種別列と `?kind=` フィルタ。`WbsManagementContent` は常設のとき **サマリー / リスト / 定常枠 / 担当者ガント / 設定** のみ表示（タブ構成は純粋関数 `getWbsTabs(kind)` に切り出してテスト）。定常枠パネル `src/features/standing-work/components/steady-work-plan-panel.tsx` と Server Action `src/features/standing-work/actions/steady-work-plan-actions.ts` |
 
 ### 11.4 テスト計画
 
@@ -362,7 +362,7 @@ model SteadyWorkPlan {            // @@map("steady_work_plan")
 |---|---|
 | domain | `src/__tests__/domains/project/project.test.ts`（種別・分類の不変条件）、`src/__tests__/domains/standing-work/steady-work-plan.test.ts`、`steady-work-allocation-service.test.ts`（稼働日のみ・休日/全日休暇 0・月按分・有効期間の端・通常タスクとのマージ） |
 | application | `src/__tests__/applications/standing-work/standing-work-application-service.test.ts`、既存の `cross-wbs-workload-service.test.ts` / `assignee-gantt.service.test.ts` / `portfolio-application-service.test.ts` / `notification-event-detector.test.ts` / `data-freshness-application-service.test.ts` / `project-application-service.test.ts` への追加 |
-| UI | `src/__tests__/app/wbs/[id]/actions/steady-work-plan-actions.test.ts`、`src/__tests__/app/projects/actions.test.ts`、`src/__tests__/components/wbs/wbs-tabs.test.ts`、`src/__tests__/components/standing-work/steady-work-plan-panel.test.tsx` |
+| UI | `src/__tests__/features/standing-work/actions/steady-work-plan-actions.test.ts`、`src/__tests__/app/projects/actions.test.ts`、`src/__tests__/features/wbs/utils/wbs-tabs.test.ts`、`src/__tests__/features/standing-work/components/steady-work-plan-panel.test.tsx` |
 | 統合 | `src/__integration_tests__/infrastructures/standing-work/steady-work-plan-repository.test.ts`（往復・範囲交差・タスク削除時のカスケード） |
 
 ### 11.5 実装状況（2026-11-03）

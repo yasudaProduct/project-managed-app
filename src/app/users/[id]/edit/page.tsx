@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { UserForm } from "@/app/users/user-form";
-import { getUserById } from "@/app/users/actions";
+import { UserForm } from "@/features/user/components/user-form";
+import { getUserById } from "@/features/user/actions/user-actions";
 
 export default async function EditUserPage({
   params,

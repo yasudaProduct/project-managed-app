@@ -2,9 +2,9 @@ export const dynamic = 'force-dynamic';
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getUsers } from "@/app/users/actions";
+import { getUsers } from "@/features/user/actions/user-actions";
 import { DataTable } from "@/components/data-table";
-import { columns } from "@/app/users/columns";
+import { columns } from "@/features/user/components/user-columns";
 
 export default async function UsersPage() {
   const users = await getUsers();

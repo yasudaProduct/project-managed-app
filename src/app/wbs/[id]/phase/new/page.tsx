@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { getWbsById } from "@/app/wbs/[id]/actions/wbs-actions";
-import { NewWbsPhaseForm } from "./new-wbs-phase-form";
+import { getWbsById } from "@/features/wbs/actions/wbs-actions";
+import { NewWbsPhaseForm } from "@/features/phase/components/new-wbs-phase-form";
 
 export default async function NewWbsPhasePage({
   params,
