@@ -16,7 +16,7 @@ import { WbsEvmRepository } from '@/infrastructures/evm/wbs-evm-repository';
 import { PlanChangeRepository } from '@/infrastructures/plan-change/plan-change-repository';
 import { TaskRepository } from '@/infrastructures/task/task-repository';
 import { WbsQueryRepository } from '@/infrastructures/wbs/wbs-query-repository';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * 計画変更の記録のリポジトリ（docs/specs/15-buffer.md 8章・15章）。

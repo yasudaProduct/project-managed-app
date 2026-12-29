@@ -301,4 +301,4 @@ isOverRateCapacity = rateJudgedHours > rateAllowedHours
 | DTOマッパー（派生指標・`rateBasis`） | `src/__tests__/applications/assignee-gantt/workload-data-mapper.test.ts` |
 | WBS単位 Server Action（`includeOtherWbs`分岐） | `src/__tests__/app/wbs/[id]/assignee-gantt/assignee-gantt-actions.test.ts` |
 | 横断 Server Action | `src/__tests__/app/assignee-gantt/actions.test.ts` |
-| 統合テスト | `src/__integration_tests__/assignee-gantt/assignee-gantt.integration.test.ts` |
+| 統合テスト | `src/__integration_tests__/applications/assignee-gantt/assignee-gantt.integration.test.ts` |

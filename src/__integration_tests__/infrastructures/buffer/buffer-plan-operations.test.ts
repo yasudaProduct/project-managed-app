@@ -16,7 +16,7 @@ import { WbsEvmRepository } from '@/infrastructures/evm/wbs-evm-repository';
 import { PlanChangeRepository } from '@/infrastructures/plan-change/plan-change-repository';
 import { TaskRepository } from '@/infrastructures/task/task-repository';
 import { WbsQueryRepository } from '@/infrastructures/wbs/wbs-query-repository';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * 確定後のバッファの操作の保存（docs/specs/15-buffer.md 7章・15章）。

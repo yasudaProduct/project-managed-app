@@ -1,8 +1,7 @@
-// filepath: /Users/yuta/Develop/project-managed-app/src/__integration_tests__/applications/project-application-service.test.ts
 import { ProjectApplicationService } from '@/applications/project/project-application-service';
 import { ProjectRepository } from '@/infrastructures/project/project-repository';
 import { WbsRepository } from '@/infrastructures/wbs/wbs-repository';
-import { cleanupTestData, testIds } from '../helpers';
+import { cleanupTestData, testIds } from '../../helpers';
 
 describe('ProjectApplicationService Integration Tests', () => {
   let projectApplicationService: ProjectApplicationService;

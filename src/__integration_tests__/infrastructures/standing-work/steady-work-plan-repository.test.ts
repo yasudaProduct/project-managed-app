@@ -1,6 +1,6 @@
 import { SteadyWorkPlanRepository } from '@/infrastructures/standing-work/steady-work-plan-repository';
 import { SteadyWorkPlan } from '@/domains/standing-work/steady-work-plan';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * 定常枠リポジトリ（docs/plans/non-project-work-management.md §11.3）。

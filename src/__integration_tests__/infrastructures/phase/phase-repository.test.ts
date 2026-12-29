@@ -1,6 +1,5 @@
-// filepath: /Users/yuta/Develop/project-managed-app/src/__integration_tests__/infrastructures/phase-repository.test.ts
 import { PhaseRepository } from '@/infrastructures/phase/phase-repository';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 describe('PhaseRepository Integration Tests', () => {
   let phaseRepository: PhaseRepository;
