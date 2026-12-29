@@ -5,7 +5,7 @@ import type { IWbsEvmRepository } from '@/applications/evm/iwbs-evm-repository';
 import { WbsSyncApplicationService } from '@/applications/wbs-sync/wbs-sync-application-service';
 import { GeppoImportApplicationService } from '@/applications/geppo-import/geppo-import-application-service';
 import type { IExcelWbsRepository } from '@/applications/wbs-sync/iexcel-wbs-repository';
-import type { IGeppoRepository } from '@/applications/geppo/repositories/igeppo-repository';
+import type { IGeppoRepository } from '@/applications/geppo/igeppo-repository';
 import type { IWorkRecordApplicationService } from '@/applications/work-record/work-record-application-service';
 import type { IProjectMappingService } from '@/applications/geppo-import/iproject-mapping-service';
 import type { IUserMappingService } from '@/applications/geppo-import/iuser-mapping-service';

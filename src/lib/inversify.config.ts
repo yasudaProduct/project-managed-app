@@ -22,9 +22,9 @@ import { Container } from "inversify";
 import { IPhaseApplicationService, PhaseApplicationService } from "@/applications/phase/phase-application-service";
 import { IQueryBus } from "@/applications/shared/cqrs/base-classes";
 import { QueryBus } from "@/applications/shared/query-bus/query-bus";
-import { GetDashboardStatsHandler } from "@/applications/dashboard/queries/get-dashboard-stats/get-dashboard-stats.handler";
-import { GetDashboardStatsQuery } from "@/applications/dashboard/queries/get-dashboard-stats/get-dashboard-stats.query";
-import type { IDashboardQueryRepository } from "@/applications/dashboard/repositories/idashboard-query-repository";
+import { GetDashboardStatsHandler } from "@/applications/dashboard/get-dashboard-stats-handler";
+import { GetDashboardStatsQuery } from "@/applications/dashboard/get-dashboard-stats-query";
+import type { IDashboardQueryRepository } from "@/applications/dashboard/idashboard-query-repository";
 import { DashboardQueryRepository } from "@/infrastructures/dashboard/dashboard-query-repository";
 import { GetWbsSummaryHandler } from "@/applications/wbs/query/get-wbs-summary-handler";
 import { GetWbsSummaryQuery } from "@/applications/wbs/query/get-wbs-summary-query";
@@ -40,14 +40,14 @@ import { AuthRepository } from "@/infrastructures/auth/auth-repository";
 // Geppo関連
 import type { IGeppoApplicationService } from "@/applications/geppo/geppo-application-service";
 import { GeppoApplicationService } from "@/applications/geppo/geppo-application-service";
-import type { IGeppoRepository } from "@/applications/geppo/repositories/igeppo-repository";
+import type { IGeppoRepository } from "@/applications/geppo/igeppo-repository";
 import { GeppoRepository } from "@/infrastructures/geppo/geppo-repository";
 import { IUserRepository } from "@/applications/user/iuser-repository";
 import { UserRepository } from "@/infrastructures/user/user-repository";
 import { IUserApplicationService, UserApplicationService } from "@/applications/user/user-application-service";
 
 // Work Records関連
-import type { IWorkRecordRepository } from "@/applications/work-record/repositories/iwork-record-repository";
+import type { IWorkRecordRepository } from "@/applications/work-record/iwork-record-repository";
 import { WorkRecordRepository } from "@/infrastructures/work-record/work-record-repository";
 import type { IWorkRecordApplicationService } from "@/applications/work-record/work-record-application-service";
 import { WorkRecordApplicationService } from "@/applications/work-record/work-record-application-service";
