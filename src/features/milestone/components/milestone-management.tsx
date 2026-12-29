@@ -19,7 +19,7 @@ import {
   type MilestoneForecastStatus,
 } from "@/types/milestone";
 import { MilestoneModal } from "./milestone-modal";
-import { deleteMilestone } from "@/app/wbs/[id]/actions/milestone-actions";
+import { deleteMilestone } from "@/features/milestone/actions/milestone-actions";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Edit, Trash2, Target, Calendar, Clock } from "lucide-react";
 import {

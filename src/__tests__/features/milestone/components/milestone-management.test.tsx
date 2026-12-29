@@ -1,10 +1,10 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import MilestoneManagement from "@/components/milestone/milestone-management";
+import MilestoneManagement from "@/features/milestone/components/milestone-management";
 import type { MilestoneForecastDto } from "@/applications/milestone/milestone-application-service";
 
-jest.mock("@/app/wbs/[id]/actions/milestone-actions", () => ({
+jest.mock("@/features/milestone/actions/milestone-actions", () => ({
   deleteMilestone: jest.fn(),
   createMilestone: jest.fn(),
   updateMilestone: jest.fn(),

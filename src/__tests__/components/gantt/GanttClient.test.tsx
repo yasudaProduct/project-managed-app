@@ -21,7 +21,7 @@ jest.mock("@/features/task/actions/wbs-task-actions", () => ({
   updateTask: jest.fn(),
   deleteTask: jest.fn(),
 }));
-jest.mock("@/app/wbs/[id]/actions/milestone-actions", () => ({
+jest.mock("@/features/milestone/actions/milestone-actions", () => ({
   updateMilestone: jest.fn(),
   deleteMilestone: jest.fn(),
 }));
@@ -124,7 +124,7 @@ import {
   getPhases,
   getAssigneeOptions,
 } from "@/app/wbs/[id]/gantt/actions";
-import { deleteMilestone } from "@/app/wbs/[id]/actions/milestone-actions";
+import { deleteMilestone } from "@/features/milestone/actions/milestone-actions";
 import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
 import { createTask, deleteTask } from "@/features/task/actions/wbs-task-actions";
 import { toast } from "@/hooks/use-toast";

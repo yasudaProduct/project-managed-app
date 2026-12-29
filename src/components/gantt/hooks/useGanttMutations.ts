@@ -8,7 +8,7 @@ import {
 import {
   updateMilestone,
   deleteMilestone,
-} from "@/app/wbs/[id]/actions/milestone-actions";
+} from "@/features/milestone/actions/milestone-actions";
 import {
   createGanttDependency,
   deleteGanttDependency,

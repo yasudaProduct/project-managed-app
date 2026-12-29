@@ -8,7 +8,7 @@ jest.mock("@/features/task/actions/wbs-task-actions", () => ({
   updateTask: jest.fn(),
   deleteTask: jest.fn(),
 }));
-jest.mock("@/app/wbs/[id]/actions/milestone-actions", () => ({
+jest.mock("@/features/milestone/actions/milestone-actions", () => ({
   updateMilestone: jest.fn(),
   deleteMilestone: jest.fn(),
 }));
@@ -26,7 +26,7 @@ import {
 import {
   updateMilestone,
   deleteMilestone,
-} from "@/app/wbs/[id]/actions/milestone-actions";
+} from "@/features/milestone/actions/milestone-actions";
 import {
   createGanttDependency,
   deleteGanttDependency,

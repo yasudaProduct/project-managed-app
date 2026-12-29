@@ -51,7 +51,7 @@ import {
   createMilestone,
   updateMilestone,
   deleteMilestone,
-} from "@/app/wbs/[id]/actions/milestone-actions";
+} from "@/features/milestone/actions/milestone-actions";
 import { toast } from "@/hooks/use-toast";
 import { Trash2, Calendar } from "lucide-react";
 

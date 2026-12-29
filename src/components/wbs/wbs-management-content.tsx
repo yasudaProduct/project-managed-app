@@ -24,7 +24,7 @@ import { BufferSettings } from "@/components/wbs/buffer-settings";
 import { WbsImportScheduleSettings } from "@/components/wbs/wbs-import-schedule-settings";
 import { ProjectInfoCard } from "@/components/wbs/project-info-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import MilestoneManagement from "@/components/milestone/milestone-management";
+import MilestoneManagement from "@/features/milestone/components/milestone-management";
 import { WbsSummaryTables } from "@/components/wbs/wbs-summary-tables";
 import { AssigneeGanttChart } from "@/app/wbs/[id]/assignee-gantt/assignee-gantt-chart";
 import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
