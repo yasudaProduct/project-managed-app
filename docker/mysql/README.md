@@ -4,9 +4,11 @@
 
 ## ファイル構成
 
-- `compose.mysql.yml` - MySQL用のDocker Compose設定
+- `docker/mysql/compose.mysql.yml` - MySQL用のDocker Compose設定
 - `prisma/schema.mysql.prisma` - MySQL用のPrismaスキーマ
-- `mysql/init/` - MySQL初期化スクリプト
+- `docker/mysql/init/` - MySQL初期化スクリプト
+
+コマンドはすべてリポジトリのルートで実行します。
 
 ## 環境変数設定
 
@@ -30,7 +32,7 @@ npm run mysql:setup
 # MySQL用compose.ymlを使用してコンテナを起動
 npm run mysql:start
 # または
-docker compose -f compose.mysql.yml up -d
+docker compose -f docker/mysql/compose.mysql.yml up -d
 
 # シードデータのみ投入
 npm run mysql:seed

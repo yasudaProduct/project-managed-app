@@ -15,8 +15,8 @@ export GEPPO_DATABASE_URL="mysql://test_user:test_password@localhost:3307/projec
 echo "📦 MySQLコンテナの状態を確認しています..."
 if ! docker ps | grep -q project-managed-mysql-test; then
     echo "🔄 MySQLコンテナを起動しています..."
-    docker compose -f compose.mysql.yml up -d db-test
-    
+    docker compose -f docker/mysql/compose.mysql.yml up -d db-test
+
     # MySQLの起動を待機
     echo "⏳ MySQLの起動を待機しています..."
     sleep 10
@@ -47,11 +47,11 @@ fi
 # echo "   ↳ 既存テーブルがある場合は削除して再作成します"
 
 # 外部SQLファイルを実行
-if [ -f "mysql/init/create-geppo-table.sql" ]; then
-    docker exec -i project-managed-mysql-test mysql -u test_user -ptest_password project_managed_test < mysql/init/create-geppo-table.sql
+if [ -f "docker/mysql/init/create-geppo-table.sql" ]; then
+    docker exec -i project-managed-mysql-test mysql -u test_user -ptest_password project_managed_test < docker/mysql/init/create-geppo-table.sql
     echo "✅ geppoテーブルが作成されました（外部SQLファイルから）"
 else
-    echo "❌ SQLファイルが見つかりません: mysql/init/create-geppo-table.sql"
+    echo "❌ SQLファイルが見つかりません: docker/mysql/init/create-geppo-table.sql"
     exit 1
 fi
 
@@ -60,11 +60,11 @@ fi
 # echo "   ↳ 既存テーブルがある場合は削除して再作成します"
 
 # 外部SQLファイルを実行
-# if [ -f "mysql/init/create-wbs-table.sql" ]; then
-#     docker exec -i project-managed-mysql-test mysql -u test_user -ptest_password project_managed_test < mysql/init/create-wbs-table.sql
+# if [ -f "docker/mysql/init/create-wbs-table.sql" ]; then
+#     docker exec -i project-managed-mysql-test mysql -u test_user -ptest_password project_managed_test < docker/mysql/init/create-wbs-table.sql
 #     echo "✅ wbsテーブルが作成されました（外部SQLファイルから）"
 # else
-#     echo "❌ SQLファイルが見つかりません: mysql/init/create-wbs-table.sql"
+#     echo "❌ SQLファイルが見つかりません: docker/mysql/init/create-wbs-table.sql"
 #     exit 1
 # fi
 
@@ -80,4 +80,4 @@ echo "   mysql -h localhost -P 3307 -u test_user -ptest_password project_managed
 echo "   > SELECT * FROM geppo;"
 echo ""
 echo "🐳 MySQLコンテナを停止する場合:"
-echo "   docker compose -f compose.mysql.yml down" 
+echo "   docker compose -f docker/mysql/compose.mysql.yml down"

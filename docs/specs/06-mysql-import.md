@@ -154,9 +154,9 @@ executeImport(options: GeppoImportOptions): Promise<GeppoImportResult>
 
 | 対象         | MySQL側キー              | 本システム側               | 一致条件                                                         | サービス                                                                                     |
 | ------------ | ------------------------ | -------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| ユーザー     | `geppo.MEMBER_ID`        | `users.id` / `users.email` | `id` の完全一致 **または** `email` が `MEMBER_ID` で始まる       | [`UserMappingService`](../../src/infrastructures/geppo-import/user-mapping.service.ts)       |
-| プロジェクト | `geppo.PROJECT_ID`       | `wbs.name`                 | 完全一致                                                         | [`ProjectMappingService`](../../src/infrastructures/geppo-import/project-mapping.service.ts) |
-| タスク       | (`PROJECT_ID`, `WBS_NO`) | `Task.taskNo`              | プロジェクトで解決したWBSスコープ内で `taskNo === WBS_NO` の一致 | [`TaskMappingService`](../../src/infrastructures/geppo-import/task-mapping.service.ts)       |
+| ユーザー     | `geppo.MEMBER_ID`        | `users.id` / `users.email` | `id` の完全一致 **または** `email` が `MEMBER_ID` で始まる       | [`UserMappingService`](../../src/infrastructures/geppo-import/user-mapping-service.ts)       |
+| プロジェクト | `geppo.PROJECT_ID`       | `wbs.name`                 | 完全一致                                                         | [`ProjectMappingService`](../../src/infrastructures/geppo-import/project-mapping-service.ts) |
+| タスク       | (`PROJECT_ID`, `WBS_NO`) | `Task.taskNo`              | プロジェクトで解決したWBSスコープ内で `taskNo === WBS_NO` の一致 | [`TaskMappingService`](../../src/infrastructures/geppo-import/task-mapping-service.ts)       |
 
 - タスクマッピングの複合キーは `buildTaskMapKey(projectId, wbsNo)`（= `"<projectId>::<wbsNo>"`）で構築する。
 - ユーザーがマッピングできないレコードは **変換時にスキップ**される（バリデーションでもエラー化される）。
@@ -235,7 +235,7 @@ for day in 1..31:
 
 ### 4.7 Geppoデータの検索（リポジトリ）
 
-[`GeppoPrismaRepository.searchWorkEntries`](../../src/infrastructures/geppo/geppo-prisma.repository.ts#L25) は `geppoPrisma.geppo` に対し以下を行う。
+[`GeppoRepository.searchWorkEntries`](../../src/infrastructures/geppo/geppo-repository.ts#L25) は `geppoPrisma.geppo` に対し以下を行う。
 
 - `PROJECT_ID` / `MEMBER_ID` の等価フィルタ
 - `dateFrom` / `dateTo`（Date）を `YYYYMM` 文字列へ変換し、`GEPPO_YYYYMM` の範囲（`gte`/`lte`）でフィルタ
@@ -250,7 +250,7 @@ for day in 1..31:
 
 実行サービス: [`WbsSyncApplicationService`](../../src/applications/wbs-sync/wbs-sync-application-service.ts)
 
-MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/sync/ExcelWbsRepository.ts)（`geppoPrisma.wbs` を参照）から取得し、本システムのWBSタスクへ取り込む。Excelデータは **WBS名（`wbs.name` = `PROJECT_ID`）** をキーに取得する。
+MySQLの `wbs` テーブルを [`ExcelWbsRepository`](../../src/infrastructures/sync/excel-wbs-repository.ts)（`geppoPrisma.wbs` を参照）から取得し、本システムのWBSタスクへ取り込む。Excelデータは **WBS名（`wbs.name` = `PROJECT_ID`）** をキーに取得する。
 
 画面の流れは、モードを選ぶ → プレビューを確認する → 実行する、の順。プレビューを通らずに取り込む経路はない。
 
@@ -471,7 +471,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
                                          │ geppoPrisma（GEPPO_DATABASE_URL）
                 ┌────────────────────────┼────────────────────────┐
                 │                        │                          │
-        GeppoPrismaRepository     ExcelWbsRepository                │
+        GeppoRepository           ExcelWbsRepository                │
                 │                        │                          │
                 ▼                        ▼                          │
    GeppoImportApplicationService   WbsSyncApplicationService        │
@@ -504,11 +504,11 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | `ConfirmedWbsImportRepository`  | `src/infrastructures/sync/confirmed-wbs-import-repository.ts`       | 確定後の取り込みを1つのトランザクションで書き込む |
 | `ImportJobApplicationService`   | `src/applications/import-job/import-job-application-service.ts`     | インポートジョブの状態遷移・進捗管理      |
 | `WorkRecordApplicationService`  | `src/applications/work-record/work-record-application-service.ts`   | 作業記録の一括作成・upsert・範囲削除      |
-| `UserMappingService`            | `src/infrastructures/geppo-import/user-mapping.service.ts`          | 要員ID → ユーザーのマッピング             |
-| `ProjectMappingService`         | `src/infrastructures/geppo-import/project-mapping.service.ts`       | プロジェクトID → WBSのマッピング          |
-| `TaskMappingService`            | `src/infrastructures/geppo-import/task-mapping.service.ts`          | (PROJECT_ID, WBS_NO) → タスクのマッピング |
-| `GeppoPrismaRepository`         | `src/infrastructures/geppo/geppo-prisma.repository.ts`              | MySQL `geppo` の検索・接続確認            |
-| `ExcelWbsRepository`            | `src/infrastructures/sync/ExcelWbsRepository.ts`                    | MySQL `wbs` の取得                        |
+| `UserMappingService`            | `src/infrastructures/geppo-import/user-mapping-service.ts`          | 要員ID → ユーザーのマッピング             |
+| `ProjectMappingService`         | `src/infrastructures/geppo-import/project-mapping-service.ts`       | プロジェクトID → WBSのマッピング          |
+| `TaskMappingService`            | `src/infrastructures/geppo-import/task-mapping-service.ts`          | (PROJECT_ID, WBS_NO) → タスクのマッピング |
+| `GeppoRepository`               | `src/infrastructures/geppo/geppo-repository.ts`                     | MySQL `geppo` の検索・接続確認            |
+| `ExcelWbsRepository`            | `src/infrastructures/sync/excel-wbs-repository.ts`                  | MySQL `wbs` の取得                        |
 | `geppoPrisma`                   | `src/lib/prisma/geppo.ts`                                           | Geppo月報用 Prisma クライアント（MySQL）  |
 
 ### DI登録シンボル

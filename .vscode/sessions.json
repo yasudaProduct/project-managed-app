@@ -51,7 +51,7 @@
         "color": "terminal.ansiGreen",
         "commands": [
           "echo npm run mysql:setup",
-          "docker compose -f compose.mysql.yml up -d db-test"
+          "docker compose -f docker/mysql/compose.mysql.yml up -d db-test"
         ]
       }
     ]

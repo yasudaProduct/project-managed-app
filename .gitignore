@@ -43,6 +43,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+prisma/data/users-i.ts
+# 移動前のパス。手元に残っているファイルを誤ってコミットしないために残す
 src/data/users-i.ts
 logs/
 
