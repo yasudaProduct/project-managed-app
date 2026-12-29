@@ -299,6 +299,6 @@ isOverRateCapacity = rateJudgedHours > rateAllowedHours
 | 単一WBSアプリサービス | `src/__tests__/applications/assignee-gantt/assignee-gantt.service.test.ts` |
 | 横断アプリサービス（対象WBS解決・合算・ハイブリッドRバッジ） | `src/__tests__/applications/cross-wbs-workload/cross-wbs-workload-service.test.ts` |
 | DTOマッパー（派生指標・`rateBasis`） | `src/__tests__/applications/assignee-gantt/workload-data-mapper.test.ts` |
-| WBS単位 Server Action（`includeOtherWbs`分岐） | `src/__tests__/actions/assignee-gantt-actions.test.ts` |
-| 横断 Server Action | `src/__tests__/actions/cross-project-assignee-gantt-actions.test.ts` |
+| WBS単位 Server Action（`includeOtherWbs`分岐） | `src/__tests__/app/wbs/[id]/assignee-gantt/assignee-gantt-actions.test.ts` |
+| 横断 Server Action | `src/__tests__/app/assignee-gantt/actions.test.ts` |
 | 統合テスト | `src/__integration_tests__/assignee-gantt/assignee-gantt.integration.test.ts` |
