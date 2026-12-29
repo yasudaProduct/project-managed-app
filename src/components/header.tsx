@@ -54,7 +54,7 @@ export function Header() {
         import("@/app/projects/actions").then(({ getProjectById }) =>
           getProjectById(projectId)
         ),
-        import("@/app/wbs/[id]/actions/wbs-actions").then(
+        import("@/features/wbs/actions/wbs-actions").then(
           ({ getLatestWbsByProjectId }) => getLatestWbsByProjectId(projectId)
         ),
       ])
@@ -68,7 +68,7 @@ export function Header() {
 
             // WBSが存在する場合はタスクサマリーも取得
             if (wbsData?.id) {
-              import("@/app/wbs/[id]/actions/wbs-summary-actions").then(
+              import("@/features/wbs/actions/wbs-summary-actions").then(
                 ({ getWbsTaskSummary }) => {
                   getWbsTaskSummary(wbsData.id).then((summaryData) => {
                     if (summaryData) {

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
-import { ProjectInfoCard } from "@/components/wbs/project-info-card";
+import { ProjectInfoCard } from "@/features/wbs/components/project-info-card";
 
 const confirmed: EvmBufferStatus = {
   status: "CONFIRMED",

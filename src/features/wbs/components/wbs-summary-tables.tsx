@@ -12,7 +12,7 @@ import {
 import { Layers, Users, Download } from "lucide-react";
 import { MonthlyAssigneeSummary } from "./monthly-assignee-summary";
 import { MonthlyPhaseSummary } from "./monthly-phase-summary";
-import { useWbsSummary } from "@/hooks/use-wbs-summary";
+import { useWbsSummary } from "@/features/wbs/hooks/use-wbs-summary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +45,7 @@ import { Copy } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import SummaryDisplaySettings, {
   SummaryDisplaySettingColumn,
-} from "@/components/wbs/summary-display-settings";
+} from "@/features/wbs/components/summary-display-settings";
 import {
   SummaryColumnSettings,
   ToggleableSummaryColumn,

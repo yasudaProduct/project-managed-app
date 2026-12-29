@@ -10,7 +10,7 @@ import {
     getAllTagNames,
     addWbsTag,
     removeWbsTag,
-} from "@/app/wbs/[id]/actions/wbs-tag-actions";
+} from "@/features/wbs/actions/wbs-tag-actions";
 
 type WbsTagInputProps = {
     wbsId: number;

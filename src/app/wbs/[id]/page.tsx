@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { getWbsById } from "@/app/wbs/[id]/actions/wbs-actions";
+import { getWbsById } from "@/features/wbs/actions/wbs-actions";
 import { getProjectById } from "@/app/projects/actions";
 import { getWbsPhases } from "@/features/phase/actions/wbs-phase-actions";
 import { getWbsAssignees } from "@/features/assignee/actions/assignee-actions";
@@ -15,7 +15,7 @@ import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change
 import { getProjectSettings } from "@/features/project-settings/actions/project-settings-actions";
 import { getWbsImportSchedule } from "@/features/import-schedule/actions/wbs-import-schedule-actions";
 import { listSteadyWorkTasks } from "@/features/standing-work/actions/steady-work-plan-actions";
-import { WbsManagementContent } from "@/components/wbs/wbs-management-content";
+import { WbsManagementContent } from "@/features/wbs/components/wbs-management-content";
 
 export default async function WbsManagementPage({
   params,

@@ -22,15 +22,15 @@ import { TaskModal } from "@/features/task/components/task-modal";
 import { ProjectSettings } from "@/features/project-settings/components/project-settings";
 import { BufferSettings } from "@/features/project-settings/components/buffer-settings";
 import { WbsImportScheduleSettings } from "@/features/import-schedule/components/wbs-import-schedule-settings";
-import { ProjectInfoCard } from "@/components/wbs/project-info-card";
+import { ProjectInfoCard } from "@/features/wbs/components/project-info-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MilestoneManagement from "@/features/milestone/components/milestone-management";
-import { WbsSummaryTables } from "@/components/wbs/wbs-summary-tables";
+import { WbsSummaryTables } from "@/features/wbs/components/wbs-summary-tables";
 import { AssigneeGanttChart } from "@/features/assignee-gantt/components/assignee-gantt-chart";
 import WbsImportJobButtons from "@/features/import-job/components/wbs-import-job-buttons";
 import { TaskTableViewPage } from "@/features/task/components/task-table-view";
 import { EvmDashboard } from "@/features/evm/components/evm-dashboard";
-import { WbsTagInput } from "@/components/wbs/wbs-tag-input";
+import { WbsTagInput } from "@/features/wbs/components/wbs-tag-input";
 import { SchedulingWorkbench } from "@/features/task-scheduling/components/scheduling-workbench";
 import type { ProjectStatus, WbsTask, Milestone } from "@/types/wbs";
 import type { ProgressMeasurementMethod } from "@/types/progress-measurement";
@@ -46,7 +46,7 @@ import type { WbsImportScheduleDto } from "@/types/import-schedule";
 import type { ProjectKind, StandingCategory } from "@/types/project";
 import type { SteadyWorkTaskDto } from "@/types/steady-work-plan";
 import { SteadyWorkPlanPanel } from "@/features/standing-work/components/steady-work-plan-panel";
-import { getWbsTabs, resolveWbsTab } from "@/components/wbs/wbs-tabs";
+import { getWbsTabs, resolveWbsTab } from "@/features/wbs/utils/wbs-tabs";
 
 type WbsManagementContentProps = {
   wbsId: number;

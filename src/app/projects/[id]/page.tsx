@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
 import { getProjectById } from "../actions";
-import { getLatestWbsByProjectId } from "@/app/wbs/[id]/actions/wbs-actions";
+import { getLatestWbsByProjectId } from "@/features/wbs/actions/wbs-actions";
 import { getWbsPhases } from "@/features/phase/actions/wbs-phase-actions";
 import { getWbsAssignees } from "@/features/assignee/actions/assignee-actions";
 import { getTaskAll } from "@/features/task/actions/wbs-task-actions";
@@ -20,7 +20,7 @@ import { getWbsImportSchedule } from "@/features/import-schedule/actions/wbs-imp
 import { listSteadyWorkTasks } from "@/features/standing-work/actions/steady-work-plan-actions";
 import { Badge } from "@/components/ui/badge";
 import { getProjectStatusName } from "@/utils/utils";
-import { WbsManagementContent } from "@/components/wbs/wbs-management-content";
+import { WbsManagementContent } from "@/features/wbs/components/wbs-management-content";
 
 export default async function ProjectPage({
   params,

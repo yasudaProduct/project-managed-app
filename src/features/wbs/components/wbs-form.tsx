@@ -15,7 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { createWbs, updateWbs } from "@/app/wbs/[id]/actions/wbs-actions";
+import { createWbs, updateWbs } from "@/features/wbs/actions/wbs-actions";
 import { toast } from "@/hooks/use-toast";
 
 const formSchema = z.object({

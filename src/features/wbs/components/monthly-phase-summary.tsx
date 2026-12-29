@@ -20,10 +20,10 @@ import {
   copyMonthlyPhaseSummaryToClipboard,
   exportMonthlyPhaseSummary,
 } from "@/utils/export-table";
-import MonthlySummaryTable, { SummaryCell } from "@/components/wbs/monthly-summary-table";
+import MonthlySummaryTable, { SummaryCell } from "@/features/wbs/components/monthly-summary-table";
 import SummaryDisplaySettings, {
   SummaryDisplaySettingColumn,
-} from "@/components/wbs/summary-display-settings";
+} from "@/features/wbs/components/summary-display-settings";
 
 interface MonthlyPhaseSummaryProps {
   monthlyData: MonthlyPhaseSummaryData;

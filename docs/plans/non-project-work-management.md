@@ -362,7 +362,7 @@ model SteadyWorkPlan {            // @@map("steady_work_plan")
 |---|---|
 | domain | `src/__tests__/domains/project/project.test.ts`（種別・分類の不変条件）、`src/__tests__/domains/standing-work/steady-work-plan.test.ts`、`steady-work-allocation-service.test.ts`（稼働日のみ・休日/全日休暇 0・月按分・有効期間の端・通常タスクとのマージ） |
 | application | `src/__tests__/applications/standing-work/standing-work-application-service.test.ts`、既存の `cross-wbs-workload-service.test.ts` / `assignee-gantt.service.test.ts` / `portfolio-application-service.test.ts` / `notification-event-detector.test.ts` / `data-freshness-application-service.test.ts` / `project-application-service.test.ts` への追加 |
-| UI | `src/__tests__/features/standing-work/actions/steady-work-plan-actions.test.ts`、`src/__tests__/app/projects/actions.test.ts`、`src/__tests__/components/wbs/wbs-tabs.test.ts`、`src/__tests__/features/standing-work/components/steady-work-plan-panel.test.tsx` |
+| UI | `src/__tests__/features/standing-work/actions/steady-work-plan-actions.test.ts`、`src/__tests__/app/projects/actions.test.ts`、`src/__tests__/features/wbs/utils/wbs-tabs.test.ts`、`src/__tests__/features/standing-work/components/steady-work-plan-panel.test.tsx` |
 | 統合 | `src/__integration_tests__/infrastructures/standing-work/steady-work-plan-repository.test.ts`（往復・範囲交差・タスク削除時のカスケード） |
 
 ### 11.5 実装状況（2026-11-03）

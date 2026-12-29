@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import MonthlySummaryTable, {
   SummaryCell,
-} from '@/components/wbs/monthly-summary-table';
+} from '@/features/wbs/components/monthly-summary-table';
 
 describe('MonthlySummaryTable - 列の表示切替', () => {
   const cell: SummaryCell = {

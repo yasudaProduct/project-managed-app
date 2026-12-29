@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
-import { MonthlyPhaseSummary } from '@/components/wbs/monthly-phase-summary';
+import { MonthlyPhaseSummary } from '@/features/wbs/components/monthly-phase-summary';
 import { MonthlyPhaseSummary as MonthlyPhaseSummaryData } from '@/applications/wbs/query/wbs-summary-result';
 
 describe('MonthlyPhaseSummary - 見通し計算統一化', () => {

@@ -41,11 +41,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MonthlySummaryTable, {
   SummaryCell,
-} from "@/components/wbs/monthly-summary-table";
+} from "@/features/wbs/components/monthly-summary-table";
 import { useState } from "react";
 import SummaryDisplaySettings, {
   SummaryDisplaySettingColumn,
-} from "@/components/wbs/summary-display-settings";
+} from "@/features/wbs/components/summary-display-settings";
 
 interface MonthlyAssigneeSummaryProps {
   monthlyData: MonthlyAssigneeSummaryData;

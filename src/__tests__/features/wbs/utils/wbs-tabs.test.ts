@@ -1,4 +1,4 @@
-import { getWbsTabs, resolveWbsTab } from "@/components/wbs/wbs-tabs";
+import { getWbsTabs, resolveWbsTab } from "@/features/wbs/utils/wbs-tabs";
 
 /**
  * WBS 画面のタブ構成（docs/plans/non-project-work-management.md §6.6, §11.3）。

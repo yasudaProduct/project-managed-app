@@ -74,7 +74,7 @@ P1 の多くは、戻り値の統一やレスポンス標準といった **P2 �
 
 | # | ファイル | 移管先 | 必要な準備 |
 |---|---|---|---|
-| 1 | [wbs-actions.ts](../../src/app/wbs/[id]/actions/wbs-actions.ts) | `WbsApplicationService`（`IWbsRepository` / `IWbsAssigneeRepository` / `IPhaseRepository` 既存） | wbs / wbsPhase / wbsAssignee は既存 IF で対応可。**wbsBuffer の取得 IF を新設**（`IWbsBufferRepository` or 既存 WBS 系に追加） |
+| 1 | [wbs-actions.ts](../../src/features/wbs/actions/wbs-actions.ts) | `WbsApplicationService`（`IWbsRepository` / `IWbsAssigneeRepository` / `IPhaseRepository` 既存） | wbs / wbsPhase / wbsAssignee は既存 IF で対応可。**wbsBuffer の取得 IF を新設**（`IWbsBufferRepository` or 既存 WBS 系に追加） |
 | 2 | [milestone-actions.ts](../../src/features/milestone/actions/milestone-actions.ts) | `MilestoneApplicationService` | **拡張**：現状 `getMilestones` のみ。`createMilestone` / `updateMilestone` / `deleteMilestone` を追加（`IMilestoneRepository` に create/update/delete が必要なら追加） |
 | 3 | [wbs-phase-actions.ts](../../src/features/phase/actions/wbs-phase-actions.ts) | `PhaseApplicationService` | `IPhaseRepository` に `findByWbsId` / `update` / `delete` あり。read/update/delete を委譲。サービスに WBS フェーズ操作メソッドを追加 |
 | 4 | [wbs-assignee-actions.ts](../../src/features/assignee/actions/wbs-assignee-actions.ts) | `WbsApplicationService`（`IWbsAssigneeRepository` 既存：`findByWbsId` / `delete` あり） | read/delete を委譲。`getAssignees` は既存メソッドあり |
