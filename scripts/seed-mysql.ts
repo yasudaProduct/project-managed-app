@@ -144,7 +144,7 @@ const geppoData = [
 ]
 
 // MySQL wbs: フェーズ4×タスク5＝20行 ＋ 同一TASK名の追加行1（多レビュアー検証）
-// TANTO: Users.displayName（WbsSyncApplicationService が wbs_assignee.userName と照合。src/data/users.ts と一致させる）
+// TANTO: Users.displayName（WbsSyncApplicationService が wbs_assignee.userName と照合。prisma/data/users.ts と一致させる）
 // TANTO_REV: Users.id（dummy01…。品質の SyncQualityTargetsService が reviewerUserId にそのまま使用）
 let wbsRowNo = 0
 

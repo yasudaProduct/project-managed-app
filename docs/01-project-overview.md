@@ -27,14 +27,13 @@ project-managed-app/
     applications/       # ユースケース（アプリケーション層）
     components/         # UI/複合コンポーネント(React)
     contexts/           # React Context
-    data/               # seed
     domains/            # エンティティ/値オブジェクト/ドメインサービス
     hooks/              # React Hooks
     lib/                # 共通ユーティリティ
     infrastructures/    # DB/外部I/O/リポジトリ実装
     types/              # 型定義
     utils/              # 汎用関数
-  prisma/               # Prismaスキーマ/マイグレーション/Seed
+  prisma/               # Prismaスキーマ/マイグレーション/Seed（初期データは data/）
   docker/               # ジョブ/コンテナ関連（cron、参照用MySQL）
   docs/                 # ドキュメント（本書を含む）
   test/                 # Jest の設定とモック

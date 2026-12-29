@@ -3,8 +3,8 @@ import { getMockData } from "./mock-data";
 import { seedBufferOperations } from "./seed-buffer-operations";
 import { seedBufferPlans } from "./seed-buffer-plans";
 import { seedPlanChanges } from "./seed-plan-changes";
-import { phases } from "../src/data/phases";
-import { users } from "../src/data/users";
+import { phases } from "./data/phases";
+import { users } from "./data/users";
 import prisma from "../src/lib/prisma/prisma";
 import { ProjectStatus, TaskStatus, CompanyHolidayType } from "@prisma/client";
 
