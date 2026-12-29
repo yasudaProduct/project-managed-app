@@ -57,7 +57,7 @@ project-managed-app/
 ## テスト
 
 - ユニット: `src/__tests__/` の `*.test.ts(x)`
-- 統合: `jest.integration.config.js` 準拠
+- 統合: `test/jest.integration.config.js` 準拠
 - E2E: `playwright.config.ts` 準拠（`src/__tests__/e2e`）
 
 ## スタイル/静的解析

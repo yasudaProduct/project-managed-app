@@ -1,13 +1,15 @@
 // Jestのカスタム設定
 const customJestConfig = {
-  setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
+  // このファイルは test/ にあるため、リポジトリのルートを基準にする
+  rootDir: "..",
+  setupFilesAfterEnv: ["<rootDir>/test/jest.setup.js"],
   testEnvironment: "jest-environment-jsdom",
   testPathIgnorePatterns: ["<rootDir>/node_modules/", "<rootDir>/.next/"],
   moduleDirectories: ["node_modules", "<rootDir>"],
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
     // Next.jsのキャッシュ機能をモック
-    "^next/cache$": "<rootDir>/__mocks__/next-cache.js",
+    "^next/cache$": "<rootDir>/test/__mocks__/next-cache.js",
   },
   testRegex: ["/src/__tests__/.*\\.test\\.[jt]sx?$"],
   // SWCの代わりにBabelトランスフォーマーを明示的に使用
