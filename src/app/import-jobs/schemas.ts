@@ -4,8 +4,8 @@ import {
   PLAN_CHANGE_CATEGORY_ERROR,
   planChangeReasonFormSchema,
   planChangeSchema,
-} from '@/app/wbs/[id]/plan-changes/schemas';
-import { requiredText } from '@/app/wbs/[id]/schemas';
+} from '@/features/plan-change/schemas';
+import { requiredText } from '@/utils/field-schemas';
 import type { WbsImportDecision } from '@/applications/wbs-sync/wbs-import-decision';
 import type { ConfirmedImportChangesDto } from '@/types/wbs-import';
 import { PLAN_CHANGE_CATEGORY_LABELS } from '@/types/plan-change';
