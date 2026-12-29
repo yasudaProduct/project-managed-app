@@ -25,7 +25,7 @@ import {
   getImportJobs,
   executeImportJob,
   cancelImportJob,
-} from "./actions";
+} from "../actions/import-job-actions";
 import type { ImportJobDto as Job } from "@/types/import-job";
 import { WBS_IMPORT_MODE_LABELS } from "@/utils/wbs-import-labels";
 

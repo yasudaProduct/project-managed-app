@@ -11,7 +11,7 @@ import type { IWbsApplicationService } from "@/applications/wbs/wbs-application-
 import { getCurrentUserId } from "@/lib/get-current-user-id";
 import type { ImportJobDto } from "@/types/import-job";
 import type { ActionResult } from "@/types/action-result";
-import { createImportJobSchema } from "./schemas";
+import { createImportJobSchema } from "../schemas";
 
 function getImportJobService(): IImportJobApplicationService {
   return container.get<IImportJobApplicationService>(

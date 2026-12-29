@@ -1,17 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
-import ImportJobsClient from "@/app/import-jobs/import-jobs-client";
+import ImportJobsClient from "@/features/import-job/components/import-jobs-client";
 import type { ImportJobDto } from "@/types/import-job";
 
-jest.mock("@/app/import-jobs/actions", () => ({
+jest.mock("@/features/import-job/actions/import-job-actions", () => ({
   getImportJobs: jest.fn(),
   executeImportJob: jest.fn(),
   cancelImportJob: jest.fn(),
 }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
-import { getImportJobs } from "@/app/import-jobs/actions";
+import { getImportJobs } from "@/features/import-job/actions/import-job-actions";
 
 const makeJob = (overrides: Partial<ImportJobDto> = {}): ImportJobDto => ({
   id: "job-1",

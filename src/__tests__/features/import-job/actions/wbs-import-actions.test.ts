@@ -15,7 +15,7 @@ jest.mock("@/lib/inversify.config", () => ({
   },
 }));
 
-import { previewWbsImport } from "@/app/wbs/[id]/actions/wbs-import-actions";
+import { previewWbsImport } from "@/features/import-job/actions/wbs-import-actions";
 import { container } from "@/lib/inversify.config";
 import type { WbsSyncMode } from "@/types/wbs-sync-mode";
 

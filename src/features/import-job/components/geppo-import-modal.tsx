@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
-import { createImportJob } from "@/app/import-jobs/actions";
+import { createImportJob } from "@/features/import-job/actions/import-job-actions";
 
 type Props = {
   open: boolean;

@@ -13,7 +13,7 @@ import { getPreviousReviewDate } from "./actions/progress-review-actions";
 import { getBufferStatus, getEvmTrend } from "@/features/evm/actions/evm-actions";
 import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
 import { getProjectSettings } from "./project-settings-actions";
-import { getWbsImportSchedule } from "./import-schedule-actions";
+import { getWbsImportSchedule } from "@/features/import-schedule/actions/wbs-import-schedule-actions";
 import { listSteadyWorkTasks } from "./actions/steady-work-plan-actions";
 import { WbsManagementContent } from "@/components/wbs/wbs-management-content";
 

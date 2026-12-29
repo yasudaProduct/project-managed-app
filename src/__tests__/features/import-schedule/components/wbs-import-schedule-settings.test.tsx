@@ -1,18 +1,18 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { WbsImportScheduleSettings } from "@/components/wbs/wbs-import-schedule-settings";
+import { WbsImportScheduleSettings } from "@/features/import-schedule/components/wbs-import-schedule-settings";
 import type { WbsImportScheduleDto } from "@/types/import-schedule";
 
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh }),
 }));
-jest.mock("@/app/wbs/[id]/import-schedule-actions", () => ({
+jest.mock("@/features/import-schedule/actions/wbs-import-schedule-actions", () => ({
   updateWbsImportSchedule: jest.fn(),
 }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
-import { updateWbsImportSchedule } from "@/app/wbs/[id]/import-schedule-actions";
+import { updateWbsImportSchedule } from "@/features/import-schedule/actions/wbs-import-schedule-actions";
 import { toast } from "@/hooks/use-toast";
 
 const mockUpdate = updateWbsImportSchedule as jest.Mock;

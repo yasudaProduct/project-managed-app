@@ -5,7 +5,7 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useForm, useFormContext, useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { createConfirmedImportFormSchema } from "@/app/import-jobs/schemas";
+import { createConfirmedImportFormSchema } from "@/features/import-job/schemas";
 import { BufferShortageConfirmation } from "@/features/buffer/components/buffer-shortage-confirmation";
 import { PlanChangeReasonFields } from "@/features/plan-change/components/plan-change-reason-fields";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -23,7 +23,7 @@ import {
   createConfirmedImportFormValues,
   toConfirmedWbsImport,
   type ConfirmedImportFormValues,
-} from "./confirmed-import-form-values";
+} from "../utils/confirmed-import-form-values";
 import {
   DeletionWarnings,
   formatChangedFields,

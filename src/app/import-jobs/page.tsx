@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
-import ImportJobsClient from "@/app/import-jobs/import-jobs-client";
+import ImportJobsClient from "@/features/import-job/components/import-jobs-client";
 
 export default function ImportJobsPage() {
   return (

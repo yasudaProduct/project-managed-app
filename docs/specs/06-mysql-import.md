@@ -416,7 +416,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | 画面名               | パス                                                                               | 役割                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Geppo月報インポート  | [`src/app/work-records/geppo/page.tsx`](../../src/app/work-records/geppo/page.tsx) | 接続確認・月報データの検索/プレビュー。Server Action（`checkGeppoConnection` / `getGeppoFilterOptions` / `searchGeppoWorkEntries`） |
-| WBS詳細              | [`src/components/wbs/wbs-import-job-buttons.tsx`](../../src/components/wbs/wbs-import-job-buttons.tsx) | 「月報」「WBS」のボタン。WBSはプレビュー（`wbs-import-preview-dialog.tsx`）を確認してから取り込む |
+| WBS詳細              | [`src/features/import-job/components/wbs-import-job-buttons.tsx`](../../src/features/import-job/components/wbs-import-job-buttons.tsx) | 「月報」「WBS」のボタン。WBSはプレビュー（`wbs-import-preview-dialog.tsx`）を確認してから取り込む |
 | インポートジョブ管理 | [`src/app/import-jobs/page.tsx`](../../src/app/import-jobs/page.tsx)               | 実行の記録（実行者・モード・件数）の確認と、進捗監視（SSE）                                                                         |
 
 ---

@@ -19,7 +19,7 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { toast } from "@/hooks/use-toast";
-import { updateWbsImportSchedule } from "@/app/wbs/[id]/import-schedule-actions";
+import { updateWbsImportSchedule } from "@/features/import-schedule/actions/wbs-import-schedule-actions";
 import { IMPORT_SCHEDULE_PRESETS, type WbsImportScheduleDto } from "@/types/import-schedule";
 import { getImportScheduleLabel } from "@/utils/import-schedule-labels";
 import { formatDate } from "@/utils/date-util";

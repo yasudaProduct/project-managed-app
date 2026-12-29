@@ -16,7 +16,7 @@ import { ArrowLeft, Edit } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { getProjectSettings } from "@/app/wbs/[id]/project-settings-actions";
-import { getWbsImportSchedule } from "@/app/wbs/[id]/import-schedule-actions";
+import { getWbsImportSchedule } from "@/features/import-schedule/actions/wbs-import-schedule-actions";
 import { listSteadyWorkTasks } from "@/app/wbs/[id]/actions/steady-work-plan-actions";
 import { Badge } from "@/components/ui/badge";
 import { getProjectStatusName } from "@/utils/utils";

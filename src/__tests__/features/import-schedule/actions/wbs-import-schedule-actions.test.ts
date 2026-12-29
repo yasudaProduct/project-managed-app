@@ -19,7 +19,7 @@ import { revalidatePath } from "next/cache";
 import {
   getWbsImportSchedule,
   updateWbsImportSchedule,
-} from "@/app/wbs/[id]/import-schedule-actions";
+} from "@/features/import-schedule/actions/wbs-import-schedule-actions";
 import {
   getImportScheduleOverview,
   updateImportScheduleEnabled,

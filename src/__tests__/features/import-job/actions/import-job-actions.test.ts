@@ -19,7 +19,7 @@ jest.mock("@/lib/get-current-user-id", () => ({
   getCurrentUserId: jest.fn(),
 }));
 
-import { createImportJob, executeImportJob, getImportJobs } from "@/app/import-jobs/actions";
+import { createImportJob, executeImportJob, getImportJobs } from "@/features/import-job/actions/import-job-actions";
 import { container } from "@/lib/inversify.config";
 import { getCurrentUserId } from "@/lib/get-current-user-id";
 import { ImportJob } from "@/domains/import-job/import-job";

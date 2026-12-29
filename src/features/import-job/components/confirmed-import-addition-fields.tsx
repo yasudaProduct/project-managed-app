@@ -7,7 +7,7 @@ import { formatBaseline } from "@/features/plan-change/utils/format-baseline";
 import { Badge } from "@/components/ui/badge";
 import { BUFFER_DRAWDOWN_CAUSES, BUFFER_DRAWDOWN_CAUSE_LABELS } from "@/types/buffer";
 import type { ConfirmedImportAddedTaskDto, ConfirmedImportChangesDto } from "@/types/wbs-import";
-import type { ConfirmedImportFormValues } from "./confirmed-import-form-values";
+import type { ConfirmedImportFormValues } from "../utils/confirmed-import-form-values";
 
 type ConfirmedImportAdditionFieldsProps = {
   index: number;

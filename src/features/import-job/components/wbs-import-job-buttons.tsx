@@ -13,8 +13,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { createImportJob } from "@/app/import-jobs/actions";
-import { previewWbsImport } from "@/app/wbs/[id]/actions/wbs-import-actions";
+import { createImportJob } from "@/features/import-job/actions/import-job-actions";
+import { previewWbsImport } from "@/features/import-job/actions/wbs-import-actions";
 import type { WbsImportPreviewDto } from "@/types/wbs-import";
 import type { WbsSyncMode } from "@/types/wbs-sync-mode";
 import { WBS_IMPORT_MODE_LABELS } from "@/utils/wbs-import-labels";

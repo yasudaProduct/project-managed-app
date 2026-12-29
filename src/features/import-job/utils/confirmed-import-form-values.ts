@@ -1,10 +1,10 @@
 import type { z } from "zod";
-import type { createConfirmedImportFormSchema } from "@/app/import-jobs/schemas";
+import type { createConfirmedImportFormSchema } from "@/features/import-job/schemas";
 import { EMPTY_REASON, type PlanChangeReasonFormValues } from "@/features/plan-change/components/plan-change-reason-fields";
 import type { BufferDrawdownCause } from "@/types/buffer";
 import type { ConfirmedImportChangesDto } from "@/types/wbs-import";
 import type { ImportAdditionHandling } from "@/utils/confirmed-import-totals";
-import type { ConfirmedWbsImport } from "./wbs-import-preview-parts";
+import type { ConfirmedWbsImport } from "../components/wbs-import-preview-parts";
 
 /** 確定後のインポートのプレビューの入力値。使わない項目は、送信するときに取り除く */
 export type ConfirmedImportFormValues = PlanChangeReasonFormValues & {

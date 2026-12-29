@@ -1,15 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
-import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
+import WbsImportJobButtons from "@/features/import-job/components/wbs-import-job-buttons";
 import type { ConfirmedImportChangesDto } from "@/types/wbs-import";
 
-jest.mock("@/app/import-jobs/actions", () => ({ createImportJob: jest.fn() }));
-jest.mock("@/app/wbs/[id]/actions/wbs-import-actions", () => ({ previewWbsImport: jest.fn() }));
+jest.mock("@/features/import-job/actions/import-job-actions", () => ({ createImportJob: jest.fn() }));
+jest.mock("@/features/import-job/actions/wbs-import-actions", () => ({ previewWbsImport: jest.fn() }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
-import { createImportJob } from "@/app/import-jobs/actions";
-import { previewWbsImport } from "@/app/wbs/[id]/actions/wbs-import-actions";
+import { createImportJob } from "@/features/import-job/actions/import-job-actions";
+import { previewWbsImport } from "@/features/import-job/actions/wbs-import-actions";
 
 const mockCreate = createImportJob as jest.Mock;
 
