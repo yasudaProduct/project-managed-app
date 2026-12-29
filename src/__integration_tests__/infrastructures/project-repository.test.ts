@@ -1,5 +1,5 @@
 // filepath: /Users/yuta/Develop/project-managed-app/src/__integration_tests__/infrastructures/project-repository.test.ts
-import { ProjectRepository } from '@/infrastructures/project-repository';
+import { ProjectRepository } from '@/infrastructures/project/project-repository';
 import { Project } from '@/domains/project/project';
 import { ProjectStatus } from '@/domains/project/project-status';
 import { createTestProject, cleanupTestData, testIds } from '../helpers';

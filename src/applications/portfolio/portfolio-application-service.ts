@@ -10,7 +10,7 @@ import type { IEvmService } from '@/applications/evm/evm-service';
 import type { ITaskDelayApplicationService } from '@/applications/task-delay/task-delay-application-service';
 import type { IDataFreshnessApplicationService } from '@/applications/data-freshness/data-freshness-application-service';
 import type { IProjectSettingsRepository } from '@/applications/project-settings/iproject-settings-repository';
-import type { IEvmTrendApplicationService } from '@/applications/trend/evm-trend-application-service';
+import type { IEvmTrendApplicationService } from '@/applications/evm/evm-trend-application-service';
 
 /** ポートフォリオ一覧の1行（Server Action 経由でクライアントへ渡すため日付は ISO 文字列。値は工数） */
 export type PortfolioRowDto = {

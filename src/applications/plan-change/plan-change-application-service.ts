@@ -2,7 +2,7 @@ import { inject, injectable } from 'inversify';
 import type { IBufferPlanRepository } from '@/applications/buffer/ibuffer-plan-repository';
 import { toActionResult } from '@/applications/shared/to-action-result';
 import { buildPlannedTask } from '@/applications/task/build-planned-task';
-import type { IPhaseRepository } from '@/applications/task/iphase-repository';
+import type { IPhaseRepository } from '@/applications/phase/iphase-repository';
 import type { ITaskRepository } from '@/applications/task/itask-repository';
 import { buildManualSnapshot, buildTombstoneSnapshot } from '@/applications/task/progress-snapshot-input-builder';
 import { toTaskInputOptions } from '@/applications/task/task-input-options';

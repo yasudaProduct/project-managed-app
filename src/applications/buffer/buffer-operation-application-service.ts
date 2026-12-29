@@ -6,7 +6,7 @@ import { selectCurrentChanges } from '@/applications/plan-change/select-current-
 import { toActionResult } from '@/applications/shared/to-action-result';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
 import { buildPlannedTask } from '@/applications/task/build-planned-task';
-import type { IPhaseRepository } from '@/applications/task/iphase-repository';
+import type { IPhaseRepository } from '@/applications/phase/iphase-repository';
 import type { ITaskRepository } from '@/applications/task/itask-repository';
 import { buildTombstoneSnapshot } from '@/applications/task/progress-snapshot-input-builder';
 import { toTaskInputOptions } from '@/applications/task/task-input-options';

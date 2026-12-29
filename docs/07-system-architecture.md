@@ -137,7 +137,7 @@ graph TD
 
 補足（現状と整合性）:
 
-- 現在の実装では、一部のリポジトリインターフェイスが `src/applications/**` 配下に置かれています（例: `src/applications/projects/iproject-repository.ts` の `IProjectRepository`）。これは許容範囲ですが、原則としてはドメインに属するリポジトリポートは `src/domains/**` へ段階的に集約していきます。
+- 現在の実装では、一部のリポジトリインターフェイスが `src/applications/**` 配下に置かれています（例: `src/applications/project/iproject-repository.ts` の `IProjectRepository`）。これは許容範囲ですが、原則としてはドメインに属するリポジトリポートは `src/domains/**` へ段階的に集約していきます。
 - DI の結合点は以下の通りです。
   - トークン: `src/types/symbol.ts`
   - 実装のバインド: `src/lib/inversify.config.ts`

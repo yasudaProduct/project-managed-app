@@ -1,5 +1,5 @@
-import { WbsDataMapper } from '@/domains/sync/wbs-data-mapper';
-import { ExcelWbs } from '@/domains/sync/excel-wbs';
+import { WbsDataMapper } from '@/domains/wbs-sync/wbs-data-mapper';
+import { ExcelWbs } from '@/domains/wbs-sync/excel-wbs';
 
 function createExcelWbs(overrides?: Partial<ExcelWbs>): ExcelWbs {
   return {

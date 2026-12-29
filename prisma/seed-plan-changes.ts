@@ -2,11 +2,11 @@ import type { PlanChangeInput, PlanChangeItemInput } from "../src/applications/p
 import { PlanChangeApplicationService } from "../src/applications/plan-change/plan-change-application-service";
 import { TaskFactory } from "../src/applications/task/task-factory";
 import { BufferPlanRepository } from "../src/infrastructures/buffer/buffer-plan-repository";
-import { PhaseRepository } from "../src/infrastructures/phase-repository";
+import { PhaseRepository } from "../src/infrastructures/phase/phase-repository";
 import { PlanChangeRepository } from "../src/infrastructures/plan-change/plan-change-repository";
-import { TaskRepository } from "../src/infrastructures/task-repository";
-import { UserRepository } from "../src/infrastructures/user-repository";
-import { WbsAssigneeRepository } from "../src/infrastructures/wbs-assignee-repository";
+import { TaskRepository } from "../src/infrastructures/task/task-repository";
+import { UserRepository } from "../src/infrastructures/user/user-repository";
+import { WbsAssigneeRepository } from "../src/infrastructures/wbs/wbs-assignee-repository";
 
 /** バッファ計画を確定済みの WBS（EVM予測検証WBS） */
 const CONFIRMED_WBS_ID = 7;

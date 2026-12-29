@@ -1,4 +1,4 @@
-import type { IPhaseRepository } from "@/applications/task/iphase-repository";
+import type { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import type { WbsPhase as PhaseType } from "@/types/wbs";
 import { SYMBOL } from "@/types/symbol";
 import { inject, injectable } from "inversify";

@@ -293,7 +293,7 @@ available = max(0, min(標準勤務時間 × 参画率, (標準勤務時間 − 
 - `scheduling-task-mapper.ts` — `Task` → `SchedulingTask`
 - `baseline-resolver.ts` / `tsv-converter.ts`
 - `ischeduling-application-service.ts` / `ischeduling-settings-repository.ts`
-- `src/infrastructures/scheduling-settings-repository.ts`
+- `src/infrastructures/task-scheduling/scheduling-settings-repository.ts`
 - `src/applications/cross-wbs-workload/cross-wbs-workload-service.ts` — 対象WBS解決・外部配分セット取得（[08仕様書](./08-assignee-workload-heatmap.md)）
 
 ### UI (`src/components/task-scheduling/`)

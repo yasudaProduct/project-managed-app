@@ -20,8 +20,8 @@ import {
   type TaskBaseline,
 } from '@/domains/plan-change/plan-change-item';
 import { PlanChangeRuleError } from '@/domains/plan-change/plan-change-rule-error';
-import { buildConfirmedWbsImportDiff, type ConfirmedWbsImportDiff } from '@/domains/sync/confirmed-wbs-import-diff';
-import { WbsImportRuleError } from '@/domains/sync/wbs-import-rule-error';
+import { buildConfirmedWbsImportDiff, type ConfirmedWbsImportDiff } from '@/domains/wbs-sync/confirmed-wbs-import-diff';
+import { WbsImportRuleError } from '@/domains/wbs-sync/wbs-import-rule-error';
 import type { Task } from '@/domains/task/task';
 import type { WbsAssignee } from '@/domains/wbs/wbs-assignee';
 import type { ActionResult } from '@/types/action-result';

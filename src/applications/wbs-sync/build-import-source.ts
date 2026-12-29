@@ -1,5 +1,5 @@
-import { UNTITLED_TASK_NAME, type ExcelWbs, type ValidationError } from '@/domains/sync/excel-wbs';
-import { WbsDataMapper } from '@/domains/sync/wbs-data-mapper';
+import { UNTITLED_TASK_NAME, type ExcelWbs, type ValidationError } from '@/domains/wbs-sync/excel-wbs';
+import { WbsDataMapper } from '@/domains/wbs-sync/wbs-data-mapper';
 import type { Phase } from '@/domains/phase/phase';
 import { Task } from '@/domains/task/task';
 import { TaskNo } from '@/domains/task/value-object/task-id';

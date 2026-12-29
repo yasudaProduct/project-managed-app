@@ -1,5 +1,5 @@
 import { DashboardApplicationService } from "@/applications/dashboard/dashboard-application-service";
-import { IProjectRepository } from "@/applications/projects/iproject-repository";
+import { IProjectRepository } from "@/applications/project/iproject-repository";
 import { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import { ITaskRepository } from "@/applications/task/itask-repository";
 import { Project } from "@/domains/project/project";

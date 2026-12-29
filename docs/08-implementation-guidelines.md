@@ -66,7 +66,7 @@ Server Action・page.tsx・API Route から `@/lib/prisma` を import するこ�
 - **Server Action**: 共通型 `ActionResult<T>`（`src/types/action-result.ts`・新設対象）を返す。エラーメッセージのキーは `error` に統一（`message` は使わない）。
 - **API Route**: `src/lib/api-response.ts`（新設対象）の `createApiResponse` / `createApiError` を使う。
 - **UI での失敗通知は `useToast`**（`src/hooks/use-toast.ts`）。`alert()` / `window.confirm()` は禁止。
-- カスタムエラーが必要な場合は `Error` を継承したクラスに `type` と `details` を持たせる（参考: `src/domains/sync/ExcelWbs.ts` の `SyncError`）。
+- カスタムエラーが必要な場合は `Error` を継承したクラスに `type` と `details` を持たせる（参考: `src/domains/wbs-sync/excel-wbs.ts` の `SyncError`）。
 
 ## 6. ロギング
 

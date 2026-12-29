@@ -39,7 +39,7 @@ import type { ProgressReviewCycle } from "@/types/progress-review-cycle";
 import type { TaskDelayDto } from "@/applications/task-delay/task-delay-application-service";
 import type { DataFreshnessDto } from "@/applications/data-freshness/data-freshness-application-service";
 import type { MilestoneForecastDto } from "@/applications/milestone/milestone-application-service";
-import type { EvmTrendDto } from "@/applications/trend/evm-trend-application-service";
+import type { EvmTrendDto } from "@/applications/evm/evm-trend-application-service";
 import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
 import { DataFreshnessPanel } from "@/components/wbs/data-freshness-panel";
 import type { WbsImportScheduleDto } from "@/types/import-schedule";

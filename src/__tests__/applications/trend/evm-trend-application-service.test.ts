@@ -1,4 +1,4 @@
-import { EvmTrendApplicationService } from '@/applications/trend/evm-trend-application-service';
+import { EvmTrendApplicationService } from '@/applications/evm/evm-trend-application-service';
 import type { IEvmService } from '@/applications/evm/evm-service';
 import type { IProgressReviewApplicationService } from '@/applications/progress-review/progress-review-application-service';
 import type { IProjectSettingsRepository } from '@/applications/project-settings/iproject-settings-repository';

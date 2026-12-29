@@ -1,5 +1,5 @@
 import type { Phase } from '@/domains/phase/phase';
-import { findRenumberedTasks, isStandardTaskNo, type WbsImportDiff } from '@/domains/sync/wbs-import-diff';
+import { findRenumberedTasks, isStandardTaskNo, type WbsImportDiff } from '@/domains/wbs-sync/wbs-import-diff';
 import type { TaskDependency } from '@/domains/task-dependency/task-dependency';
 import type { Task } from '@/domains/task/task';
 import type { WbsImportDeletedTaskDto, WbsImportRenumberedTaskDto, WbsImportTaskDto } from '@/types/wbs-import';

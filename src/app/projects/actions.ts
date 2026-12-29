@@ -1,7 +1,7 @@
 "use server"
 
 import { z } from "zod"
-import { IProjectApplicationService } from "@/applications/projects/project-application-service"
+import { IProjectApplicationService } from "@/applications/project/project-application-service"
 import { SYMBOL } from "@/types/symbol"
 import { ProjectStatus } from "@/types/wbs"
 import { revalidatePath } from "next/cache"

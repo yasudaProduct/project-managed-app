@@ -1,5 +1,5 @@
 // filepath: /Users/yuta/Develop/project-managed-app/src/__tests__/infrastructures/task-repository.test.ts
-import { TaskRepository } from "@/infrastructures/task-repository";
+import { TaskRepository } from "@/infrastructures/task/task-repository";
 import { Task } from "@/domains/task/task";
 import { TaskNo } from "@/domains/task/value-object/task-id";
 import { TaskStatus } from "@/domains/task/value-object/task-status";

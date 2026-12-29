@@ -1,4 +1,4 @@
-import type { IProjectRepository } from "@/applications/projects/iproject-repository";
+import type { IProjectRepository } from "@/applications/project/iproject-repository";
 import { Project } from "@/domains/project/project";
 import { ProjectStatus } from "@/domains/project/project-status";
 import type { Project as ProjectType, ProjectKind, StandingCategory } from "@/types/project";

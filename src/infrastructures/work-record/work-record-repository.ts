@@ -4,7 +4,7 @@ import { WorkRecord } from '@/domains/work-record/work-record'
 import type {
   IWorkRecordRepository,
   DailyWorkHours,
-} from '@/applications/work-record/repositories/iwork-record-repository'
+} from '@/applications/work-record/iwork-record-repository'
 import type { WorkRecordDetail } from '@/types/work-record'
 
 @injectable()

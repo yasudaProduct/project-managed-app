@@ -4,7 +4,7 @@ import type { IGeppoImportApplicationService } from '@/applications/geppo-import
 import type { IWbsSyncApplicationService } from '@/applications/wbs-sync/iwbs-sync-application-service'
 import type { INotificationService } from '@/applications/notification/inotification-service'
 import type { IWbsApplicationService } from '@/applications/wbs/wbs-application-service'
-import type { SyncResult } from '@/domains/sync/excel-wbs'
+import type { SyncResult } from '@/domains/wbs-sync/excel-wbs'
 import { ImportJob, ImportJobOptions } from '@/domains/import-job/import-job'
 import { ImportJobStatuses } from '@/domains/import-job/import-job-enums'
 import type { ImportJobStatus } from '@/domains/import-job/import-job-enums'

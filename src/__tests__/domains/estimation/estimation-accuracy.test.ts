@@ -1,4 +1,4 @@
-import { summarizeEstimationAccuracy } from '@/domains/estimation/estimation-accuracy';
+import { summarizeEstimationAccuracy } from '@/domains/estimation-accuracy/estimation-accuracy';
 
 /**
  * 見積精度の集計（Q7: 次のプロジェクトに何を活かすか）。

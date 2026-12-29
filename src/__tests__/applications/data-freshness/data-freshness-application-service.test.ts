@@ -1,7 +1,7 @@
 import { DataFreshnessApplicationService } from '@/applications/data-freshness/data-freshness-application-service';
 import type { ITaskRepository } from '@/applications/task/itask-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
-import type { IWorkRecordRepository } from '@/applications/work-record/repositories/iwork-record-repository';
+import type { IWorkRecordRepository } from '@/applications/work-record/iwork-record-repository';
 import type { IUserScheduleRepository } from '@/applications/calendar/iuser-schedule-repository';
 import type { ICompanyHolidayRepository } from '@/applications/calendar/icompany-holiday-repository';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';

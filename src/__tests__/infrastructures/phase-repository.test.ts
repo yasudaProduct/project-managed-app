@@ -1,5 +1,5 @@
 // filepath: /Users/yuta/Develop/project-managed-app/src/__tests__/infrastructures/phase-repository.test.ts
-import { PhaseRepository } from "@/infrastructures/phase-repository";
+import { PhaseRepository } from "@/infrastructures/phase/phase-repository";
 import prisma from "@/lib/prisma/prisma";
 
 // Prismaクライアントのモック化

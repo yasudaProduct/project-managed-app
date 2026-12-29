@@ -269,7 +269,7 @@ isOverRateCapacity = rateJudgedHours > rateAllowedHours
 
 ### インフラストラクチャ
 - `src/infrastructures/cross-wbs-workload/target-wbs-query-repository.ts` — 対象WBS解決の実装
-- `src/infrastructures/task-repository.ts` の `findActiveByWbsIds` / `src/infrastructures/wbs-assignee-repository.ts` の `findByWbsIds`
+- `src/infrastructures/task/task-repository.ts` の `findActiveByWbsIds` / `src/infrastructures/wbs/wbs-assignee-repository.ts` の `findByWbsIds`
 
 ### UI
 - `src/components/assignee-gantt/workload-gantt-chart.tsx` — 汎用チャート本体（週/月ナビ・詳細Sheet・色分け）

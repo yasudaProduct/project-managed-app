@@ -8,7 +8,7 @@ import type { EvmBufferStatus, EvmDashboardData } from '@/applications/evm/evm-d
 import type {
   IEvmTrendApplicationService,
   EvmTrendDto,
-} from '@/applications/trend/evm-trend-application-service';
+} from '@/applications/evm/evm-trend-application-service';
 
 const evmService = container.get<IEvmService>(SYMBOL.IEvmService);
 

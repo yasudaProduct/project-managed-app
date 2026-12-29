@@ -1,9 +1,9 @@
 import 'reflect-metadata';
-import { IProjectRepository } from "@/applications/projects/iproject-repository";
-import { IProjectApplicationService, ProjectApplicationService } from "@/applications/projects/project-application-service";
+import { IProjectRepository } from "@/applications/project/iproject-repository";
+import { IProjectApplicationService, ProjectApplicationService } from "@/applications/project/project-application-service";
 import { IAssigneeGanttService } from "@/applications/assignee-gantt/iassignee-gantt-service";
 import { AssigneeGanttService } from "@/applications/assignee-gantt/assignee-gantt-service";
-import { IPhaseRepository } from "@/applications/task/iphase-repository";
+import { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import { ITaskRepository } from "@/applications/task/itask-repository";
 import { ITaskApplicationService, TaskApplicationService } from "@/applications/task/task-application-service";
 import { TaskFactory } from "@/applications/task/task-factory";
@@ -12,20 +12,20 @@ import { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import { IWbsApplicationService, WbsApplicationService } from "@/applications/wbs/wbs-application-service";
 import { IDashboardApplicationService, DashboardApplicationService } from "@/applications/dashboard/dashboard-application-service";
 import { ITaskFactory } from "@/domains/task/interfaces/task-factory";
-import { PhaseRepository } from "@/infrastructures/phase-repository";
-import { ProjectRepository } from "@/infrastructures/project-repository";
-import { TaskRepository } from "@/infrastructures/task-repository";
-import { WbsAssigneeRepository } from "@/infrastructures/wbs-assignee-repository";
-import { WbsRepository } from "@/infrastructures/wbs-repository";
+import { PhaseRepository } from "@/infrastructures/phase/phase-repository";
+import { ProjectRepository } from "@/infrastructures/project/project-repository";
+import { TaskRepository } from "@/infrastructures/task/task-repository";
+import { WbsAssigneeRepository } from "@/infrastructures/wbs/wbs-assignee-repository";
+import { WbsRepository } from "@/infrastructures/wbs/wbs-repository";
 import { SYMBOL } from "@/types/symbol";
 import { Container } from "inversify";
 import { IPhaseApplicationService, PhaseApplicationService } from "@/applications/phase/phase-application-service";
 import { IQueryBus } from "@/applications/shared/cqrs/base-classes";
 import { QueryBus } from "@/applications/shared/query-bus/query-bus";
-import { GetDashboardStatsHandler } from "@/applications/dashboard/queries/get-dashboard-stats/get-dashboard-stats.handler";
-import { GetDashboardStatsQuery } from "@/applications/dashboard/queries/get-dashboard-stats/get-dashboard-stats.query";
-import type { IDashboardQueryRepository } from "@/applications/dashboard/repositories/idashboard-query-repository";
-import { DashboardQueryRepository } from "@/infrastructures/dashboard-query-repository";
+import { GetDashboardStatsHandler } from "@/applications/dashboard/get-dashboard-stats-handler";
+import { GetDashboardStatsQuery } from "@/applications/dashboard/get-dashboard-stats-query";
+import type { IDashboardQueryRepository } from "@/applications/dashboard/idashboard-query-repository";
+import { DashboardQueryRepository } from "@/infrastructures/dashboard/dashboard-query-repository";
 import { GetWbsSummaryHandler } from "@/applications/wbs/query/get-wbs-summary-handler";
 import { GetWbsSummaryQuery } from "@/applications/wbs/query/get-wbs-summary-query";
 import { GetWbsTaskSummaryHandler } from "@/applications/wbs/query/get-wbs-task-summary-handler";
@@ -35,19 +35,19 @@ import { WbsQueryRepository } from "@/infrastructures/wbs/wbs-query-repository";
 import type { IAuthApplicationService } from "@/applications/auth/auth-application-service";
 import { AuthApplicationService } from "@/applications/auth/auth-application-service";
 import type { IAuthRepository } from "@/applications/auth/iauth-repository";
-import { AuthRepository } from "@/infrastructures/auth-repository";
+import { AuthRepository } from "@/infrastructures/auth/auth-repository";
 
 // Geppo関連
 import type { IGeppoApplicationService } from "@/applications/geppo/geppo-application-service";
 import { GeppoApplicationService } from "@/applications/geppo/geppo-application-service";
-import type { IGeppoRepository } from "@/applications/geppo/repositories/igeppo-repository";
+import type { IGeppoRepository } from "@/applications/geppo/igeppo-repository";
 import { GeppoRepository } from "@/infrastructures/geppo/geppo-repository";
 import { IUserRepository } from "@/applications/user/iuser-repository";
-import { UserRepository } from "@/infrastructures/user-repository";
+import { UserRepository } from "@/infrastructures/user/user-repository";
 import { IUserApplicationService, UserApplicationService } from "@/applications/user/user-application-service";
 
 // Work Records関連
-import type { IWorkRecordRepository } from "@/applications/work-record/repositories/iwork-record-repository";
+import type { IWorkRecordRepository } from "@/applications/work-record/iwork-record-repository";
 import { WorkRecordRepository } from "@/infrastructures/work-record/work-record-repository";
 import type { IWorkRecordApplicationService } from "@/applications/work-record/work-record-application-service";
 import { WorkRecordApplicationService } from "@/applications/work-record/work-record-application-service";
@@ -64,18 +64,18 @@ import { TaskMappingService } from "@/infrastructures/geppo-import/task-mapping-
 
 // Task Dependency関連
 import type { ITaskDependencyRepository } from "@/applications/task-dependency/itask-dependency-repository";
-import { TaskDependencyRepository } from "@/infrastructures/task-dependency-repository";
+import { TaskDependencyRepository } from "@/infrastructures/task-dependency/task-dependency-repository";
 import { ITaskDependencyService, TaskDependencyService } from "@/applications/task-dependency/task-dependency-service";
 
 // WBS Sync関連
 import { WbsSyncApplicationService } from "@/applications/wbs-sync/wbs-sync-application-service";
 import { ConfirmedWbsImportService, type IConfirmedWbsImportService } from "@/applications/wbs-sync/confirmed-wbs-import-service";
 import type { IConfirmedWbsImportRepository } from "@/applications/wbs-sync/iconfirmed-wbs-import-repository";
-import { ConfirmedWbsImportRepository } from "@/infrastructures/sync/confirmed-wbs-import-repository";
+import { ConfirmedWbsImportRepository } from "@/infrastructures/wbs-sync/confirmed-wbs-import-repository";
 import type { IExcelWbsRepository } from "@/applications/wbs-sync/iexcel-wbs-repository";
-import { ExcelWbsRepository } from "@/infrastructures/sync/excel-wbs-repository";
+import { ExcelWbsRepository } from "@/infrastructures/wbs-sync/excel-wbs-repository";
 import type { ISyncLogRepository } from "@/applications/wbs-sync/isync-log-repository";
-import { SyncLogRepository } from "@/infrastructures/sync/sync-log-repository";
+import { SyncLogRepository } from "@/infrastructures/wbs-sync/sync-log-repository";
 
 // Calendar関連
 import type { ICompanyHolidayRepository } from "@/applications/calendar/icompany-holiday-repository";
@@ -97,7 +97,7 @@ import { NotificationEventDetector } from "@/applications/notification/notificat
 import type { ISchedulingApplicationService } from "@/applications/task-scheduling/ischeduling-application-service";
 import { SchedulingApplicationService } from "@/applications/task-scheduling/scheduling-application-service";
 import type { ISchedulingSettingsRepository } from "@/applications/task-scheduling/ischeduling-settings-repository";
-import { SchedulingSettingsRepository } from "@/infrastructures/scheduling-settings-repository";
+import { SchedulingSettingsRepository } from "@/infrastructures/task-scheduling/scheduling-settings-repository";
 
 // Project Settings関連
 import type { IProjectSettingsRepository } from "@/applications/project-settings/iproject-settings-repository";
@@ -126,8 +126,8 @@ import type { IPortfolioApplicationService } from "@/applications/portfolio/port
 import { PortfolioApplicationService } from "@/applications/portfolio/portfolio-application-service";
 
 // EVM Trend関連
-import type { IEvmTrendApplicationService } from "@/applications/trend/evm-trend-application-service";
-import { EvmTrendApplicationService } from "@/applications/trend/evm-trend-application-service";
+import type { IEvmTrendApplicationService } from "@/applications/evm/evm-trend-application-service";
+import { EvmTrendApplicationService } from "@/applications/evm/evm-trend-application-service";
 
 // Estimation Accuracy関連（CQRS）
 import type { IEstimationAccuracyQueryRepository } from "@/applications/estimation-accuracy/iestimation-accuracy-query-repository";

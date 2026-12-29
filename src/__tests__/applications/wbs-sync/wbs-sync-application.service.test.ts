@@ -1,9 +1,9 @@
 import { WbsSyncApplicationService } from '@/applications/wbs-sync/wbs-sync-application-service';
-import { ExcelWbs, SyncErrorType, ValidationError } from '@/domains/sync/excel-wbs';
+import { ExcelWbs, SyncErrorType, ValidationError } from '@/domains/wbs-sync/excel-wbs';
 import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
 import type { IExcelWbsRepository } from '@/applications/wbs-sync/iexcel-wbs-repository';
 import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
-import type { IPhaseRepository } from '@/applications/task/iphase-repository';
+import type { IPhaseRepository } from '@/applications/phase/iphase-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository, SyncDiffBuckets, TaskSyncState } from '@/applications/task/itask-repository';
 import type { ITaskDependencyRepository } from '@/applications/task-dependency/itask-dependency-repository';

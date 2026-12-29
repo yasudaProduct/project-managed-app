@@ -1,10 +1,10 @@
-import { IProjectRepository } from "@/applications/projects/iproject-repository";
-import { ProjectApplicationService } from "@/applications/projects/project-application-service";
+import { IProjectRepository } from "@/applications/project/iproject-repository";
+import { ProjectApplicationService } from "@/applications/project/project-application-service";
 import { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import { Project } from "@/domains/project/project";
 
 // Jestのモック機能を使用してリポジトリをモック化
-jest.mock("@/applications/projects/iproject-repository", () => ({
+jest.mock("@/applications/project/iproject-repository", () => ({
   // インターフェースのモックはできないので、実体は後で作成します
 }));
 
