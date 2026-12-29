@@ -39,7 +39,7 @@ import type {
   ScheduledTaskDto,
 } from "@/applications/task-scheduling/ischeduling-application-service";
 import type { BaselineMode } from "@/types/scheduling-settings";
-import type { Task as GanttTask } from "@/components/gantt/gantt";
+import type { Task as GanttTask } from "@/features/gantt/types";
 import {
   scheduledToGanttTasks,
   scheduledToGanttPhases,

@@ -1,6 +1,6 @@
 import type { ScheduledTaskDto } from "@/applications/task-scheduling/ischeduling-application-service";
-import type { Task as GanttTask, GanttPhase } from "@/components/gantt/gantt";
-import { phaseColor } from "@/components/gantt/utils/phase-colors";
+import type { Task as GanttTask, GanttPhase } from "@/features/gantt/types";
+import { phaseColor } from "@/features/gantt/utils/phase-colors";
 
 /** phaseId → 出現順インデックス（色割当に使用） */
 function buildPhaseOrder(dtos: ScheduledTaskDto[]): Map<number, number> {

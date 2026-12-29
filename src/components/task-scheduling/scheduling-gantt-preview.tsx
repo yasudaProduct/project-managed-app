@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GanttChart } from "@/components/gantt/gantt-chart";
+import { GanttChart } from "@/features/gantt/components/gantt-chart";
 import type {
   Task as GanttTask,
   GanttPhase,
   GanttStyle,
   TimelineScale,
-} from "@/components/gantt/gantt";
-import type { AssigneeOption } from "@/components/gantt/inline-task-edit-panel";
+} from "@/features/gantt/types";
+import type { AssigneeOption } from "@/features/gantt/components/inline-task-edit-panel";
 import {
   Select,
   SelectContent,

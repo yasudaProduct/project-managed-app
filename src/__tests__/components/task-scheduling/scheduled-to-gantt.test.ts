@@ -5,7 +5,7 @@ import {
   scheduledToAssigneeOptions,
 } from "@/components/task-scheduling/adapters/scheduled-to-gantt";
 import type { ScheduledTaskDto } from "@/applications/task-scheduling/ischeduling-application-service";
-import type { Task as GanttTask } from "@/components/gantt/gantt";
+import type { Task as GanttTask } from "@/features/gantt/types";
 
 const dto = (over: Partial<ScheduledTaskDto>): ScheduledTaskDto => ({
   taskId: 1,
