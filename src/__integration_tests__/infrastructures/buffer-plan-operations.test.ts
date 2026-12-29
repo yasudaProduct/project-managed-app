@@ -14,7 +14,7 @@ import { TaskStatus } from '@/domains/task/value-object/task-status';
 import { BufferPlanRepository } from '@/infrastructures/buffer/buffer-plan-repository';
 import { WbsEvmRepository } from '@/infrastructures/evm/wbs-evm-repository';
 import { PlanChangeRepository } from '@/infrastructures/plan-change/plan-change-repository';
-import { TaskRepository } from '@/infrastructures/task-repository';
+import { TaskRepository } from '@/infrastructures/task/task-repository';
 import { WbsQueryRepository } from '@/infrastructures/wbs/wbs-query-repository';
 import { cleanupTestData, seedTestProject, testIds } from '../helpers';
 

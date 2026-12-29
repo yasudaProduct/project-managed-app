@@ -4,7 +4,7 @@ import { AllocationCalculationMode } from '@/applications/wbs/query/allocation-c
 import { WbsQueryRepository } from '@/infrastructures/wbs/wbs-query-repository';
 import { CompanyHolidayRepository } from '@/infrastructures/calendar/company-holiday-repository';
 import { UserScheduleRepository } from '@/infrastructures/calendar/user-schedule-repository';
-import { WbsAssigneeRepository } from '@/infrastructures/wbs-assignee-repository';
+import { WbsAssigneeRepository } from '@/infrastructures/wbs/wbs-assignee-repository';
 import { SystemSettingsRepository } from '@/infrastructures/system-settings/system-settings-repository';
 import { ProjectSettingsRepository } from '@/infrastructures/project-settings/project-settings-repository';
 import prisma from '@/lib/prisma/prisma';

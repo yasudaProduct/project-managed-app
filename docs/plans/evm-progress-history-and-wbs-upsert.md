@@ -65,7 +65,7 @@ WBS同期が **洗い替え（replaceAll：全タスク削除→再作成）** �
 ### 3.2 サブステップ（PR分割単位）
 
 #### 1A. period/kosu の入れ替えロジック是正（最優先・前提）
-`taskRepository.update()` は period/kosu を `upsert(where:{ id ?? 0 })` で**毎回create**するため、update経路では重複蓄積する（[task-repository.ts](../../src/infrastructures/task-repository.ts)）。
+`taskRepository.update()` は period/kosu を `upsert(where:{ id ?? 0 })` で**毎回create**するため、update経路では重複蓄積する（[task-repository.ts](../../src/infrastructures/task/task-repository.ts)）。
 - 対応：更新タスクごとに **既存 period/kosu を deleteMany → Excel内容で再作成**（TaskPeriod/TaskKosu は `onDelete: Cascade` なので安全）。
 - 実現性：高。`replaceAll` 経路は影響を受けない（createのみのため）ので独立リリース可能。
 
@@ -81,7 +81,7 @@ WBS同期が **洗い替え（replaceAll：全タスク削除→再作成）** �
 - **リポジトリの取得メソッドを用途別に分離**：
   - `findActiveByWbsId`（`where:{ isDeleted:false }`）… 通常の表示・集計・EVM・geppoマッピング用
   - `findIncludingDeletedByWbsId` … **`syncDiff` の照合用**（再登場の検出に削除済みが必要）／**`replaceAll` の全削除用**
-  - ⚠️ `findByWbsId` を一律に有効タスク限定へ変えると、**既存 `replaceAll` がtombstoneを削除できず**、同じ taskNo の再createで複合ユニーク違反になる（[task-repository.ts](../../src/infrastructures/task-repository.ts) の削除ループは「削除済み込み」を見る必要がある）。
+  - ⚠️ `findByWbsId` を一律に有効タスク限定へ変えると、**既存 `replaceAll` がtombstoneを削除できず**、同じ taskNo の再createで複合ユニーク違反になる（[task-repository.ts](../../src/infrastructures/task/task-repository.ts) の削除ループは「削除済み込み」を見る必要がある）。
 - 全タスク取得系クエリに `where: { isDeleted: false }` を適用（影響範囲は要洗い出し：EVM・サマリ・WBS表示・geppoタスクマッピング等）。
 - 物理削除を避ける理由：WorkRecord(SetNull)/TaskStatusLog(Restrict) の制約回避、実績保持、EVMのtombstone化。
 - 実現性：中。**既存クエリへの `isDeleted=false` 反映漏れが最大の注意点**（後述リスク）。
@@ -316,7 +316,7 @@ npm run lint
 | 役割 | パス |
 |---|---|
 | WBS同期（replaceAll／syncDiff追加先） | [src/applications/wbs-sync/wbs-sync-application.service.ts](../../src/applications/wbs-sync/wbs-sync-application.service.ts) |
-| タスクRepository（delete/create/update、period/kosu） | [src/infrastructures/task-repository.ts](../../src/infrastructures/task-repository.ts) |
+| タスクRepository（delete/create/update、period/kosu） | [src/infrastructures/task/task-repository.ts](../../src/infrastructures/task/task-repository.ts) |
 | Geppoインポート（WorkRecordをtaskNoで紐づけ） | [src/applications/geppo-import/geppo-import-application-service.ts](../../src/applications/geppo-import/geppo-import-application-service.ts) |
 | Prismaスキーマ（FK/ユニーク/新テーブル） | [prisma/schema.prisma](../../prisma/schema.prisma) |
 | EVMリポジトリ（getWbsEvmDataのevaluationDate対応） | [src/infrastructures/evm/wbs-evm-repository.ts](../../src/infrastructures/evm/wbs-evm-repository.ts) |
