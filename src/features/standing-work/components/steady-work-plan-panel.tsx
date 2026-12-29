@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Plus, Pencil, Trash2, Repeat } from "lucide-react";
 import { STEADY_PLAN_UNIT_LABELS, type SteadyWorkPlanDto, type SteadyWorkTaskDto } from "@/types/steady-work-plan";
-import { listSteadyWorkTasks, deleteSteadyWorkPlan } from "@/app/wbs/[id]/actions/steady-work-plan-actions";
+import { listSteadyWorkTasks, deleteSteadyWorkPlan } from "@/features/standing-work/actions/steady-work-plan-actions";
 import { toast } from "@/hooks/use-toast";
 import { formatDate } from "@/utils/date-util";
 import { SteadyWorkPlanDialog } from "./steady-work-plan-dialog";

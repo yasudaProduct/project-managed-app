@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { createSteadyWorkTask } from "@/app/wbs/[id]/actions/steady-work-plan-actions";
+import { createSteadyWorkTask } from "@/features/standing-work/actions/steady-work-plan-actions";
 import { toast } from "@/hooks/use-toast";
 
 const UNASSIGNED = "unassigned";

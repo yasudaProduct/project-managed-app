@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
-import { TaskDelayList } from "@/components/wbs/task-delay-list";
+import { TaskDelayList } from "@/features/task-delay/components/task-delay-list";
 import type { TaskDelayDto } from "@/applications/task-delay/task-delay-application-service";
 
 const makeDelay = (overrides: Partial<TaskDelayDto>): TaskDelayDto => ({

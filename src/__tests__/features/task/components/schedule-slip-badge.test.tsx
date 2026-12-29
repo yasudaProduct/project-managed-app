@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { ScheduleSlipBadge } from "@/components/wbs/schedule-slip-badge";
+import { ScheduleSlipBadge } from "@/features/task/components/schedule-slip-badge";
 
 describe("ScheduleSlipBadge", () => {
   it("遅れは +N日 を赤字で表示する", () => {

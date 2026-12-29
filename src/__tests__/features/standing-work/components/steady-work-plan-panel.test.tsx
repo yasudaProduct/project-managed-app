@@ -1,10 +1,10 @@
 import React from "react";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { SteadyWorkPlanPanel } from "@/components/standing-work/steady-work-plan-panel";
+import { SteadyWorkPlanPanel } from "@/features/standing-work/components/steady-work-plan-panel";
 import type { SteadyWorkTaskDto } from "@/types/steady-work-plan";
 
-jest.mock("@/app/wbs/[id]/actions/steady-work-plan-actions", () => ({
+jest.mock("@/features/standing-work/actions/steady-work-plan-actions", () => ({
   listSteadyWorkTasks: jest.fn(),
   createSteadyWorkTask: jest.fn(),
   createSteadyWorkPlan: jest.fn(),
@@ -18,7 +18,7 @@ import {
   createSteadyWorkTask,
   createSteadyWorkPlan,
   deleteSteadyWorkPlan,
-} from "@/app/wbs/[id]/actions/steady-work-plan-actions";
+} from "@/features/standing-work/actions/steady-work-plan-actions";
 
 const mockList = listSteadyWorkTasks as jest.Mock;
 const mockCreateTask = createSteadyWorkTask as jest.Mock;

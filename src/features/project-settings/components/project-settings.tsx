@@ -14,7 +14,7 @@ import {
   updateProgressReviewCycle,
   getSchedulingSettings,
   updateSchedulingSettings,
-} from "@/app/wbs/[id]/project-settings-actions";
+} from "@/features/project-settings/actions/project-settings-actions";
 import {
   PROGRESS_REVIEW_CYCLES,
   PROGRESS_REVIEW_CYCLE_LABELS,

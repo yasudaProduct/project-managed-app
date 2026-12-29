@@ -29,7 +29,7 @@ import { useMemo, useState, useCallback } from "react";
 import { copyToClipboard } from "@/utils/export-table";
 import { formatEvmValue } from "@/features/evm/utils/evm-format";
 import { BufferStatusBadge } from "@/features/buffer/components/buffer-status-badge";
-import { TaskDelayList } from "@/components/wbs/task-delay-list";
+import { TaskDelayList } from "@/features/task-delay/components/task-delay-list";
 import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
 import type { TaskDelayDto } from "@/applications/task-delay/task-delay-application-service";
 

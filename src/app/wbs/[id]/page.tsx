@@ -7,14 +7,14 @@ import { getWbsPhases } from "@/features/phase/actions/wbs-phase-actions";
 import { getWbsAssignees } from "@/features/assignee/actions/assignee-actions";
 import { getTaskAll } from "@/features/task/actions/wbs-task-actions";
 import { getMilestones, listMilestoneForecasts } from "@/features/milestone/actions/milestone-actions";
-import { listTaskDelays } from "./actions/task-delay-actions";
-import { getDataFreshness } from "./actions/data-freshness-actions";
-import { getPreviousReviewDate } from "./actions/progress-review-actions";
+import { listTaskDelays } from "@/features/task-delay/actions/task-delay-actions";
+import { getDataFreshness } from "@/features/data-freshness/actions/data-freshness-actions";
+import { getPreviousReviewDate } from "@/features/progress-review/actions/progress-review-actions";
 import { getBufferStatus, getEvmTrend } from "@/features/evm/actions/evm-actions";
 import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
-import { getProjectSettings } from "./project-settings-actions";
+import { getProjectSettings } from "@/features/project-settings/actions/project-settings-actions";
 import { getWbsImportSchedule } from "@/features/import-schedule/actions/wbs-import-schedule-actions";
-import { listSteadyWorkTasks } from "./actions/steady-work-plan-actions";
+import { listSteadyWorkTasks } from "@/features/standing-work/actions/steady-work-plan-actions";
 import { WbsManagementContent } from "@/components/wbs/wbs-management-content";
 
 export default async function WbsManagementPage({

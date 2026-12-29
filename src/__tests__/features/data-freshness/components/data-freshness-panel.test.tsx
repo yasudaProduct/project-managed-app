@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { DataFreshnessPanel } from "@/components/wbs/data-freshness-panel";
+import { DataFreshnessPanel } from "@/features/data-freshness/components/data-freshness-panel";
 import type { DataFreshnessDto } from "@/applications/data-freshness/data-freshness-application-service";
 
 const makeFreshness = (overrides: Partial<DataFreshnessDto> = {}): DataFreshnessDto => ({

@@ -23,7 +23,7 @@ import {
   STEADY_PLAN_UNIT_LABELS,
   type SteadyWorkPlanDto,
 } from "@/types/steady-work-plan";
-import { createSteadyWorkPlan, updateSteadyWorkPlan } from "@/app/wbs/[id]/actions/steady-work-plan-actions";
+import { createSteadyWorkPlan, updateSteadyWorkPlan } from "@/features/standing-work/actions/steady-work-plan-actions";
 import { toast } from "@/hooks/use-toast";
 import { formatDate } from "@/utils/date-util";
 

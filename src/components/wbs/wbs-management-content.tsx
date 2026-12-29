@@ -19,8 +19,8 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { TaskModal } from "@/features/task/components/task-modal";
-import { ProjectSettings } from "@/components/wbs/project-settings";
-import { BufferSettings } from "@/components/wbs/buffer-settings";
+import { ProjectSettings } from "@/features/project-settings/components/project-settings";
+import { BufferSettings } from "@/features/project-settings/components/buffer-settings";
 import { WbsImportScheduleSettings } from "@/features/import-schedule/components/wbs-import-schedule-settings";
 import { ProjectInfoCard } from "@/components/wbs/project-info-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,7 +28,7 @@ import MilestoneManagement from "@/features/milestone/components/milestone-manag
 import { WbsSummaryTables } from "@/components/wbs/wbs-summary-tables";
 import { AssigneeGanttChart } from "@/features/assignee-gantt/components/assignee-gantt-chart";
 import WbsImportJobButtons from "@/features/import-job/components/wbs-import-job-buttons";
-import { TaskTableViewPage } from "@/components/wbs/task-table-view";
+import { TaskTableViewPage } from "@/features/task/components/task-table-view";
 import { EvmDashboard } from "@/features/evm/components/evm-dashboard";
 import { WbsTagInput } from "@/components/wbs/wbs-tag-input";
 import { SchedulingWorkbench } from "@/features/task-scheduling/components/scheduling-workbench";
@@ -41,11 +41,11 @@ import type { DataFreshnessDto } from "@/applications/data-freshness/data-freshn
 import type { MilestoneForecastDto } from "@/applications/milestone/milestone-application-service";
 import type { EvmTrendDto } from "@/applications/evm/evm-trend-application-service";
 import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
-import { DataFreshnessPanel } from "@/components/wbs/data-freshness-panel";
+import { DataFreshnessPanel } from "@/features/data-freshness/components/data-freshness-panel";
 import type { WbsImportScheduleDto } from "@/types/import-schedule";
 import type { ProjectKind, StandingCategory } from "@/types/project";
 import type { SteadyWorkTaskDto } from "@/types/steady-work-plan";
-import { SteadyWorkPlanPanel } from "@/components/standing-work/steady-work-plan-panel";
+import { SteadyWorkPlanPanel } from "@/features/standing-work/components/steady-work-plan-panel";
 import { getWbsTabs, resolveWbsTab } from "@/components/wbs/wbs-tabs";
 
 type WbsManagementContentProps = {

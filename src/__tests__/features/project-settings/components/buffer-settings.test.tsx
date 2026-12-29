@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { BufferSettings } from "@/components/wbs/buffer-settings";
+import { BufferSettings } from "@/features/project-settings/components/buffer-settings";
 
-jest.mock("@/app/wbs/[id]/project-settings-actions", () => ({
+jest.mock("@/features/project-settings/actions/project-settings-actions", () => ({
   getProjectSettings: jest.fn(),
   updateEvmSettings: jest.fn(),
 }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
-import { getProjectSettings, updateEvmSettings } from "@/app/wbs/[id]/project-settings-actions";
+import { getProjectSettings, updateEvmSettings } from "@/features/project-settings/actions/project-settings-actions";
 import { toast } from "@/hooks/use-toast";
 
 beforeAll(() => {

@@ -85,7 +85,7 @@
 | `steadyTaskForecastMode` | `'PLANNED' \| 'ACTUAL_PACE' \| 'PLANNED_PACE'` | `'PLANNED'` | 定常タスクの**見通し工数**算出方式（月別集計・ganttの見通しで使用。前詰め計算には影響しない）。詳細は [03: 見通し工数計算 §4.7](./03-forecast-calculation.md) |
 
 - 永続化された Json は `parseSchedulingSettings()` で正規化される（数値以外の固定値は除外、不正な mode は `PRORATE` にフォールバック）。
-- 編集UIは WBS管理画面「設定」タブ（`src/components/wbs/project-settings.tsx`）。FIXED選択時のみキーワード別の固定時間入力欄が表示され、**現在のキーワードに存在するキーのみ**保存される（キーワード削除で固定値も連動して落ちる）。空欄のキーワードは按分（PRORATE）にフォールバックする。
+- 編集UIは WBS管理画面「設定」タブ（`src/features/project-settings/components/project-settings.tsx`）。FIXED選択時のみキーワード別の固定時間入力欄が表示され、**現在のキーワードに存在するキーのみ**保存される（キーワード削除で固定値も連動して落ちる）。空欄のキーワードは按分（PRORATE）にフォールバックする。
 
 ---
 
@@ -301,7 +301,7 @@ available = max(0, min(標準勤務時間 × 参画率, (標準勤務時間 − 
 - `components/scheduling-gantt-preview.tsx` — ガントラッパ
 - `actions/scheduling-actions.ts` — Server Action
 - `utils/scheduled-to-gantt.ts` — 結果→ガント変換
-- `src/components/wbs/project-settings.tsx` — 設定UI
+- `src/features/project-settings/components/project-settings.tsx` — 設定UI
 - `src/features/assignee-gantt/components/assignee-gantt-chart.tsx` — 負荷表示（preview props対応。他WBS考慮トグルは通常表示時のみ）
 - `src/features/assignee-gantt/components/workload-gantt-chart.tsx` — 負荷表示の汎用チャート本体（[08仕様書](./08-assignee-workload-heatmap.md)）
 

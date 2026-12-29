@@ -22,7 +22,7 @@ import {
   createSteadyWorkPlan,
   updateSteadyWorkPlan,
   deleteSteadyWorkPlan,
-} from "@/app/wbs/[id]/actions/steady-work-plan-actions";
+} from "@/features/standing-work/actions/steady-work-plan-actions";
 import { container } from "@/lib/inversify.config";
 import { SYMBOL } from "@/types/symbol";
 
