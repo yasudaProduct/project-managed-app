@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatEvmValue } from "@/utils/evm-format";
+import { formatEvmValue } from "@/features/evm/utils/evm-format";
 import type { EstimationAccuracyRow } from "@/applications/estimation-accuracy/get-estimation-accuracy-handler";
 
 type EstimationAccuracyTableProps = {

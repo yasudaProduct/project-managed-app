@@ -1,4 +1,4 @@
-import { sortEvmBreakdownRows } from '@/utils/evm-breakdown';
+import { sortEvmBreakdownRows } from '@/features/evm/utils/evm-breakdown';
 
 /**
  * EVM内訳の影響度順ソート。

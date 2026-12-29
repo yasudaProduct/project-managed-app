@@ -3,7 +3,7 @@ import { BufferStatusBadge } from "@/features/buffer/components/buffer-status-ba
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatBufferHours } from "@/utils/buffer-format";
-import { formatEvmValue } from "@/utils/evm-format";
+import { formatEvmValue } from "@/features/evm/utils/evm-format";
 import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
 import type { EvmCalculationMode } from "@/types/evm";
 

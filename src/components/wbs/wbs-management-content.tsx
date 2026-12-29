@@ -29,7 +29,7 @@ import { WbsSummaryTables } from "@/components/wbs/wbs-summary-tables";
 import { AssigneeGanttChart } from "@/app/wbs/[id]/assignee-gantt/assignee-gantt-chart";
 import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
 import { TaskTableViewPage } from "@/components/wbs/task-table-view";
-import { EvmDashboard } from "@/components/evm/evm-dashboard";
+import { EvmDashboard } from "@/features/evm/components/evm-dashboard";
 import { WbsTagInput } from "@/components/wbs/wbs-tag-input";
 import { SchedulingWorkbench } from "@/components/task-scheduling/scheduling-workbench";
 import type { ProjectStatus, WbsTask, Milestone } from "@/types/wbs";

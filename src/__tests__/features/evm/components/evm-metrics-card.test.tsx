@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { EvmMetricsCard } from "@/components/evm/evm-metrics-card";
+import { EvmMetricsCard } from "@/features/evm/components/evm-metrics-card";
 import type { EvmMetricsData } from "@/applications/evm/evm-dashboard-dto";
 
 /**

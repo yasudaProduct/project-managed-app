@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BUFFER_DRAWDOWN_CAUSE_LABELS, BUFFER_RELEASE_DESTINATION_LABELS } from "@/types/buffer";
 import type { EvmCalculationMode } from "@/types/evm";
 import { formatDate } from "@/utils/date-util";
-import { formatEvmValue } from "@/utils/evm-format";
+import { formatEvmValue } from "@/features/evm/utils/evm-format";
 import { BreakdownRow } from "./breakdown-row";
 
 type EvmBufferBreakdownCardProps = {

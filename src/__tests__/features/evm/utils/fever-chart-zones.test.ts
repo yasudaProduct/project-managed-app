@@ -1,4 +1,4 @@
-import { buildFeverZones, getFeverChartMax } from "@/components/evm/fever-chart-zones";
+import { buildFeverZones, getFeverChartMax } from "@/features/evm/utils/fever-chart-zones";
 
 /** フィーバーチャートの領域（docs/specs/15-buffer.md 9章「判定」）。座標は [出来高率, 消化率] */
 describe("buildFeverZones", () => {

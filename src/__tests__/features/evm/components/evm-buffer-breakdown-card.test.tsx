@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { BufferConsumptionBreakdown } from "@/applications/evm/evm-dashboard-dto";
-import { EvmBufferBreakdownCard } from "@/components/evm/evm-buffer-breakdown-card";
+import { EvmBufferBreakdownCard } from "@/features/evm/components/evm-buffer-breakdown-card";
 
 const breakdown: BufferConsumptionBreakdown = {
   overrun: {

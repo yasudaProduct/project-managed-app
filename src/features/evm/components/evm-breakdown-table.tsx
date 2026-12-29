@@ -23,13 +23,13 @@ import {
   evmIndexTextColorClass,
   DEFAULT_EVM_THRESHOLDS,
   type EvmThresholds,
-} from '@/utils/evm-format';
+} from '@/features/evm/utils/evm-format';
 import {
   sortEvmBreakdownRows,
   EVM_BREAKDOWN_SORT_KEYS,
   EVM_BREAKDOWN_SORT_LABELS,
   type EvmBreakdownSortKey,
-} from '@/utils/evm-breakdown';
+} from '@/features/evm/utils/evm-breakdown';
 import { formatDate } from '@/utils/date-util';
 
 type EvmBreakdownTableProps = {

@@ -22,7 +22,7 @@ import type { EvmTrendDto } from "@/applications/evm/evm-trend-application-servi
 import { TaskEvmTable } from "./task-evm-table";
 import { EvmTimeSeriesTable } from "./evm-timeseries-table";
 import { EvmBreakdownTable } from "./evm-breakdown-table";
-import { getEvmDashboardData } from "@/app/wbs/[id]/actions/evm-actions";
+import { getEvmDashboardData } from "@/features/evm/actions/evm-actions";
 import type {
   EvmMetricsData,
   TaskEvmDataSerialized,
@@ -32,7 +32,7 @@ import type {
   EvmDashboardData,
 } from "@/applications/evm/evm-dashboard-dto";
 import { exportTableData } from "@/utils/export-table";
-import { formatEvmCsvValue } from "@/utils/evm-format";
+import { formatEvmCsvValue } from "@/features/evm/utils/evm-format";
 import {
   EVM_FORECAST_METHOD_LABELS,
   type EvmForecastMethod,

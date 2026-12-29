@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { EvmComparisonCard } from "@/components/evm/evm-comparison-card";
+import { EvmComparisonCard } from "@/features/evm/components/evm-comparison-card";
 import type { EvmMetricsData } from "@/applications/evm/evm-dashboard-dto";
 
 const makeMetrics = (overrides: Partial<EvmMetricsData> = {}): EvmMetricsData => ({

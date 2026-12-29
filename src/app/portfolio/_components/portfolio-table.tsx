@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/utils/date-util";
-import { formatEvmValue } from "@/utils/evm-format";
+import { formatEvmValue } from "@/features/evm/utils/evm-format";
 import type { PortfolioRowDto } from "@/applications/portfolio/portfolio-application-service";
 
 type PortfolioTableProps = {

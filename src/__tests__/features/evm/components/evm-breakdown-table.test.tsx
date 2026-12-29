@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { EvmBreakdownTable } from "@/components/evm/evm-breakdown-table";
+import { EvmBreakdownTable } from "@/features/evm/components/evm-breakdown-table";
 import type { EvmBreakdownRow } from "@/applications/evm/evm-dashboard-dto";
 
 /**

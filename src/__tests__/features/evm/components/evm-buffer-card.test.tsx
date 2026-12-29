@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { EvmBufferCard } from "@/components/evm/evm-buffer-card";
+import { EvmBufferCard } from "@/features/evm/components/evm-buffer-card";
 import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
 
 /** 数値は docs/specs/15-buffer.md 付録の計算例 */
