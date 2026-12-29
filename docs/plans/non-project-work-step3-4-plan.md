@@ -36,7 +36,7 @@
 |---|---|
 | application | `StandingWorkApplicationService.createAdHocTask({ wbsId, name, assigneeId, startDate, endDate, hours })`。検証: 常設のみ・担当者は WBS 内・`startDate ≤ endDate`・`hours ≥ 0`。工程解決は既存の `resolvePhaseId` を共用。`listStandingWbsOptions()`: `findTargetWbs({ kinds: ['STANDING'] })` と担当者一覧（横断ページの選択肢） |
 | Server Action | `createAdHocTask`（`src/features/standing-work/actions/steady-work-plan-actions.ts` に追加）、`listStandingWbsOptions`（`src/features/assignee-gantt/actions/cross-project-gantt-actions.ts`） |
-| UI | `src/components/standing-work/ad-hoc-task-dialog.tsx`（react-hook-form + zod）。常設 WBS では定常枠パネルのヘッダー、横断ページでは `CrossProjectGanttChart` の `headerExtra` に配置 |
+| UI | `src/features/standing-work/components/ad-hoc-task-dialog.tsx`（react-hook-form + zod）。常設 WBS では定常枠パネルのヘッダー、横断ページでは `CrossProjectGanttChart` の `headerExtra` に配置 |
 
 ### 2.3 テスト
 - application: 常設以外・他 WBS の担当者・期間逆転を弾く、生成タスクの期間・工数・工程
@@ -92,7 +92,7 @@
 | domain | `src/domains/standing-work/steady-plan-suggestion.ts`: `suggestMonthlyHours(actuals: number[])`（平均・0.5h 丸め・実績月が 1 か月未満なら null） |
 | application | `IStandingWorkActualsApplicationService.getMonthlyComparison(wbsId, { fromMonth, toMonth, now })` → `StandingMonthlyComparisonDto { months, rows: [{ taskId, taskNo, name, assignee, kind: 'STEADY' \| 'AD_HOC' \| 'UNLINKED', cells: [{ month, plannedHours, actualHours }], suggestion? }], totals, actualsAsOf }`。表の組み立ては純粋関数 `buildMonthlyComparison`。`StandingWorkApplicationService.applySteadyWorkPlanFrom({ taskId, unit, hours, validFrom })` |
 | Server Action | `getStandingMonthlyComparison`、`applySteadyWorkPlanFrom` |
-| UI | `src/components/standing-work/standing-actuals-panel.tsx`（月ナビ・表・提案バッジ・「枠に反映」）。`getWbsTabs('STANDING')` に `steady-actuals` を追加 |
+| UI | `src/features/standing-work/components/standing-actuals-panel.tsx`（月ナビ・表・提案バッジ・「枠に反映」）。`getWbsTabs('STANDING')` に `steady-actuals` を追加 |
 
 ### 4.3 テスト
 - domain: 平均・丸め・データ不足時 null
@@ -125,7 +125,7 @@
 | Prisma | `geppo_project_alias { id, geppoProjectId @unique, wbsId FK(onDelete: Cascade), createdAt }` |
 | domain | `GeppoProjectAlias`（trim・空白不可） |
 | application | `IGeppoProjectAliasRepository`（`findAll` / `findByWbsId` / `create` / `delete`）。`ProjectMappingService` の `createProjectMap` / `filterGeppoByTargetProjects` / `getAvailableProjectsForImport` / `validateProjectMapping` を別名対応。`GeppoProjectAliasApplicationService`（登録・削除・重複検証） |
-| Server Action / UI | `src/app/wbs/[id]/geppo-alias-actions.ts`、`src/components/wbs/geppo-project-alias-settings.tsx`（`WbsImportScheduleSettings` の隣） |
+| Server Action / UI | `src/features/import-schedule/actions/geppo-alias-actions.ts`、`src/features/import-schedule/components/geppo-project-alias-settings.tsx`（`WbsImportScheduleSettings` の隣） |
 
 ### 6.3 テスト
 - mapping service: 名前優先、別名で解決、別名のある WBS が取込対象に出る、検証で別名をマッピング済みと数える
