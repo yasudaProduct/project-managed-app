@@ -25,11 +25,11 @@ import {
 import {
   createWbsAssignee,
   updateWbsAssignee,
-} from "@/app/wbs/[id]/actions/wbs-actions";
+} from "../actions/wbs-assignee-actions";
 import { toast } from "@/hooks/use-toast";
-import { getUsers } from "@/app/users/actions";
-import { User } from "@/app/users/columns";
-import { Input } from "../ui/input";
+import { getUsers } from "@/features/user/actions/user-actions";
+import { User } from "@/features/user/components/user-columns";
+import { Input } from "@/components/ui/input";
 
 const formSchema = z.object({
   assigneeId: z.string().nonempty("担当者を選択してください。"),

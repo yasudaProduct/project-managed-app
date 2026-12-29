@@ -77,13 +77,13 @@ P1 の多くは、戻り値の統一やレスポンス標準といった **P2 �
 | 1 | [wbs-actions.ts](../../src/app/wbs/[id]/actions/wbs-actions.ts) | `WbsApplicationService`（`IWbsRepository` / `IWbsAssigneeRepository` / `IPhaseRepository` 既存） | wbs / wbsPhase / wbsAssignee は既存 IF で対応可。**wbsBuffer の取得 IF を新設**（`IWbsBufferRepository` or 既存 WBS 系に追加） |
 | 2 | [milestone-actions.ts](../../src/features/milestone/actions/milestone-actions.ts) | `MilestoneApplicationService` | **拡張**：現状 `getMilestones` のみ。`createMilestone` / `updateMilestone` / `deleteMilestone` を追加（`IMilestoneRepository` に create/update/delete が必要なら追加） |
 | 3 | [wbs-phase-actions.ts](../../src/features/phase/actions/wbs-phase-actions.ts) | `PhaseApplicationService` | `IPhaseRepository` に `findByWbsId` / `update` / `delete` あり。read/update/delete を委譲。サービスに WBS フェーズ操作メソッドを追加 |
-| 4 | [wbs-assignee-actions.ts](../../src/app/wbs/[id]/actions/wbs-assignee-actions.ts) | `WbsApplicationService`（`IWbsAssigneeRepository` 既存：`findByWbsId` / `delete` あり） | read/delete を委譲。`getAssignees` は既存メソッドあり |
+| 4 | [wbs-assignee-actions.ts](../../src/features/assignee/actions/wbs-assignee-actions.ts) | `WbsApplicationService`（`IWbsAssigneeRepository` 既存：`findByWbsId` / `delete` あり） | read/delete を委譲。`getAssignees` は既存メソッドあり |
 | 5 | [project-settings-actions.ts](../../src/app/wbs/[id]/project-settings-actions.ts) | **新設** `ProjectSettingsApplicationService` | **C**：`IProjectSettingsRepository` ＋ Service を新設。scheduling 設定は既存 `ISchedulingSettingsRepository` との責務境界を整理（下記注記） |
 | 6 | [schedule/action.ts](../../src/app/schedule/action.ts) | `IUserScheduleRepository`（既存）＋ Application Service | userSchedule は既存 IF。users 取得は `IUserApplicationService` / `IUserRepository` へ。TSV インポートのトランザクションは Application Service に移管 |
 | 7 | [work-records/actions.ts](../../src/app/work-records/actions.ts) | `WorkRecordApplicationService` | **拡張**：現状 bulk 系のみで `getWorkRecords` 相当なし。取得メソッド（`listByXxx`）を IF＋実装に追加 |
 | 8 | [get-wbs-summary.ts](../../src/app/actions/get-wbs-summary.ts) | CQRS（`GetWbsSummaryHandler` 系）へ統合 | `wbs-summary-actions.ts` と機能重複。統合可否を確認し、QueryBus 経由へ。横断置き場 `src/app/actions/` からの移設も同時に（P4-2） |
 | 9 | [gantt/actions.ts](../../src/features/gantt/actions/gantt-actions.ts) | 既に大半はサービス経由。**Prisma 部分のみ置換** | wbs / projectSettings 直叩き（`getProgressMeasurementMethod`）を `IWbsApplicationService` ＋ 新設 `ProjectSettingsApplicationService` 経由へ |
-| 10 | [phase/phase-actions.ts](../../src/app/wbs/phase/phase-actions.ts) | `PhaseApplicationService`（一部委譲済み） | **拡張**：`getPhaseById` はサービスにあり委譲。`updatePhase` / `deletePhase`（phaseTemplate）用に `deletePhaseTemplate` をサービス＋ `IPhaseRepository` に追加 |
+| 10 | [phase/phase-actions.ts](../../src/features/phase/actions/phase-actions.ts) | `PhaseApplicationService`（一部委譲済み） | **拡張**：`getPhaseById` はサービスにあり委譲。`updatePhase` / `deletePhase`（phaseTemplate）用に `deletePhaseTemplate` をサービス＋ `IPhaseRepository` に追加 |
 
 > **ProjectSettings の責務境界（重要）**：`project-settings-actions.ts` は projectSettings モデルで「ダッシュボード表示設定」と「スケジューリング設定」の両方を扱っている。scheduling 設定は既に `ISchedulingSettingsRepository` が存在するため、
 > - スケジューリング系メソッド（`getSchedulingSettings` / `updateSchedulingSettings`）→ `ISchedulingApplicationService` 経由へ、

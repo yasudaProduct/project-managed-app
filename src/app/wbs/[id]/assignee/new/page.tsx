@@ -1,4 +1,4 @@
-import { WbsAssigneeForm } from "@/components/wbs/wbs-assignee-form";
+import { WbsAssigneeForm } from "@/features/assignee/components/wbs-assignee-form";
 
 export default async function NewWbsAssigneePage({
   params,

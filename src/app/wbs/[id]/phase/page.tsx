@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
 import { getWbsPhases } from "@/features/phase/actions/wbs-phase-actions";
-import { columns } from "./columns";
+import { columns } from "@/features/phase/components/wbs-phase-columns";
 
 export default async function WbsPhasePage({
   params,

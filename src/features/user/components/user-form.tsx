@@ -16,7 +16,7 @@ import {
   FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { createUser, updateUser } from "@/app/users/actions";
+import { createUser, updateUser } from "@/features/user/actions/user-actions";
 import { toast } from "@/hooks/use-toast";
 
 const formSchema = z.object({

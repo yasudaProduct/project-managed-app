@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getUserById } from "@/app/users/actions";
+import { getUserById } from "@/features/user/actions/user-actions";
 
 export default async function UserPage({
   params,

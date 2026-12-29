@@ -17,7 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { PhaseForm } from "../../phase/phase.form";
+import { PhaseForm } from "./phase-form";
 import { toast } from "@/hooks/use-toast";
 import { deleteWbsPhase } from "@/features/phase/actions/wbs-phase-actions";
 

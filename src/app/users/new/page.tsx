@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { getSystemSettings } from "@/app/settings/system/system-settings-actions";
-import { UserForm } from "../user-form";
+import { UserForm } from "@/features/user/components/user-form";
 
 export default async function NewUserPage() {
   const { defaultUserCostPerHour } = await getSystemSettings();

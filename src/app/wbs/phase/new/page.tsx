@@ -1,4 +1,4 @@
-import { PhaseForm } from "../phase.form";
+import { PhaseForm } from "@/features/phase/components/phase-form";
 
 export default function NewPhasePage() {
   return (

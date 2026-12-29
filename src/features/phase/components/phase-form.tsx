@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import {
   createPhaseTemplate,
   updatePhase,
-} from "@/app/wbs/phase/phase-actions";
+} from "@/features/phase/actions/phase-actions";
 import { toast } from "@/hooks/use-toast";
 import { updateWbsPhase } from "@/features/phase/actions/wbs-phase-actions";
 

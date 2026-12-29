@@ -1,7 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { getAssignees, getWbsById } from "@/app/wbs/[id]/actions/wbs-actions";
+import { getWbsById } from "@/app/wbs/[id]/actions/wbs-actions";
+import { getAssignees } from "@/features/assignee/actions/wbs-assignee-actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   getTaskStatusCount,

@@ -23,10 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createWbsPhase } from "@/app/wbs/[id]/actions/wbs-actions";
+import { createWbsPhase } from "../actions/wbs-phase-actions";
 import { toast } from "@/hooks/use-toast";
 import { PhaseTemplate } from "@/types/phase";
-import { getPhaseTemplates } from "@/app/wbs/phase/phase-actions";
+import { getPhaseTemplates } from "@/features/phase/actions/phase-actions";
 import { CirclePlus } from "lucide-react";
 
 const formSchema = z.object({
