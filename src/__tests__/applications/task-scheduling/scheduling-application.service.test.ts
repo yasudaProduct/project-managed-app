@@ -52,6 +52,13 @@ const yoteiTask = (
     ],
   });
 
+/**
+ * 日別配分から指定日の行を探す。
+ * 日付は実行環境の0時で作られるため、UTCの文字列の先頭ではなく時刻そのもので照合する
+ */
+const findDay = <T extends { date: string }>(days: T[], date: Date) =>
+  days.find((d) => new Date(d.date).getTime() === date.getTime());
+
 const mockAssignee = (id: number, userId: string, name: string, rate = 1.0) =>
   WbsAssignee.createFromDb({
     id,
@@ -346,14 +353,10 @@ describe("SchedulingApplicationService", () => {
       // プレビュー負荷は合算行(rate=1)で、外部配分がプロジェクト名付きで含まれる
       const wl = result.workloads.find((w) => w.assigneeId === "u1")!;
       expect(wl.assigneeRate).toBe(1);
-      const externalDay = wl.dailyAllocations.find((d) =>
-        d.date.startsWith("2026-06-15")
-      )!;
+      const externalDay = findDay(wl.dailyAllocations, new Date(2026, 5, 15))!;
       expect(externalDay.allocatedHours).toBeCloseTo(7.5, 5);
       expect(externalDay.taskAllocations[0].projectName).toBe("他PJ");
-      const ownDay = wl.dailyAllocations.find((d) =>
-        d.date.startsWith("2026-06-16")
-      )!;
+      const ownDay = findDay(wl.dailyAllocations, new Date(2026, 5, 16))!;
       expect(ownDay.allocatedHours).toBeCloseTo(7.5, 5);
       expect(ownDay.taskAllocations[0].projectName).toBeUndefined();
     });
@@ -442,8 +445,8 @@ describe("SchedulingApplicationService", () => {
       predecessors: [],
       assigneeId: 10,
       assigneeName: "山田",
-      scheduledStartDate: "2026-06-17T00:00:00.000Z",
-      scheduledEndDate: "2026-06-17T00:00:00.000Z",
+      scheduledStartDate: new Date(2026, 5, 17).toISOString(),
+      scheduledEndDate: new Date(2026, 5, 17).toISOString(),
       scheduledManHours: 6,
       ...over,
     });
@@ -466,9 +469,7 @@ describe("SchedulingApplicationService", () => {
 
       // 編集後の日に負荷が配分される
       const wl = res.workloads.find((w) => w.assigneeId === "u1")!;
-      const day = wl.dailyAllocations.find((d) =>
-        d.date.startsWith("2026-06-17")
-      );
+      const day = findDay(wl.dailyAllocations, new Date(2026, 5, 17));
       expect(day?.allocatedHours).toBe(6);
     });
 
@@ -555,9 +556,7 @@ describe("SchedulingApplicationService", () => {
       );
       const wl = res.workloads.find((w) => w.assigneeId === "u1")!;
       expect(wl.assigneeRate).toBe(1);
-      const day = wl.dailyAllocations.find((d) =>
-        d.date.startsWith("2026-06-17")
-      )!;
+      const day = findDay(wl.dailyAllocations, new Date(2026, 5, 17))!;
       // 編集後タスク6h + 他PJ 2h
       expect(day.allocatedHours).toBeCloseTo(8, 5);
       expect(
@@ -578,9 +577,7 @@ describe("SchedulingApplicationService", () => {
 
       expect(crossWbsService.getExternalAllocationSets).not.toHaveBeenCalled();
       const wl = res.workloads.find((w) => w.assigneeId === "u1")!;
-      const day = wl.dailyAllocations.find((d) =>
-        d.date.startsWith("2026-06-17")
-      );
+      const day = findDay(wl.dailyAllocations, new Date(2026, 5, 17));
       expect(day?.allocatedHours).toBe(6);
     });
   });

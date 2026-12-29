@@ -2,7 +2,7 @@ import { container } from '@/lib/inversify.config';
 import { SYMBOL } from '@/types/symbol';
 import type { IEvmService } from '@/applications/evm/evm-service';
 import { IWbsEvmRepository } from '@/applications/evm/iwbs-evm-repository';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * テストローカルのID管理

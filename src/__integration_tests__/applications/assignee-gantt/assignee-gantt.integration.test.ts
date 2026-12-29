@@ -13,7 +13,7 @@ import { CompanyHoliday } from '@/domains/calendar/company-calendar';
 import { PeriodType } from '@/domains/task/value-object/period-type';
 import { ManHour } from '@/domains/task/man-hour';
 import { ManHourType } from '@/domains/task/value-object/man-hour-type';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * テストローカルのID管理

@@ -1,4 +1,3 @@
-// filepath: /Users/yuta/Develop/project-managed-app/src/__integration_tests__/infrastructures/task-repository.test.ts
 import { TaskRepository } from '@/infrastructures/task/task-repository';
 import { Task } from '@/domains/task/task';
 import { TaskNo } from '@/domains/task/value-object/task-id';
@@ -7,7 +6,7 @@ import { Period } from '@/domains/task/period';
 import { PeriodType } from '@/domains/task/value-object/period-type';
 import { ManHour } from '@/domains/task/man-hour';
 import { ManHourType } from '@/domains/task/value-object/man-hour-type';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 import type { TaskProgressSnapshotInput } from '@/applications/task/itask-repository';
 
 describe('TaskRepository Integration Tests', () => {

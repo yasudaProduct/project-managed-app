@@ -12,7 +12,7 @@ import type { WbsTaskSummaryResult } from '@/applications/wbs/query/wbs-task-sum
 import { GetWbsSummaryQuery } from '@/applications/wbs/query/get-wbs-summary-query';
 import type { WbsSummaryResult } from '@/applications/wbs/query/wbs-summary-result';
 import { AllocationCalculationMode } from '@/applications/wbs/query/allocation-calculation-mode';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * 基準（KIJUN）・予定（YOTEI）が未設定のタスクの扱い（docs/specs/02-evm.md 9章）を、

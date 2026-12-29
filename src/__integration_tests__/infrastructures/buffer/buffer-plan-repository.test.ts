@@ -3,7 +3,7 @@ import { RatioBufferItem, RiskBufferItem } from '@/domains/buffer/buffer-item';
 import { BufferPlanRepository } from '@/infrastructures/buffer/buffer-plan-repository';
 import { WbsEvmRepository } from '@/infrastructures/evm/wbs-evm-repository';
 import { WbsQueryRepository } from '@/infrastructures/wbs/wbs-query-repository';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * バッファ計画リポジトリ（docs/specs/15-buffer.md 15章）。

@@ -21,7 +21,7 @@ import type { ITaskDependencyRepository } from '@/applications/task-dependency/i
 import type { ITaskApplicationService } from '@/applications/task/task-application-service';
 import { ExcelWbs } from '@/domains/wbs-sync/excel-wbs';
 import type { Geppo } from '@/domains/geppo/types';
-import { cleanupTestData, seedTestProject, testIds } from '../helpers';
+import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
  * EVM 運用フロー結合テスト
