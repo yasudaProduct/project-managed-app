@@ -1,18 +1,18 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { ProgressHistoryContent } from "@/components/wbs/progress-history-content";
-import type { EditableProgressSnapshotData } from "@/app/wbs/[id]/progress-history-actions";
+import { ProgressHistoryContent } from "@/app/wbs/[id]/progress-history/_components/progress-history-content";
+import type { EditableProgressSnapshotData } from "@/app/wbs/[id]/progress-history/actions";
 
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh }),
 }));
-jest.mock("@/app/wbs/[id]/progress-history-actions", () => ({
+jest.mock("@/app/wbs/[id]/progress-history/actions", () => ({
   updateProgressSnapshot: jest.fn(),
 }));
 jest.mock("@/hooks/use-toast", () => ({ toast: jest.fn() }));
 
-import { updateProgressSnapshot } from "@/app/wbs/[id]/progress-history-actions";
+import { updateProgressSnapshot } from "@/app/wbs/[id]/progress-history/actions";
 
 const mockUpdate = updateProgressSnapshot as jest.Mock;
 

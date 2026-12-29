@@ -2,8 +2,8 @@ export const dynamic = 'force-dynamic';
 
 import { notFound } from 'next/navigation';
 import { getWbsById } from '../actions/wbs-actions';
-import { getEditableProgressSnapshots } from '../progress-history-actions';
-import { ProgressHistoryContent } from '@/components/wbs/progress-history-content';
+import { getEditableProgressSnapshots } from './actions';
+import { ProgressHistoryContent } from '@/app/wbs/[id]/progress-history/_components/progress-history-content';
 
 export default async function ProgressHistoryPage({
   params,

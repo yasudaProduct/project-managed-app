@@ -25,7 +25,7 @@ import { utcDateKey } from "@/utils/date-util";
 import {
   updateProgressSnapshot,
   type EditableProgressSnapshotData,
-} from "@/app/wbs/[id]/progress-history-actions";
+} from "@/app/wbs/[id]/progress-history/actions";
 
 const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   NOT_STARTED: "未着手",
