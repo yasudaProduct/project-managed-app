@@ -3,7 +3,7 @@ import { SYMBOL } from "@/types/symbol";
 import type { SteadyPlanUnit, SteadyWorkPlanDto, SteadyWorkTaskDto } from "@/types/steady-work-plan";
 import type { ISteadyWorkPlanRepository } from "./isteady-work-plan-repository";
 import type { ITaskRepository } from "@/applications/task/itask-repository";
-import type { IPhaseRepository } from "@/applications/task/iphase-repository";
+import type { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import type { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import type { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
 import type { IProjectRepository } from "@/applications/project/iproject-repository";

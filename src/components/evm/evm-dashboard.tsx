@@ -18,7 +18,7 @@ import { EvmBufferFeverChart } from "./evm-buffer-fever-chart";
 import { EvmBacBreakdownCard } from "./evm-bac-breakdown-card";
 import { EvmComparisonCard } from "./evm-comparison-card";
 import { EvmTrendAlert } from "./evm-trend-alert";
-import type { EvmTrendDto } from "@/applications/trend/evm-trend-application-service";
+import type { EvmTrendDto } from "@/applications/evm/evm-trend-application-service";
 import { TaskEvmTable } from "./task-evm-table";
 import { EvmTimeSeriesTable } from "./evm-timeseries-table";
 import { EvmBreakdownTable } from "./evm-breakdown-table";

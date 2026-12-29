@@ -1,5 +1,5 @@
 import { PhaseApplicationService } from "@/applications/phase/phase-application-service";
-import type { IPhaseRepository } from "@/applications/task/iphase-repository";
+import type { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import { Phase } from "@/domains/phase/phase";
 import { PhaseCode } from "@/domains/phase/phase-code";
 

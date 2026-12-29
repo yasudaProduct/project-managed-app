@@ -25,7 +25,7 @@
 1. **工程テンプレート別（プロジェクト横断）**: 工程テンプレート（`PhaseTemplate`）でまとめる。テンプレート未設定の工程は工程名でまとめ、工程未設定のタスクは「未分類」
 2. **プロジェクト × 工程別**: 「プロジェクト名 / 工程名」ごと
 
-あわせて全体（完了タスク数・実績 / 基準）を表示する。集計ロジックは `src/domains/estimation/estimation-accuracy.ts`。
+あわせて全体（完了タスク数・実績 / 基準）を表示する。集計ロジックは `src/domains/estimation-accuracy/estimation-accuracy.ts`。
 
 ## 4. 実装
 

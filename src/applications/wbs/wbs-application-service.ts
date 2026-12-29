@@ -5,7 +5,7 @@ import type { IWbsRepository } from "./iwbs-repository";
 import { Wbs } from "@/domains/wbs/wbs";
 import type { IWbsAssigneeRepository } from "./iwbs-assignee-repository";
 import { WbsAssignee } from "@/domains/wbs/wbs-assignee";
-import type { IPhaseRepository } from "../task/iphase-repository";
+import type { IPhaseRepository } from "../phase/iphase-repository";
 import { Phase } from "@/domains/phase/phase";
 import { PhaseCode } from "@/domains/phase/phase-code";
 

@@ -1,4 +1,4 @@
-import { IPhaseRepository } from "@/applications/task/iphase-repository";
+import { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import { Phase } from "@/domains/phase/phase";
 import { PhaseCode } from "@/domains/phase/phase-code";
 import prisma from "@/lib/prisma/prisma";

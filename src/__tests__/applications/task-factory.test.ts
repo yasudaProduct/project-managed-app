@@ -1,7 +1,7 @@
 // filepath: /Users/yuta/Develop/project-managed-app/src/__tests__/applications/task-factory.test.ts
 import { ITaskRepository } from "@/applications/task/itask-repository";
 import { TaskFactory } from "@/applications/task/task-factory";
-import { IPhaseRepository } from "@/applications/task/iphase-repository";
+import { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import { Phase } from "@/domains/phase/phase";
 import { PhaseCode } from "@/domains/phase/phase-code";
 import { Task } from "@/domains/task/task";
@@ -10,7 +10,7 @@ import { TaskStatus } from "@/domains/task/value-object/task-status";
 
 // モックの設定
 jest.mock("@/applications/task/itask-repository");
-jest.mock("@/applications/task/iphase-repository");
+jest.mock("@/applications/phase/iphase-repository");
 
 describe('TaskFactory', () => {
   let taskRepository: jest.Mocked<ITaskRepository>;

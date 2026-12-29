@@ -2,7 +2,7 @@ import { inject, injectable } from 'inversify';
 import type { IProjectSettingsRepository } from '@/applications/project-settings/iproject-settings-repository';
 import { toActionResult } from '@/applications/shared/to-action-result';
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
-import type { IPhaseRepository } from '@/applications/task/iphase-repository';
+import type { IPhaseRepository } from '@/applications/phase/iphase-repository';
 import { findUserDisplayNames } from '@/applications/user/find-user-display-names';
 import type { IUserRepository } from '@/applications/user/iuser-repository';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';

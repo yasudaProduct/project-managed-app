@@ -3,7 +3,7 @@ import { TaskNo } from "@/domains/task/value-object/task-id";
 import { inject, injectable } from "inversify";
 import type { ITaskRepository } from "./itask-repository";
 import { SYMBOL } from "@/types/symbol";
-import type { IPhaseRepository } from "./iphase-repository";
+import type { IPhaseRepository } from "../phase/iphase-repository";
 
 
 @injectable()

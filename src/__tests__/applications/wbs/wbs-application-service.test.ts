@@ -1,7 +1,7 @@
 import { WbsApplicationService } from "@/applications/wbs/wbs-application-service";
 import type { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import type { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
-import type { IPhaseRepository } from "@/applications/task/iphase-repository";
+import type { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import { WbsAssignee } from "@/domains/wbs/wbs-assignee";
 import { Wbs } from "@/domains/wbs/wbs";
 import { Phase } from "@/domains/phase/phase";

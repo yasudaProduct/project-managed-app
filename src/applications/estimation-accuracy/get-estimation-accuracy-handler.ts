@@ -4,7 +4,7 @@ import type { IQueryHandler } from "@/applications/shared/cqrs/base-classes";
 import {
   summarizeEstimationAccuracy,
   type EstimationAccuracyRow,
-} from "@/domains/estimation/estimation-accuracy";
+} from "@/domains/estimation-accuracy/estimation-accuracy";
 import { GetEstimationAccuracyQuery } from "./get-estimation-accuracy-query";
 import type {
   IEstimationAccuracyQueryRepository,

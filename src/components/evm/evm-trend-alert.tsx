@@ -1,7 +1,7 @@
 import { TrendingDown } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PROGRESS_REVIEW_CYCLE_LABELS } from "@/types/progress-review-cycle";
-import type { EvmTrendDto } from "@/applications/trend/evm-trend-application-service";
+import type { EvmTrendDto } from "@/applications/evm/evm-trend-application-service";
 
 type EvmTrendAlertProps = {
   trend: EvmTrendDto;

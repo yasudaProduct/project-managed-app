@@ -1,6 +1,6 @@
 import { TaskFactory } from "@/applications/task/task-factory";
 import { ITaskRepository } from "@/applications/task/itask-repository";
-import { IPhaseRepository } from "@/applications/task/iphase-repository";
+import { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import { TaskNo } from "@/domains/task/value-object/task-id";
 import { Task } from "@/domains/task/task";
 import { Phase } from "@/domains/phase/phase";

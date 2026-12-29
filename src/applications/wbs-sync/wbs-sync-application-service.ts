@@ -7,7 +7,7 @@ import { Task } from '@/domains/task/task';
 import type { IExcelWbsRepository } from '@/applications/wbs-sync/iexcel-wbs-repository';
 import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
 import { SYMBOL } from '@/types/symbol';
-import type { IPhaseRepository } from '@/applications/task/iphase-repository';
+import type { IPhaseRepository } from '@/applications/phase/iphase-repository';
 import { WbsAssignee } from '@/domains/wbs/wbs-assignee';
 import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-repository';
 import type { ITaskRepository, TaskSyncState, TaskProgressSnapshotInput } from '@/applications/task/itask-repository';

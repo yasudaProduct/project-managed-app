@@ -3,7 +3,7 @@ import { IProjectRepository } from "@/applications/project/iproject-repository";
 import { IProjectApplicationService, ProjectApplicationService } from "@/applications/project/project-application-service";
 import { IAssigneeGanttService } from "@/applications/assignee-gantt/iassignee-gantt-service";
 import { AssigneeGanttService } from "@/applications/assignee-gantt/assignee-gantt-service";
-import { IPhaseRepository } from "@/applications/task/iphase-repository";
+import { IPhaseRepository } from "@/applications/phase/iphase-repository";
 import { ITaskRepository } from "@/applications/task/itask-repository";
 import { ITaskApplicationService, TaskApplicationService } from "@/applications/task/task-application-service";
 import { TaskFactory } from "@/applications/task/task-factory";
@@ -126,8 +126,8 @@ import type { IPortfolioApplicationService } from "@/applications/portfolio/port
 import { PortfolioApplicationService } from "@/applications/portfolio/portfolio-application-service";
 
 // EVM Trend関連
-import type { IEvmTrendApplicationService } from "@/applications/trend/evm-trend-application-service";
-import { EvmTrendApplicationService } from "@/applications/trend/evm-trend-application-service";
+import type { IEvmTrendApplicationService } from "@/applications/evm/evm-trend-application-service";
+import { EvmTrendApplicationService } from "@/applications/evm/evm-trend-application-service";
 
 // Estimation Accuracy関連（CQRS）
 import type { IEstimationAccuracyQueryRepository } from "@/applications/estimation-accuracy/iestimation-accuracy-query-repository";
