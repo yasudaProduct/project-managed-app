@@ -53,7 +53,7 @@
        │      → 現WBS分(按分) + 対象WBS(現プロジェクト除外)の外部分(按分) → WorkloadMergeService でユーザー単位に合算
        │
        └─ [プロジェクト横断ページ]
-            app/assignee-gantt/actions.ts → ICrossWbsWorkloadService.getCrossProjectUserWorkloads
+            features/assignee-gantt/actions/cross-project-gantt-actions.ts → ICrossWbsWorkloadService.getCrossProjectUserWorkloads
               → 全対象WBS分(按分) → WorkloadMergeService でユーザー単位に合算
   ↓ toWorkloadData でプレーンDTO化（ISO日付・派生指標を付与）
 [UI] WorkloadGanttChart が週/月ナビ・セル色分け・詳細Sheetを描画

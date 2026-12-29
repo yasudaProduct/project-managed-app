@@ -237,6 +237,7 @@ function handleUserCreated(e: UserCreatedEvent) {}
     hooks/         # この機能のフック
     utils/         # この機能の関数（副作用なし）
     schemas.ts     # フォームと Server Action で共用する Zod スキーマ
+    types.ts       # この機能の中で共用する型
   ```
 
   - 機能名は `domains` / `applications` / `infrastructures` のフォルダ名とそろえる。ただし、大きな機能の一部を他の機能からも使う場合は、循環を避けるために分けてよい（例: 担当者は `domains/wbs` にあるが、UI は `features/assignee/` に置く）。
