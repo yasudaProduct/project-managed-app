@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
@@ -212,6 +212,27 @@ describe("WbsImportJobButtons - WBSのインポート", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("メニューが閉じ終わる前にプレビューが失敗しても、続けて画面を操作できる", async () => {
+    // jsdom ではアニメーションが無く、メニューがすぐに消えるため、閉じるアニメーションの途中の状態を作る
+    const style = document.createElement("style");
+    style.textContent = '[role="menu"][data-state="closed"] { animation-name: exit; }';
+    document.head.append(style);
+    mockPreview.mockResolvedValue({ success: false, error: "Excel側のデータが見つかりません" });
+    const user = userEvent.setup();
+    render(<WbsImportJobButtons wbsId={1} wbsName="WBS-A" />);
+
+    await user.click(screen.getByRole("button", { name: "WBS" }));
+    await user.click(await screen.findByRole("menuitem", { name: "WBSをインポート（差分）" }));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    const closingMenu = screen.getByRole("menu", { hidden: true });
+    expect(closingMenu).toHaveAttribute("data-state", "closed");
+    fireEvent(closingMenu, Object.assign(new Event("animationend", { bubbles: true }), { animationName: "exit" }));
+    style.remove();
+
+    expect(screen.queryByRole("menu", { hidden: true })).not.toBeInTheDocument();
+    expect(document.body).not.toHaveStyle({ pointerEvents: "none" });
   });
 
   it("ジョブを作成できない場合はエラーを示し、プレビューを開いたままにする", async () => {
