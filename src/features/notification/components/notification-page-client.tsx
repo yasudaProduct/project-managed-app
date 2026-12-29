@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import { Settings, RefreshCw, CheckCheck } from "lucide-react";
 import Link from "next/link";
-import { useNotifications } from "@/hooks/use-notifications";
-import { NotificationList } from "@/components/notification/notification-list";
+import { useNotifications } from "@/features/notification/hooks/use-notifications";
+import { NotificationList } from "@/features/notification/components/notification-list";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {

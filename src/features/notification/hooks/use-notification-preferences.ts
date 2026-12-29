@@ -9,7 +9,7 @@ import {
   savePushSubscription,
   removePushSubscription,
   type NotificationActionResult
-} from '@/app/notifications/notification-actions';
+} from '@/features/notification/actions/notification-actions';
 
 export interface NotificationPreferences {
   id?: number;

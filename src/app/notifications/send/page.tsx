@@ -20,7 +20,7 @@ import {
   getNotificationTypeDisplayName,
   NotificationType,
 } from "@/types/notification";
-import { createNotification } from "@/app/notifications/notification-actions";
+import { createNotification } from "@/features/notification/actions/notification-actions";
 
 type Channel = "PUSH" | "IN_APP" | "EMAIL";
 

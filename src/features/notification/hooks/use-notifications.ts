@@ -10,7 +10,7 @@ import {
   markAllAsRead,
   deleteNotification,
   sendTestNotification,
-} from '@/app/notifications/notification-actions';
+} from '@/features/notification/actions/notification-actions';
 
 export interface NotificationData {
   id: number;

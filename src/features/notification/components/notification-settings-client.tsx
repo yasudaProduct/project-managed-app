@@ -2,8 +2,8 @@
 
 import React from "react";
 import { Bell, Smartphone, TestTube, RotateCcw } from "lucide-react";
-import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
-import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { useNotificationPreferences } from "@/features/notification/hooks/use-notification-preferences";
+import { usePushNotifications } from "@/features/notification/hooks/use-push-notifications";
 import { Button } from "@/components/ui/button";
 import {
   Card,

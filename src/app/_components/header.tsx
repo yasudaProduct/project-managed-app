@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthHeader } from "@/features/auth/components/auth-header";
-import { NotificationCenter } from "@/components/notification/notification-center";
+import { NotificationCenter } from "@/features/notification/components/notification-center";
 import { UnlinkedWorkRecordsBadge } from "./unlinked-work-records-badge";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 

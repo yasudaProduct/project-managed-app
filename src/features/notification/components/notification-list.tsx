@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { NotificationItem } from './notification-item';
-import { NotificationData } from '@/hooks/use-notifications';
+import { NotificationData } from '@/features/notification/hooks/use-notifications';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface NotificationListProps {
