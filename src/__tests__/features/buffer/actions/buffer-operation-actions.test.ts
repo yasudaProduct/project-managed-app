@@ -20,7 +20,7 @@ import {
   getBufferOperations,
   releaseBuffer,
   reviewBufferRisk,
-} from '@/app/wbs/[id]/actions/buffer-operation-actions';
+} from '@/features/buffer/actions/buffer-operation-actions';
 import { getCurrentUserId } from '@/lib/get-current-user-id';
 import { container } from '@/lib/inversify.config';
 

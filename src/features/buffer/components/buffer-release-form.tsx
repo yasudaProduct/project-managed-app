@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { releaseBuffer } from "@/app/wbs/[id]/actions/buffer-operation-actions";
-import { createBufferReleaseFormSchema } from "@/app/wbs/[id]/buffer/schemas";
+import { releaseBuffer } from "@/features/buffer/actions/buffer-operation-actions";
+import { createBufferReleaseFormSchema } from "@/features/buffer/schemas";
 import { FormButtons } from "@/components/form/form-buttons";
 import { runAction } from "@/components/form/run-action";
 import { TextFormField } from "@/components/form/text-form-field";

@@ -1,5 +1,5 @@
 import { useFormContext, useWatch } from "react-hook-form";
-import { toRiskOptions } from "@/components/buffer/to-risk-options";
+import { toRiskOptions } from "@/features/buffer/utils/to-risk-options";
 import { IdSelectFormField } from "@/components/form/id-select-form-field";
 import { RadioFormField } from "@/components/form/radio-form-field";
 import { TextFormField } from "@/components/form/text-form-field";

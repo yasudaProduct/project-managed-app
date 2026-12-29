@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BufferStatusBadge } from "@/components/buffer/buffer-status-badge";
+import { BufferStatusBadge } from "@/features/buffer/components/buffer-status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatBufferHours } from "@/utils/buffer-format";

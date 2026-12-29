@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { ratioBufferItemSchema } from "@/app/wbs/[id]/buffer/schemas";
+import { ratioBufferItemSchema } from "@/features/buffer/schemas";
 import type { BufferItemDto } from "@/applications/buffer/buffer-plan-dto";
 import { FormButtons } from "@/components/form/form-buttons";
 import { Form } from "@/components/ui/form";

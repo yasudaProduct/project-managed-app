@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bufferDrawdownCauseSchema } from '@/app/wbs/[id]/buffer/schemas';
+import { bufferDrawdownCauseSchema } from '@/features/buffer/schemas';
 import {
   PLAN_CHANGE_CATEGORY_ERROR,
   planChangeReasonFormSchema,

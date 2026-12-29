@@ -28,7 +28,7 @@ import {
 import { useMemo, useState, useCallback } from "react";
 import { copyToClipboard } from "@/utils/export-table";
 import { formatEvmValue } from "@/utils/evm-format";
-import { BufferStatusBadge } from "@/components/buffer/buffer-status-badge";
+import { BufferStatusBadge } from "@/features/buffer/components/buffer-status-badge";
 import { TaskDelayList } from "@/components/wbs/task-delay-list";
 import type { EvmBufferStatus } from "@/applications/evm/evm-dashboard-dto";
 import type { TaskDelayDto } from "@/applications/task-delay/task-delay-application-service";

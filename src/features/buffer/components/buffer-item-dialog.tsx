@@ -1,6 +1,6 @@
 "use client";
 
-import { addBufferItem, updateBufferItem } from "@/app/wbs/[id]/actions/buffer-actions";
+import { addBufferItem, updateBufferItem } from "@/features/buffer/actions/buffer-actions";
 import type { BufferItemDto, BufferItemInput } from "@/applications/buffer/buffer-plan-dto";
 import { runAction } from "@/components/form/run-action";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";

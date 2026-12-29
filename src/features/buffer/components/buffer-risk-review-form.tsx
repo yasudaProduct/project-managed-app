@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { reviewBufferRisk } from "@/app/wbs/[id]/actions/buffer-operation-actions";
-import { bufferRiskReviewFormSchema } from "@/app/wbs/[id]/buffer/schemas";
+import { reviewBufferRisk } from "@/features/buffer/actions/buffer-operation-actions";
+import { bufferRiskReviewFormSchema } from "@/features/buffer/schemas";
 import type { BufferItemDto } from "@/applications/buffer/buffer-plan-dto";
 import { FormButtons } from "@/components/form/form-buttons";
 import { RadioFormField } from "@/components/form/radio-form-field";

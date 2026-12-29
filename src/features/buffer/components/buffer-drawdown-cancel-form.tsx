@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { cancelBufferDrawdown } from "@/app/wbs/[id]/actions/buffer-operation-actions";
-import { bufferDrawdownCancelFormSchema } from "@/app/wbs/[id]/buffer/schemas";
+import { cancelBufferDrawdown } from "@/features/buffer/actions/buffer-operation-actions";
+import { bufferDrawdownCancelFormSchema } from "@/features/buffer/schemas";
 import { FormButtons } from "@/components/form/form-buttons";
 import { RadioFormField } from "@/components/form/radio-form-field";
 import { runAction } from "@/components/form/run-action";

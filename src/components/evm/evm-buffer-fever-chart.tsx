@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import type { BufferTrajectoryPoint } from "@/applications/evm/evm-dashboard-dto";
-import { BUFFER_ZONE_LABELS } from "@/components/buffer/buffer-status-badge";
+import { BUFFER_ZONE_LABELS } from "@/features/buffer/components/buffer-status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/utils/date-util";

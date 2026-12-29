@@ -13,7 +13,7 @@ import {
   deleteBufferItem,
   previewBufferConfirmation,
   updateBufferItem,
-} from '@/app/wbs/[id]/actions/buffer-actions';
+} from '@/features/buffer/actions/buffer-actions';
 import { getCurrentUserId } from '@/lib/get-current-user-id';
 import { container } from '@/lib/inversify.config';
 

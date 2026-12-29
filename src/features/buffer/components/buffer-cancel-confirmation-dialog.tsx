@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { cancelBufferConfirmation } from "@/app/wbs/[id]/actions/buffer-actions";
-import { cancelReasonSchema } from "@/app/wbs/[id]/buffer/schemas";
+import { cancelBufferConfirmation } from "@/features/buffer/actions/buffer-actions";
+import { cancelReasonSchema } from "@/features/buffer/schemas";
 import { FormButtons } from "@/components/form/form-buttons";
 import { TextFormField } from "@/components/form/text-form-field";
 import { runAction } from "@/components/form/run-action";

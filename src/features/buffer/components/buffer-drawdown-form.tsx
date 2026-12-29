@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
-import { drawDownBuffer } from "@/app/wbs/[id]/actions/buffer-operation-actions";
-import { createBufferDrawdownFormSchema } from "@/app/wbs/[id]/buffer/schemas";
+import { drawDownBuffer } from "@/features/buffer/actions/buffer-operation-actions";
+import { createBufferDrawdownFormSchema } from "@/features/buffer/schemas";
 import type { BufferOperationsDto } from "@/applications/buffer/buffer-operation-dto";
 import type { BufferItemDto } from "@/applications/buffer/buffer-plan-dto";
 import { DateFormField } from "@/components/form/date-form-field";
@@ -23,7 +23,7 @@ import {
 } from "@/types/buffer";
 import { formatBufferHours } from "@/utils/buffer-format";
 import { BufferShortageConfirmation } from "./buffer-shortage-confirmation";
-import { toRiskOptions } from "./to-risk-options";
+import { toRiskOptions } from "../utils/to-risk-options";
 
 type BufferDrawdownFormValues = {
   cause: { type: BufferDrawdownCause | ""; itemId: number | null };
