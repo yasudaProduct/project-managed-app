@@ -61,7 +61,7 @@
 ### 段階3：旧バッファの撤去（対応済み）
 
 - `wbs_buffer` テーブルと `BufferType`、関連するコード（`WbsBufferRepository`、`IWbsBufferRepository`、`getWbsBuffers`、`WbsEvmRepository.getBuffers` など）を削除する
-- BAC からバッファを外す（`EvmService.bufferBacContribution` を削除する）。旧方式のバッファ消化（`src/domains/evm/buffer-consumption.ts`、`src/components/evm/evm-buffer-card.tsx`）は外し、段階4・6で新しい方式に作り直す
+- BAC からバッファを外す（`EvmService.bufferBacContribution` を削除する）。旧方式のバッファ消化（`src/domains/evm/buffer-consumption.ts`、`src/features/evm/components/evm-buffer-card.tsx`）は外し、段階4・6で新しい方式に作り直す
 - プロジェクト設定 `evmBufferCostMethod` の EXCLUDE を「WBS平均単価」に読み替える
 - 開発用のシード（`prisma/mock-data.ts`、`prisma/seed.ts`）から旧バッファを外す
 - ドキュメントの改訂：`docs/specs/02-evm.md` の BAC に関わる箇所（2章・3章・11.6・付録の内訳／フェーズ別EVM／設定一覧）、`docs/05-domain-model.md` の `wbs_buffer` と `BufferType`、`docs/09-refactoring-backlog.md` の1番

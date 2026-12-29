@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { EvmTrendAlert } from "@/components/evm/evm-trend-alert";
+import { EvmTrendAlert } from "@/features/evm/components/evm-trend-alert";
 import type { EvmTrendDto } from "@/applications/evm/evm-trend-application-service";
 
 const makeTrend = (overrides: Partial<EvmTrendDto> = {}): EvmTrendDto => ({

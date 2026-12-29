@@ -19,9 +19,9 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "../ui/tooltip";
+} from "@/components/ui/tooltip";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { formatEvmValue, evmIndexBarColorClass } from "@/utils/evm-format";
+import { formatEvmValue, evmIndexBarColorClass } from "@/features/evm/utils/evm-format";
 import {
   EVM_FORECAST_METHOD_LABELS,
   EVM_FORECAST_METHOD_DESCRIPTIONS,

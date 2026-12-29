@@ -8,7 +8,7 @@ export default {
 		"./src/components/**/*.{js,ts,jsx,tsx,mdx}",
 		"./src/app/**/*.{js,ts,jsx,tsx,mdx}",
 		"./src/features/**/*.{js,ts,jsx,tsx,mdx}",
-		// クラス名を返す関数があるため（evm-format.ts など）
+		// クラス名を返す関数を置いたときに、スタイルが欠けないようにするため
 		"./src/utils/**/*.{js,ts,jsx,tsx,mdx}",
 	],
 	theme: {

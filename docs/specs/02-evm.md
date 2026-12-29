@@ -679,7 +679,7 @@ EVMダッシュボードの「内訳」タブで、現在時点のPV/EV/AC/BAC/S
 - 内訳の BAC の合計は、カードの BAC と一致する（BAC はタスクだけで構成するため）
 - 未紐付け・削除済み行の SV は 0、CV は -AC
 - フェーズ別の行には、そのフェーズのタスクだけで求めた **予定終了日・予測完了日（Earned Schedule）・遅れ日数** を付ける（担当者別には付けない）
-- 比率（SPI/CPI）だけでは影響の大きさが分からないため、表ごとに並び順を「既定の順／遅れの大きい順（SV の小さい順）／超過の大きい順（CV の小さい順）」から選べる。未紐付け・削除済み行は常に末尾（`src/utils/evm-breakdown.ts`）
+- 比率（SPI/CPI）だけでは影響の大きさが分からないため、表ごとに並び順を「既定の順／遅れの大きい順（SV の小さい順）／超過の大きい順（CV の小さい順）」から選べる。未紐付け・削除済み行は常に末尾（`src/features/evm/utils/evm-breakdown.ts`）
 
 ---
 
@@ -701,7 +701,7 @@ EVMダッシュボードの「対象」でフェーズを選ぶと、カード�
 
 ## 付録: 前回からの変化
 
-EVMダッシュボードのメトリクスカードの下に、前回の確認時点からの変化（SPI / CPI / SV / CV / 出来高率の前回値・現在値・差）を表示する（`src/components/evm/evm-comparison-card.tsx`）。
+EVMダッシュボードのメトリクスカードの下に、前回の確認時点からの変化（SPI / CPI / SV / CV / 出来高率の前回値・現在値・差）を表示する（`src/features/evm/components/evm-comparison-card.tsx`）。
 
 - 前回の確認日はプロジェクト設定 `progressReviewCycle` から決める（`src/domains/progress-review/previous-review-date.ts`）
   - 日次: 前営業日（土日・祝日・会社休日を除く）
@@ -745,6 +745,6 @@ EVMダッシュボードのメトリクスカードの下に、前回の確認�
 
 | 画面名 | パス | 関連内容 |
 | --- | --- | --- |
-| プロジェクト管理（EVMタブ） | `src/app/projects/[id]/page.tsx` | `WbsManagementContent` を `showEvm={true}` で表示し、`EvmDashboard`（`src/components/evm/evm-dashboard.tsx`）で PV / EV / AC / SPI / CPI などの EVM 指標をグラフ・テーブルで表示する。進捗測定方式・予測計算方式はプロジェクト設定から取得する |
+| プロジェクト管理（EVMタブ） | `src/app/projects/[id]/page.tsx` | `WbsManagementContent` を `showEvm={true}` で表示し、`EvmDashboard`（`src/features/evm/components/evm-dashboard.tsx`）で PV / EV / AC / SPI / CPI などの EVM 指標をグラフ・テーブルで表示する。進捗測定方式・予測計算方式はプロジェクト設定から取得する |
 
-> **補足:** WBS管理画面（`src/app/wbs/[id]/page.tsx`）は `showEvm={false}` で表示されるため、EVMダッシュボードは描画されない。EVM指標の表示はプロジェクト管理画面側で行われる。データ取得は Server Action `getEvmDashboardData`（`src/app/actions/evm/evm-actions.ts`）経由で `EvmService.getEvmDashboardData` を呼び出す。
+> **補足:** WBS管理画面（`src/app/wbs/[id]/page.tsx`）は `showEvm={false}` で表示されるため、EVMダッシュボードは描画されない。EVM指標の表示はプロジェクト管理画面側で行われる。データ取得は Server Action `getEvmDashboardData`（`src/features/evm/actions/evm-actions.ts`）経由で `EvmService.getEvmDashboardData` を呼び出す。

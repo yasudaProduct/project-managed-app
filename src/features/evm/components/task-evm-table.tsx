@@ -15,7 +15,7 @@ import {
   PROGRESS_MEASUREMENT_METHOD_LABELS,
   type ProgressMeasurementMethod,
 } from '@/types/progress-measurement';
-import { formatEvmValue } from '@/utils/evm-format';
+import { formatEvmValue } from '@/features/evm/utils/evm-format';
 
 type TaskEvmTableProps = {
   tasks: TaskEvmDataSerialized[];

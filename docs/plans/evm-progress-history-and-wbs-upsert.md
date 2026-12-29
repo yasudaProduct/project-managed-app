@@ -248,7 +248,7 @@ model TaskProgressSnapshot {
 ## 5. Stage 3: 仕上げ（任意）
 
 - 安定運用後、`replaceAll` を非推奨化し `syncDiff` に一本化（段階移行が前提。急がない）。
-- ハイウォーターマーク表示トグル等のUI整備（[evm-dashboard.tsx](../../src/components/evm/evm-dashboard.tsx)）。
+- ハイウォーターマーク表示トグル等のUI整備（[evm-dashboard.tsx](../../src/features/evm/components/evm-dashboard.tsx)）。
 
 ---
 

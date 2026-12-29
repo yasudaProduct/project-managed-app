@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/utils/date-util";
-import { formatEvmValue } from "@/utils/evm-format";
+import { formatEvmValue } from "@/features/evm/utils/evm-format";
 import type { EvmMetricsData } from "@/applications/evm/evm-dashboard-dto";
 
 type EvmComparisonCardProps = {

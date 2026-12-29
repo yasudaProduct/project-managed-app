@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { BufferTrajectoryPoint } from "@/applications/evm/evm-dashboard-dto";
-import { EvmBufferFeverChart } from "@/components/evm/evm-buffer-fever-chart";
+import { EvmBufferFeverChart } from "@/features/evm/components/evm-buffer-fever-chart";
 
 const point = (
   ymd: string,

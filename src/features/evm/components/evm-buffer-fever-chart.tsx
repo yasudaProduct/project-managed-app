@@ -15,7 +15,7 @@ import { BUFFER_ZONE_LABELS } from "@/features/buffer/components/buffer-status-b
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/utils/date-util";
-import { buildFeverZones, getFeverChartMax, type FeverChartMax } from "./fever-chart-zones";
+import { buildFeverZones, getFeverChartMax, type FeverChartMax } from "../utils/fever-chart-zones";
 
 type FeverChartMargins = { healthyMarginPt: number; criticalMarginPt: number };
 

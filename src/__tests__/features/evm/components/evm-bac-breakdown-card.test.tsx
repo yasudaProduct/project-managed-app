@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import type { BacBreakdownDto } from "@/applications/plan-change/plan-change-dto";
-import { EvmBacBreakdownCard } from "@/components/evm/evm-bac-breakdown-card";
+import { EvmBacBreakdownCard } from "@/features/evm/components/evm-bac-breakdown-card";
 
 const change = (id: number, deltaHours: number, description: string, approval: { isPaid: boolean; approver: string } | null) => ({
   id,

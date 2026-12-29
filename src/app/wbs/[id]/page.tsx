@@ -10,7 +10,7 @@ import { getMilestones, listMilestoneForecasts } from "./actions/milestone-actio
 import { listTaskDelays } from "./actions/task-delay-actions";
 import { getDataFreshness } from "./actions/data-freshness-actions";
 import { getPreviousReviewDate } from "./actions/progress-review-actions";
-import { getBufferStatus, getEvmTrend } from "./actions/evm-actions";
+import { getBufferStatus, getEvmTrend } from "@/features/evm/actions/evm-actions";
 import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
 import { getProjectSettings } from "./project-settings-actions";
 import { getWbsImportSchedule } from "./import-schedule-actions";

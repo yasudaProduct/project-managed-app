@@ -10,7 +10,7 @@ import { getMilestones, listMilestoneForecasts } from "@/app/wbs/[id]/actions/mi
 import { listTaskDelays } from "@/app/wbs/[id]/actions/task-delay-actions";
 import { getDataFreshness } from "@/app/wbs/[id]/actions/data-freshness-actions";
 import { getPreviousReviewDate } from "@/app/wbs/[id]/actions/progress-review-actions";
-import { getBufferStatus, getEvmTrend } from "@/app/wbs/[id]/actions/evm-actions";
+import { getBufferStatus, getEvmTrend } from "@/features/evm/actions/evm-actions";
 import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
 import { ArrowLeft, Edit } from "lucide-react";
 import Link from "next/link";

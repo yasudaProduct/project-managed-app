@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import type { EvmMetricsData } from "@/applications/evm/evm-dashboard-dto";
-import { formatEvmValue } from "@/utils/evm-format";
+import { formatEvmValue } from "@/features/evm/utils/evm-format";
 import { CheckCircle, AlertTriangle, AlertCircle, Minus } from "lucide-react";
 
 type EvmTimeSeriesTableProps = {

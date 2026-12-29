@@ -4,7 +4,7 @@ import {
   evmIndexTextColorClass,
   evmIndexBarColorClass,
   DEFAULT_EVM_THRESHOLDS,
-} from '@/utils/evm-format';
+} from '@/features/evm/utils/evm-format';
 
 /**
  * EVM表示値フォーマットとしきい値色分けの共通ユーティリティ。
