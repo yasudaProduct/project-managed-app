@@ -3,7 +3,7 @@ import {
   scheduledToGanttPhases,
   applyGanttTaskToScheduled,
   scheduledToAssigneeOptions,
-} from "@/components/task-scheduling/adapters/scheduled-to-gantt";
+} from "@/features/task-scheduling/utils/scheduled-to-gantt";
 import type { ScheduledTaskDto } from "@/applications/task-scheduling/ischeduling-application-service";
 import type { Task as GanttTask } from "@/features/gantt/types";
 

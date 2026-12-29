@@ -31,7 +31,7 @@ import WbsImportJobButtons from "@/components/wbs/wbs-import-job-buttons";
 import { TaskTableViewPage } from "@/components/wbs/task-table-view";
 import { EvmDashboard } from "@/features/evm/components/evm-dashboard";
 import { WbsTagInput } from "@/components/wbs/wbs-tag-input";
-import { SchedulingWorkbench } from "@/components/task-scheduling/scheduling-workbench";
+import { SchedulingWorkbench } from "@/features/task-scheduling/components/scheduling-workbench";
 import type { ProjectStatus, WbsTask, Milestone } from "@/types/wbs";
 import type { ProgressMeasurementMethod } from "@/types/progress-measurement";
 import type { EvmForecastMethod } from "@/types/evm-forecast-method";

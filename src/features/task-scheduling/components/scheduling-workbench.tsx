@@ -32,7 +32,7 @@ import { toast } from "@/hooks/use-toast";
 import {
   calculateSchedule,
   recalculateSchedulePreview,
-} from "./scheduling-actions";
+} from "../actions/scheduling-actions";
 import type {
   ScheduleCalculationResult,
   SchedulePreviewRecalcResult,
@@ -45,7 +45,7 @@ import {
   scheduledToGanttPhases,
   applyGanttTaskToScheduled,
   scheduledToAssigneeOptions,
-} from "./adapters/scheduled-to-gantt";
+} from "../utils/scheduled-to-gantt";
 import { SchedulingGanttPreview } from "./scheduling-gantt-preview";
 import { AssigneeGanttChart } from "@/features/assignee-gantt/components/assignee-gantt-chart";
 

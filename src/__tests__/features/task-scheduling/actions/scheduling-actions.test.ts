@@ -18,7 +18,7 @@ jest.mock("@/lib/inversify.config", () => ({
 import {
   calculateSchedule,
   recalculateSchedulePreview,
-} from "@/components/task-scheduling/scheduling-actions";
+} from "@/features/task-scheduling/actions/scheduling-actions";
 import { container } from "@/lib/inversify.config";
 import { SYMBOL } from "@/types/symbol";
 import type {

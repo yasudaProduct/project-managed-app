@@ -65,8 +65,8 @@
 | ドメイン（エンジン） | `src/domains/task-scheduling/forward-scheduler.ts` ほか同ディレクトリ |
 | ドメイン（依存・カレンダー） | `src/domains/task-dependency/`, `src/domains/calendar/` |
 | アプリケーション | `src/applications/task-scheduling/scheduling-application-service.ts` |
-| Server Action | `src/components/task-scheduling/scheduling-actions.ts` |
-| UI | `src/components/task-scheduling/scheduling-workbench.tsx` ほか |
+| Server Action | `src/features/task-scheduling/actions/scheduling-actions.ts` |
+| UI | `src/features/task-scheduling/components/scheduling-workbench.tsx` ほか |
 | 設定 | `project_settings.schedulingSettings`（Json列） |
 
 ---
@@ -296,11 +296,11 @@ available = max(0, min(標準勤務時間 × 参画率, (標準勤務時間 − 
 - `src/infrastructures/task-scheduling/scheduling-settings-repository.ts`
 - `src/applications/cross-wbs-workload/cross-wbs-workload-service.ts` — 対象WBS解決・外部配分セット取得（[08仕様書](./08-assignee-workload-heatmap.md)）
 
-### UI (`src/components/task-scheduling/`)
-- `scheduling-workbench.tsx` — メイン画面
-- `scheduling-gantt-preview.tsx` — ガントラッパ
-- `scheduling-actions.ts` — Server Action
-- `adapters/scheduled-to-gantt.ts` — 結果→ガント変換
+### UI (`src/features/task-scheduling/`)
+- `components/scheduling-workbench.tsx` — メイン画面
+- `components/scheduling-gantt-preview.tsx` — ガントラッパ
+- `actions/scheduling-actions.ts` — Server Action
+- `utils/scheduled-to-gantt.ts` — 結果→ガント変換
 - `src/components/wbs/project-settings.tsx` — 設定UI
 - `src/features/assignee-gantt/components/assignee-gantt-chart.tsx` — 負荷表示（preview props対応。他WBS考慮トグルは通常表示時のみ）
 - `src/features/assignee-gantt/components/workload-gantt-chart.tsx` — 負荷表示の汎用チャート本体（[08仕様書](./08-assignee-workload-heatmap.md)）
@@ -324,4 +324,4 @@ available = max(0, min(標準勤務時間 × 参画率, (標準勤務時間 − 
 | マッパー | `src/__tests__/applications/task-scheduling/scheduling-task-mapper.test.ts` |
 | アプリサービス（結合。他WBS考慮ON/OFF・取り分確保を含む） | `scheduling-application.service.test.ts` |
 | 設定の正規化 | `src/__tests__/types/scheduling-settings.test.ts` |
-| ガント変換アダプタ | `src/__tests__/components/task-scheduling/scheduled-to-gantt.test.ts` |
+| ガント変換アダプタ | `src/__tests__/features/task-scheduling/utils/scheduled-to-gantt.test.ts` |

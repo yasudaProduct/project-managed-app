@@ -6,7 +6,7 @@ import { getWbsById } from "@/app/wbs/[id]/actions/wbs-actions";
 import { Loader2, ArrowLeft, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { SchedulingWorkbench } from "@/components/task-scheduling/scheduling-workbench";
+import { SchedulingWorkbench } from "@/features/task-scheduling/components/scheduling-workbench";
 
 export default async function TaskSchedulingPageWrapper({
   params,
