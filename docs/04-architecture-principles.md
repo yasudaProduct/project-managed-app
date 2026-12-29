@@ -15,7 +15,7 @@
 - Domain: エンティティ/値オブジェクト/ドメインサービス
 - Application: ユースケース、トランザクション、リポジトリIF
 - Infrastructure: リポジトリ実装、外部I/O
-- UI: Next.js(App Router/Components/API Routes)
+- UI: Next.js(App Router/Features/Components/API Routes)
 
 ## 依存ルール
 
@@ -51,7 +51,7 @@
     - `src/domains/**`（マッピング用）
     - `src/types/**`
     - `src/lib/**`, Prisma Client
-- `src/app/**` と `src/components/**`（UI層）
+- `src/app/**`、`src/features/**`、`src/components/**`（UI層。層の中の向きは次の節を参照）
   - 依存「可」:
     - `src/applications/**`
     - `src/components/**`
@@ -60,6 +60,27 @@
     - `src/types/**`
 - `src/utils/**`, `src/types/**`（共有ユーティリティ）
   - 原則として他レイヤに依存しない。どのレイヤからも参照可。
+
+### UI層の中の依存の向き
+
+UI層は、機能ごとにまとめる構成（[Bulletproof React](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) を参考にした feature-based 構成）を採る。機能別にまとめるのはUI層だけで、`domains` / `applications` / `infrastructures` はオニオンアーキテクチャのままとする。
+
+- `src/app/**`: ルーティング（page / layout / API Route）と、1つのルートだけで使うUI・Server Action
+- `src/features/<機能>/**`: 複数の場所から使う、機能ごとのUI・フック・Server Action・スキーマ
+- `src/components/**`: 業務を知らない汎用UI
+
+依存は `app → features → components` の一方向とする。
+
+| From \ To | app | features | components |
+|---|---|---|---|
+| app | ✓ | ✓ | ✓ |
+| features | ✗ | △（下記） | ✓ |
+| components | ✗ | ✗ | ✓ |
+
+- 機能同士の参照は**一方向に限って認め、循環は禁止する**。WBSの画面のように、EVM・バッファなど複数の機能をまとめて表示する画面があるため。
+- 向きは `eslint.config.mjs` の `FEATURES` の並び順で決める。基本的な機能から順に並べ、各機能は自分より前にある機能だけを参照できる。
+- 新しい機能を作るときは `FEATURES` に追加する。双方向に参照したくなったら、共通の部分を前にある機能か `components` / `utils` へ切り出す。
+- `src/components/` の機能ごとのUIは、`features` へ移行中。残りは `eslint.config.mjs` の `UNMIGRATED_COMPONENTS` に並べてあり、移行したら消す。
 
 ### 境界運用の決まりごと
 
@@ -98,7 +119,7 @@
   files: ["src/domains/**"],
   rules: {
     "no-restricted-imports": ["error", { patterns: [
-      { group: ["@/applications/**", "@/infrastructures/**", "@/app/**", "@/components/**", "@/hooks/**", "@/lib/**", "@prisma/client"],
+      { group: ["@/applications/**", "@/infrastructures/**", "@/app/**", "@/features/**", "@/components/**", "@/hooks/**", "@/lib/**", "@prisma/client"],
         message: "Domain層は domains/types 以外に依存できません (docs/04)" },
     ]}],
   },
@@ -107,7 +128,7 @@
   files: ["src/applications/**"],
   rules: {
     "no-restricted-imports": ["error", { patterns: [
-      { group: ["@/infrastructures/**", "@/app/**", "@/components/**", "@/hooks/**", "@prisma/client", "@/lib/prisma/**"],
+      { group: ["@/infrastructures/**", "@/app/**", "@/features/**", "@/components/**", "@/hooks/**", "@prisma/client", "@/lib/prisma/**"],
         message: "Application層は infrastructures/UI/Prisma に依存できません (docs/04)" },
     ]}],
   },
@@ -122,6 +143,8 @@
   },
 },
 ```
+
+`src/features/**` と `src/components/**` には、これに加えて「UI層の中の依存の向き」のルールを設定している（`FEATURES` と `UNMIGRATED_COMPONENTS`）。
 
 導入時に発覚した UI→Domain 直接依存の既存違反（11 ファイル）は `docs/09-refactoring-backlog.md` の P1-7 に記録し、`eslint-disable-next-line no-restricted-imports` ＋ TODO コメントで個別に一時抑制している。新規コードでは抑制を追加せず、Application Service 経由でアクセスすること。
 
