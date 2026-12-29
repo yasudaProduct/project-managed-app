@@ -166,11 +166,11 @@ cron のジョブはコンテナの環境変数を直接引き継がないため
 - **全体の設定と一覧**: システム設定（`/settings/system`）→「定期インポート」
   - 全体の一時停止スイッチ（停止中に来た予定はスキップされる）と、全WBSの設定一覧
 
-cron コンテナは毎分 `run-import-scheduler.sh` で `POST /api/cron/import-schedules` を呼ぶだけです。期限が来た予定のジョブ登録と、実行待ちジョブの開始はアプリ側で行います。インポートジョブは作成順に1件ずつ実行されます（詳細は [IMPORT_API_DOCS.md](./IMPORT_API_DOCS.md)）。
+cron コンテナは毎分 `run-import-scheduler.sh` で `POST /api/cron/import-schedules` を呼ぶだけです。期限が来た予定のジョブ登録と、実行待ちジョブの開始はアプリ側で行います。インポートジョブは作成順に1件ずつ実行されます（詳細は [IMPORT_API_DOCS.md](./docs/IMPORT_API_DOCS.md)）。
 
 ログは `logs/cron/import-scheduler.log`（コンテナ内 `/var/log/cron`）に、ジョブを登録したときとエラー時のみ出力されます。各ジョブの結果は画面の「インポートジョブ管理」（`/import-jobs`）で確認できます。
 
-Jenkins や curl など cron 以外から月報のインポートを実行する場合は、インポートジョブ API を直接呼び出してください（[IMPORT_API_DOCS.md](./IMPORT_API_DOCS.md)）。
+Jenkins や curl など cron 以外から月報のインポートを実行する場合は、インポートジョブ API を直接呼び出してください（[IMPORT_API_DOCS.md](./docs/IMPORT_API_DOCS.md)）。
 
 
 ### テストの種類と実行方法

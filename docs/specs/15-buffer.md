@@ -663,7 +663,7 @@ EAC は、EVM ダッシュボードで選んだ予測方式で計算する。出
 | ドキュメント | 改訂の内容 |
 |---|---|
 | `docs/05-domain-model.md` | WBS 集約から `wbs_buffer` と責務の「バッファ」を外し、新しい集約「バッファ計画」（15章の4テーブル）と「計画変更」（計画変更の記録と明細）を追加する。列挙型の表から `BufferType` を外し、新しい列挙型（計画の状態、明細の種別、リスクの状態、発生確率の段階、台帳の種類、取り崩しの理由、計画変更の区分、計画変更の種類）を追加する |
-| `ERD.md` | `prisma-markdown` で自動生成されるため、スキーマの変更で更新される |
+| `docs/ERD.md` | `prisma-markdown` で自動生成されるため、スキーマの変更で更新される |
 | `docs/06-screen-list.md` | バッファの明細画面と、計画変更の画面を追加する |
 | `docs/09-refactoring-backlog.md` | 1番の「wbsBuffer の CRUD を直接実行」から wbsBuffer を外す（旧テーブルを削除するため） |
 | `docs/plans/progress-management-analysis-requirements.md` | 2-2 の状況を「実装済み」に戻し、参照先を本書にする |
