@@ -59,7 +59,7 @@ import {
 import { TaskStatus, WbsTask } from "@/types/wbs";
 import { getTaskStatusName } from "@/utils/utils";
 import { formatDate } from "@/utils/date-util";
-import { TaskModal } from "./task-modal";
+import { TaskModal } from "@/features/task/components/task-modal";
 import { ScheduleSlipBadge } from "./schedule-slip-badge";
 import { scheduleSlipDays } from "@/utils/schedule-slip";
 

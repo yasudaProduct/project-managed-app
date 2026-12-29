@@ -169,7 +169,7 @@ WBSのインポートは、画面のプレビューからだけ実行できる�
 | 6 | `KIJUN_KOSU_BUFFER` を取り込まない（**対応済み**：段階2） | `src/domains/wbs-sync/wbs-data-mapper.ts` |
 | 7 | タスクNoを再利用しない採番（**対応済み**：[#80](https://github.com/yasudaProduct/project-managed-app/pull/80)） | `src/applications/task/task-factory.ts`、`src/infrastructures/task/task-repository.ts` |
 | 8 | タスクNoの形式チェック（注意事項として示す）（**対応済み**：段階2） | `src/domains/wbs-sync/wbs-import-diff.ts` |
-| 9 | 基準を画面で入力できるようにする（**対応済み**：段階1） | `src/applications/task/task-application-service.ts`、`src/app/wbs/[id]/actions/wbs-task-actions.ts`、タスクの作成・編集画面 |
+| 9 | 基準を画面で入力できるようにする（**対応済み**：段階1） | `src/applications/task/task-application-service.ts`、`src/features/task/actions/wbs-task-actions.ts`、タスクの作成・編集画面 |
 | 10 | 呼び方の変更（同期 → インポート）と、データの鮮度の表示の見直し（**対応済み**：段階2。鮮度は、WBSの同期の代わりに月報の最終取り込みを示す） | 画面全般、`docs/specs/10-data-freshness.md` の対象 |
 | 11 | ドキュメントの改訂（**対応済み**：段階2） | `docs/specs/06-mysql-import.md`、`docs/specs/10-data-freshness.md`、`docs/specs/02-evm.md`（「WBS同期」の言い回し）、`docs/07-system-architecture.md`（定期実行の流れ「WBS同期 → 実績 前月・当月」） |
 

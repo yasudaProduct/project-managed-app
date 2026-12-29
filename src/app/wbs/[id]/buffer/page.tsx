@@ -4,7 +4,7 @@ import { BufferPlanContent } from '@/features/buffer/components/buffer-plan-cont
 import { isBufferConfirmationEnabled } from '@/lib/feature-flags';
 import { getBufferPlan } from '@/features/buffer/actions/buffer-actions';
 import { getBufferOperations } from '@/features/buffer/actions/buffer-operation-actions';
-import { getWbsPhases } from '../actions/wbs-phase-actions';
+import { getWbsPhases } from '@/features/phase/actions/wbs-phase-actions';
 import { getProjectWbsOrNotFound } from '../get-project-wbs';
 
 type BufferPlanPageProps = {

@@ -19,7 +19,7 @@ import {
   EMPTY_TASK_FILTER,
   filterTasks,
 } from "@/components/gantt/utils/taskFilter";
-import { TaskModal, type TaskFormValues } from "@/components/wbs/task-modal";
+import { TaskModal, type TaskFormValues } from "@/features/task/components/task-modal";
 import { HoursUnit, HOURS_UNIT_LABELS } from "@/utils/hours-converter";
 import { getGanttTasksTsv } from "@/app/wbs/[id]/gantt/export-actions";
 import { groupTasksByType } from "@/components/gantt/utils/groupTasks";

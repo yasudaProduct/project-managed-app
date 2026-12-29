@@ -16,7 +16,7 @@ jest.mock("@/app/wbs/[id]/gantt/actions", () => ({
   getPhases: jest.fn(),
   getAssigneeOptions: jest.fn(),
 }));
-jest.mock("@/app/wbs/[id]/actions/wbs-task-actions", () => ({
+jest.mock("@/features/task/actions/wbs-task-actions", () => ({
   createTask: jest.fn(),
   updateTask: jest.fn(),
   deleteTask: jest.fn(),
@@ -113,7 +113,7 @@ jest.mock("@/components/gantt/dependency-edit-modal", () => ({
   DependencyEditModal: ({ open }: { open: boolean }) =>
     open ? <div data-testid="dep-modal" /> : null,
 }));
-jest.mock("@/components/wbs/task-modal", () => ({
+jest.mock("@/features/task/components/task-modal", () => ({
   TaskModal: ({ isOpen }: { isOpen: boolean }) =>
     isOpen ? <div data-testid="task-modal" /> : null,
 }));
@@ -126,7 +126,7 @@ import {
 } from "@/app/wbs/[id]/gantt/actions";
 import { deleteMilestone } from "@/app/wbs/[id]/actions/milestone-actions";
 import { isPlanChangeRequired } from "@/features/plan-change/actions/plan-change-actions";
-import { createTask, deleteTask } from "@/app/wbs/[id]/actions/wbs-task-actions";
+import { createTask, deleteTask } from "@/features/task/actions/wbs-task-actions";
 import { toast } from "@/hooks/use-toast";
 import { makeTask, makePhase } from "./_fixtures";
 

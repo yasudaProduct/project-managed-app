@@ -4,7 +4,7 @@ import {
   createTask,
   updateTask,
   deleteTask,
-} from "@/app/wbs/[id]/actions/wbs-task-actions";
+} from "@/features/task/actions/wbs-task-actions";
 import {
   updateMilestone,
   deleteMilestone,

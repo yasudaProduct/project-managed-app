@@ -7,7 +7,7 @@ import {
   getTaskStatusCount,
   getTaskProgressByPhase,
   getKosuSummary,
-} from "../actions/wbs-task-actions";
+} from "@/features/task/actions/wbs-task-actions";
 import { Assignee } from "@/types/wbs";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { TaskModal } from "@/components/wbs/task-modal";
+import { TaskModal } from "@/features/task/components/task-modal";
 import { getMilestones } from "../actions/milestone-actions";
 import { formatDate } from "@/utils/date-util";
 

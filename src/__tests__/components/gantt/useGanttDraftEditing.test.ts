@@ -3,7 +3,7 @@ import { useGanttDraftEditing } from "@/components/gantt/hooks/useGanttDraftEdit
 import type { Task } from "@/components/gantt/gantt";
 import { makeTask, makeDependency } from "./_fixtures";
 
-jest.mock("@/app/wbs/[id]/actions/wbs-task-actions", () => ({
+jest.mock("@/features/task/actions/wbs-task-actions", () => ({
   createTask: jest.fn(),
   updateTask: jest.fn(),
   deleteTask: jest.fn(),
@@ -22,7 +22,7 @@ import {
   createTask,
   updateTask,
   deleteTask,
-} from "@/app/wbs/[id]/actions/wbs-task-actions";
+} from "@/features/task/actions/wbs-task-actions";
 import {
   updateMilestone,
   deleteMilestone,
