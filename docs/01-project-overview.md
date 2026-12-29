@@ -35,9 +35,9 @@ project-managed-app/
     types/              # 型定義
     utils/              # 汎用関数
   prisma/               # Prismaスキーマ/マイグレーション/Seed
-  mysql/                # 参照用MySQLの初期化・手順
-  docker/               # ジョブ/コンテナ関連スクリプト（cron）
+  docker/               # ジョブ/コンテナ関連（cron、参照用MySQL）
   docs/                 # ドキュメント（本書を含む）
+  test/                 # Jest の設定とモック
   public/               # 静的ファイル
 ```
 

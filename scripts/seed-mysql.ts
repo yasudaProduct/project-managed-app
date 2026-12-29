@@ -1,4 +1,5 @@
 import { exec } from 'child_process'
+import path from 'path'
 import { promisify } from 'util'
 
 const execAsync = promisify(exec)
@@ -8,6 +9,7 @@ const CONTAINER = 'project-managed-mysql-test'
 const MYSQL_USER = 'test_user'
 const MYSQL_PASS = 'test_password'
 const MYSQL_DB = 'project_managed_test'
+const INIT_DIR = path.resolve(__dirname, '../docker/mysql/init')
 
 async function ensureTableExists(tableName: string, createSqlAbsolutePath: string) {
     try {
@@ -15,7 +17,7 @@ async function ensureTableExists(tableName: string, createSqlAbsolutePath: strin
         console.log(`✅ テーブル存在確認: ${tableName}`)
     } catch {
         console.log(`🏗️  テーブルが存在しません。作成します: ${tableName}`)
-        await execAsync(`docker exec -i ${CONTAINER} mysql -u ${MYSQL_USER} -p${MYSQL_PASS} ${MYSQL_DB} < ${createSqlAbsolutePath}`)
+        await execAsync(`docker exec -i ${CONTAINER} mysql -u ${MYSQL_USER} -p${MYSQL_PASS} ${MYSQL_DB} < "${createSqlAbsolutePath}"`)
         console.log(`✅ テーブルを作成しました: ${tableName}`)
     }
 }
@@ -274,7 +276,7 @@ async function insertSeedData() {
 
         // 既存データをクリア
         // テーブル存在チェック（必要時に作成）
-        await ensureTableExists('geppo', '/Users/yuta/Develop/project-managed-app/mysql/init/create-geppo-table.sql')
+        await ensureTableExists('geppo', path.join(INIT_DIR, 'create-geppo-table.sql'))
 
         console.log('🗑️  既存のgeppoデータをクリアしています...')
         await execAsync(`docker exec ${CONTAINER} mysql -u ${MYSQL_USER} -p${MYSQL_PASS} ${MYSQL_DB} -e "DELETE FROM geppo;"`)
@@ -344,7 +346,7 @@ async function insertSeedData() {
         console.log('\n🌱 MySQL wbsテーブルのシードデータを開始します...')
 
         // テーブル存在チェック（必要時に作成）
-        await ensureTableExists('wbs', '/Users/yuta/Develop/project-managed-app/mysql/init/create-wbs-table.sql')
+        await ensureTableExists('wbs', path.join(INIT_DIR, 'create-wbs-table.sql'))
 
         console.log('🗑️  既存のwbsデータをクリアしています...')
         await execAsync(`docker exec ${CONTAINER} mysql -u ${MYSQL_USER} -p${MYSQL_PASS} ${MYSQL_DB} -e "DELETE FROM wbs;"`)

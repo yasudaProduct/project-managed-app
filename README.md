@@ -87,7 +87,7 @@ npx prisma db seed
 
 #### mysql構築(WBS・GEPPOデータベース)
 mysqlへは読み取りしか行なっていない(※)ため、本番へ接続した状態で開発は可能ですが、テストデータを使用したい場合などは <br>
-[mysql/README.md](mysql/README.md)を参考に構築して下さい。
+[docker/mysql/README.md](docker/mysql/README.md)を参考に構築して下さい。
 ※リードオンリーの制御は行なっていません。
 
 ### 4.開発
