@@ -63,6 +63,9 @@ export function DataTable<TData extends { link?: string }, TValue>({
                 data-state={row.getIsSelected() && "selected"}
                 onClick={(e) => {
                   const el = e.target as HTMLElement;
+                  // メニューやダイアログ（ポータル）内のクリックも React 上は行へ伝播するため、
+                  // DOM 上で行の外にある要素は無視する
+                  if (!e.currentTarget.contains(el)) return;
                   // リンクがある場合はリンクをクリックしたとみなす
                   if (
                     el.closest(

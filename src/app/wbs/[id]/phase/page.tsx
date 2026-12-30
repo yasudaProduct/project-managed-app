@@ -22,15 +22,7 @@ export default async function WbsPhasePage({
           <Button>新規フェーズ作成</Button>
         </Link>
       </div>
-      <DataTable 
-        columns={columns} 
-        data={
-          phases?.map((phase) => ({
-            ...phase,
-            link: `/wbs/phase/${phase.id}`,
-          })) ?? []
-        } 
-      />
+      <DataTable columns={columns} data={phases} />
     </div>
   );
 }
