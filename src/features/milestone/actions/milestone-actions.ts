@@ -45,7 +45,7 @@ export async function createMilestone(
 ): Promise<ActionResult<{ id: number }>> {
   const parsed = milestoneSchema.omit({ id: true }).safeParse(data);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.errors.map(e => e.message).join(", ") };
+    return { success: false, error: parsed.error.issues.map(e => e.message).join(", ") };
   }
 
   const result = await getMilestoneApplicationService().createMilestone({
@@ -72,7 +72,7 @@ export async function updateMilestone(
 ): Promise<ActionResult<{ id: number }>> {
   const parsed = milestoneSchema.safeParse(data);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.errors.map(e => e.message).join(", ") };
+    return { success: false, error: parsed.error.issues.map(e => e.message).join(", ") };
   }
 
   if (!parsed.data.id) {

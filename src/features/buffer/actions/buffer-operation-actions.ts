@@ -31,7 +31,7 @@ function getBufferOperationService(): IBufferOperationApplicationService {
 
 /** 入力とログインを確かめて操作を実行し、成功したら WBS の画面（明細・EVM・タスク）を再検証する */
 async function runOperation<T>(
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  schema: z.ZodType<T, unknown>,
   wbsId: number,
   input: unknown,
   operate: (wbsId: number, userId: string, input: T) => Promise<ActionResult<void>>

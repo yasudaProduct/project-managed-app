@@ -7,7 +7,7 @@ import { cn } from "@/utils/utils";
 type RadioOption = { value: string; label: string; description?: string; disabled?: boolean };
 
 type RadioFormFieldProps<T extends FieldValues> = {
-  control: Control<T>;
+  control: Control<T, unknown, unknown>;
   name: FieldPath<T>;
   label: string;
   options: RadioOption[];

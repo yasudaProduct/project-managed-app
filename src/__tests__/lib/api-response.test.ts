@@ -57,11 +57,11 @@ describe('api-response', () => {
         throw new Error('expected validation failure')
       }
 
-      const response = createApiError('入力データが正しくありません', 400, result.error.errors)
+      const response = createApiError('入力データが正しくありません', 400, result.error.issues)
       const body = await response.json()
 
       expect(response.status).toBe(400)
-      expect(body.errors).toEqual(result.error.errors)
+      expect(body.errors).toEqual(result.error.issues)
     })
   })
 

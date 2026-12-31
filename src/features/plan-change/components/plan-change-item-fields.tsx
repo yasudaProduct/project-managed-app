@@ -17,7 +17,7 @@ import { PlanChangeTaskPicker } from "./plan-change-task-picker";
 type Option = { id: number; name: string };
 
 type PlanChangeItemFieldsProps = {
-  control: Control<PlanChangeFormValues>;
+  control: Control<PlanChangeFormValues, unknown, unknown>;
   index: number;
   item: PlanChangeItemFormValues;
   deltaHours: number;

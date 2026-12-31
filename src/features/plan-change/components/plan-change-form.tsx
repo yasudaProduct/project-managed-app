@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
 import { formatBufferHours, formatSignedHours } from "@/utils/buffer-format";
+import { formResolver } from "@/utils/form-resolver";
 import {
   calculateItemDelta,
   createItemFormValues,
@@ -49,7 +49,7 @@ export function PlanChangeForm({ wbsId, planVersion, tasks, phases, assignees }:
   const [registeredScopeChangeId, setRegisteredScopeChangeId] = useState<number | null>(null);
   const listPath = `/wbs/${wbsId}/plan-changes`;
   const form = useForm<PlanChangeFormValues, unknown, z.output<typeof planChangeFormSchema>>({
-    resolver: zodResolver(planChangeFormSchema),
+    resolver: formResolver(planChangeFormSchema),
     defaultValues: EMPTY_FORM_VALUES,
   });
   const { control } = form;
