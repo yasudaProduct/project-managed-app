@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Form,
   FormControl,
@@ -54,6 +53,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { formatDate, utcDateFromSlashYmd } from "@/utils/date-util";
+import { formResolver } from "@/utils/form-resolver";
 
 /** 空欄、または YYYY/MM/DD の日付 */
 const slashDateOrEmpty = (label: string) =>
@@ -204,7 +204,7 @@ export function TaskModal({
   >([]);
 
   const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+    resolver: formResolver(formSchema),
     defaultValues: task
       ? {
           name: task.name,

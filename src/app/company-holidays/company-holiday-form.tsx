@@ -46,14 +46,14 @@ interface CompanyHolidayFormProps {
 // バリデーションスキーマ（DatePickerに合わせて文字列 YYYY/MM/DD を受け付け）
 const formSchema = z.object({
   date: z
-    .string({ required_error: "日付を選択してください" })
+    .string({ message: "日付を選択してください" })
     .regex(/^\d{4}\/\d{2}\/\d{2}$/u, "日付はYYYY/MM/DD形式で入力してください"),
   name: z
     .string()
     .min(1, "休日名を入力してください")
     .max(100, "休日名は100文字以内で入力してください"),
   type: z.enum(["NATIONAL", "COMPANY", "SPECIAL"], {
-    required_error: "休日の種類を選択してください",
+    message: "休日の種類を選択してください",
   }),
 });
 

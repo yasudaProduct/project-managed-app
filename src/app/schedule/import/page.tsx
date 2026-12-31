@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { parse } from "csv-parse/sync";
 import { useState, useRef } from "react";
 import { importScheduleTsv } from "../actions";
+import type { scheduleTsvData } from "@/types/csv";
 import { Upload } from "lucide-react";
 
 export default function ScheduleImportPage() {
@@ -48,7 +49,7 @@ export default function ScheduleImportPage() {
         }
 
         // TSV形式として処理
-        const tsvData = parse(text, {
+        const tsvData = parse<scheduleTsvData>(text, {
           columns: true,
           skip_empty_lines: true,
           delimiter: "\t", // タブ区切り

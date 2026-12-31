@@ -55,7 +55,7 @@ export const createImportJobSchema = z.discriminatedUnion('type', [
       .string()
       .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
       .optional(),
-    options: z.record(z.unknown()),
+    options: z.record(z.string(), z.unknown()),
   }),
 ]);
 

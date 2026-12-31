@@ -56,7 +56,7 @@ export const scopeChangeApprovalFormSchema = z.object({
   approvedOn: slashDate('承認日'),
 });
 
-export const PLAN_CHANGE_CATEGORY_ERROR = { errorMap: () => ({ message: '区分を選択してください' }) };
+export const PLAN_CHANGE_CATEGORY_ERROR = { message: '区分を選択してください' };
 
 const description = requiredText('説明');
 const scopeChangeReasonFormSchema = z.object({
@@ -66,7 +66,7 @@ const scopeChangeReasonFormSchema = z.object({
 });
 const otherReasonFormSchema = z.object({
   category: z.enum(['REPLAN', 'CORRECTION']),
-  approval: z.unknown().transform(() => null),
+  approval: z.unknown().optional().transform(() => null),
   description,
 });
 

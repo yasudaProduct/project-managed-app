@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { releaseBuffer } from "@/features/buffer/actions/buffer-operation-actions";
@@ -10,6 +9,7 @@ import { runAction } from "@/components/form/run-action";
 import { TextFormField } from "@/components/form/text-form-field";
 import { Form } from "@/components/ui/form";
 import { formatBufferHours } from "@/utils/buffer-format";
+import { formResolver } from "@/utils/form-resolver";
 
 type BufferReleaseFormProps = {
   wbsId: number;
@@ -27,7 +27,7 @@ export function BufferReleaseForm({ wbsId, planVersion, itemId, releasableHours,
     unknown,
     z.output<ReturnType<typeof createBufferReleaseFormSchema>>
   >({
-    resolver: zodResolver(createBufferReleaseFormSchema(releasableHours)),
+    resolver: formResolver(createBufferReleaseFormSchema(releasableHours)),
     defaultValues: { hours: "", reason: "" },
   });
 
