@@ -16,7 +16,7 @@ import { Form, FormField } from "@/components/ui/form";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { ConfirmedImportChangesDto, WbsImportTaskDto } from "@/types/wbs-import";
 import { formatBufferHours, formatSignedHours } from "@/utils/buffer-format";
-import { calculateConfirmedImportTotals, type ConfirmedImportTotals } from "@/utils/confirmed-import-totals";
+import { calculateConfirmedImportTotals, type ConfirmedImportTotals } from "../utils/confirmed-import-totals";
 import { formResolver } from "@/utils/form-resolver";
 import { ConfirmedImportAdditionFields } from "./confirmed-import-addition-fields";
 import {

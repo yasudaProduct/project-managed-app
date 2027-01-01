@@ -3,7 +3,7 @@ import {
   canEnableSummaryColumn,
   isSummaryColumnToggleDisabled,
   toggleSummaryColumn,
-} from '@/utils/summary-column-visibility';
+} from '@/features/wbs/utils/summary-column-visibility';
 
 describe('summary-column-visibility', () => {
   const settings = (

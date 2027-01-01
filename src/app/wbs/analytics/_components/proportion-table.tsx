@@ -14,13 +14,7 @@ import { Label } from "@/components/ui/label";
 import { AnalyticsFilter } from "./analytics-filter";
 import { getProportions } from "@/app/wbs/analytics/actions";
 import { Loader2 } from "lucide-react";
-
-type PhaseTemplate = {
-    id: number;
-    name: string;
-    code: string;
-    seq: number;
-};
+import type { PhaseTemplate } from "@/types/phase";
 
 type WbsItem = {
     id: number;

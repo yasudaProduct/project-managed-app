@@ -61,7 +61,7 @@ import { getTaskStatusName } from "@/utils/utils";
 import { formatDate } from "@/utils/date-util";
 import { TaskModal } from "@/features/task/components/task-modal";
 import { ScheduleSlipBadge } from "./schedule-slip-badge";
-import { scheduleSlipDays } from "@/utils/schedule-slip";
+import { scheduleSlipDays } from "../utils/schedule-slip";
 
 export interface TaskTableViewPageProps {
   wbsTasks: WbsTask[];

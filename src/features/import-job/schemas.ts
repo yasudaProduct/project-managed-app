@@ -10,7 +10,7 @@ import type { WbsImportDecision } from '@/applications/wbs-sync/wbs-import-decis
 import type { ConfirmedImportChangesDto } from '@/types/wbs-import';
 import { PLAN_CHANGE_CATEGORY_LABELS } from '@/types/plan-change';
 import { formatBufferHours, formatSignedHours } from '@/utils/buffer-format';
-import { calculateConfirmedImportTotals, type ImportChoices } from '@/utils/confirmed-import-totals';
+import { calculateConfirmedImportTotals, type ImportChoices } from './utils/confirmed-import-totals';
 import { calendarDateInTimeZone } from '@/utils/date-util';
 
 const addition = { taskNo: z.string().min(1), manHours: z.number().min(0).finite() };

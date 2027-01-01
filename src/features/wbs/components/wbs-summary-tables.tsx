@@ -51,7 +51,7 @@ import {
   ToggleableSummaryColumn,
   isSummaryColumnToggleDisabled,
   toggleSummaryColumn,
-} from "@/utils/summary-column-visibility";
+} from "../utils/summary-column-visibility";
 
 interface WbsSummaryTablesProps {
   projectId: string;

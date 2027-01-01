@@ -158,7 +158,7 @@ P1 の多くは、戻り値の統一やレスポンス標準といった **P2 �
 
 | # | ファイル | 現状 | 方針 |
 |---|---|---|---|
-| 1 | [project-form.tsx](../../src/app/projects/project-form.tsx)（L27） | `@prisma/client` の `ProjectStatus` を**ランタイム利用**（`z.nativeEnum`、`ProjectStatus.INACTIVE`）→ クライアントバンドルに Prisma 混入 | `src/types/wbs.ts` の `ProjectStatus` union ＋ `z.enum` に置換 |
+| 1 | [project-form.tsx](../../src/app/projects/_components/project-form.tsx)（L27） | `@prisma/client` の `ProjectStatus` を**ランタイム利用**（`z.nativeEnum`、`ProjectStatus.INACTIVE`）→ クライアントバンドルに Prisma 混入 | `src/types/wbs.ts` の `ProjectStatus` union ＋ `z.enum` に置換 |
 | 2 | [progress-history-content.tsx](../../src/app/wbs/[id]/progress-history/_components/progress-history-content.tsx)（L5） | `@prisma/client` の `TaskStatus` を型のみ利用 | `src/types/` の型に置換（低リスク） |
 
 - 6-1 は**最も緊急度が高い**（ランタイムで Prisma がクライアントバンドルに混入）。`z.nativeEnum(ProjectStatus)` → `z.enum([...])`、`ProjectStatus.INACTIVE` → union のリテラルへ。

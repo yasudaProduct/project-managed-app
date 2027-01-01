@@ -21,13 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { AnalyticsFilter } from "./analytics-filter";
 import { getCoefficients } from "@/app/wbs/analytics/actions";
 import { Loader2 } from "lucide-react";
-
-type PhaseTemplate = {
-    id: number;
-    name: string;
-    code: string;
-    seq: number;
-};
+import type { PhaseTemplate } from "@/types/phase";
 
 type WbsItem = {
     id: number;

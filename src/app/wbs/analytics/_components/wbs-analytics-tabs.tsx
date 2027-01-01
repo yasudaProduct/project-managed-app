@@ -3,13 +3,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CoefficientTable } from "./coefficient-table";
 import { ProportionTable } from "./proportion-table";
-
-type PhaseTemplate = {
-    id: number;
-    name: string;
-    code: string;
-    seq: number;
-};
+import type { PhaseTemplate } from "@/types/phase";
 
 type WbsItem = {
     id: number;
