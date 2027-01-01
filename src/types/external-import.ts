@@ -193,3 +193,45 @@ export interface ImportExecutionStatusDto {
   result: ImportExecutionResult | null;
   errorMessage: string | null;
 }
+
+/** 送信元の一覧の1行 */
+export interface ImportSourceListItemDto {
+  id: number;
+  name: string;
+  description: string | null;
+  mappings: { target: ImportTarget; updatedAt: string; updatedByName: string | null }[];
+}
+
+/** マッピングの設定画面に渡す内容 */
+export interface MappingEditorDto {
+  source: { id: number; name: string };
+  target: ImportTarget;
+  fields: StandardFieldDto[];
+  formats: Record<FormattedFieldType, ValueFormatDto[]>;
+  /** 保存済みのマッピング。まだなければ null */
+  definition: MappingDefinition | null;
+}
+
+/** 見本のファイルを読んだ結果 */
+export interface SampleFileDto {
+  readOptions: ReadOptions;
+  /** 先頭の行だけを持つ表 */
+  table: TabularData;
+  /** ファイル全体の行数（見出しを除く） */
+  totalRows: number;
+  /** 列名から推定した、つなぎの候補 */
+  suggested: MappingDefinition;
+}
+
+/** 設定の途中のマッピングを、見本の行に当てた結果 */
+export interface MappingPreviewDto {
+  /** 書式を推定して入れたマッピング */
+  definition: MappingDefinition;
+  rows: PreviewRow[];
+  missingRequired: { key: string; label: string }[];
+  /** マッピングが使っているが、見本のファイルにない列 */
+  missingColumns: string[];
+  /** 読めない値のある行数（見本の中で） */
+  errorRowCount: number;
+  canSave: boolean;
+}

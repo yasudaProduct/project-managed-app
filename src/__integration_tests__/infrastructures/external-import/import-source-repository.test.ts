@@ -65,7 +65,8 @@ describe('ImportSourceRepository Integration Tests', () => {
 
     expect(listed?.mappings).toHaveLength(1);
     expect(listed?.mappings[0]).toMatchObject({ target: 'SCHEDULE', updatedBy: null });
-    expect(listed?.mappings[0].updatedAt).toBeInstanceOf(Date);
+    // Jest の実行環境では Date のコンストラクタが別物になり toBeInstanceOf で比べられないため、日時として読めることで確かめる
+    expect(listed?.mappings[0].updatedAt.toISOString()).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
   it('送信元を削除すると、そのマッピングも消える', async () => {

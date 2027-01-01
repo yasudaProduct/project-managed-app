@@ -9,7 +9,7 @@ import type {
   StandardRecord,
   TabularData,
 } from '@/types/external-import';
-import { getStandardFields, type StandardField } from './standard-format';
+import { getStandardFields, isLikelyColumnOf, type StandardField } from './standard-format';
 import { detectFormat, isFormattedType, isKnownFormat, parseValue, STANDARD_VALUE_FORMAT, typeName } from './value-format';
 import { ImportRuleError } from './import-rule-error';
 
@@ -59,19 +59,39 @@ export class MappingProfile {
 
   /**
    * 見本のファイルから、マッピングの候補を作る。
-   * 列名が項目の名前かキーと同じ列だけをつなぎ、書式は見本の値から推定する。
+   * 列名が項目の名前（よくある別の呼び名を含む）と同じ列だけをつなぎ、書式は見本の値から推定する。
    * 推定できない項目は、利用者がつなぐ。
    */
   static suggest(target: ImportTarget, table: TabularData, readOptions: ReadOptions): MappingProfile {
     const columns: Record<string, ColumnMapping> = {};
+    const used = new Set<string>();
     for (const field of getStandardFields(target)) {
-      const column = table.columns.find((name) => name.trim() === field.label || name.trim() === field.key);
+      const column = table.columns.find((name) => !used.has(name) && isLikelyColumnOf(target, field, name));
       if (column === undefined) continue;
-      columns[field.key] = isFormattedType(field.type)
-        ? { kind: 'column', column, format: detectFormat(field.type, columnValues(table, column), column) }
-        : { kind: 'column', column };
+      used.add(column);
+      columns[field.key] = { kind: 'column', column };
     }
-    return MappingProfile.create(target, { readOptions, columns, scopeUsers: 'IN_FILE' });
+    return MappingProfile.create(target, { readOptions, columns, scopeUsers: 'IN_FILE' }).withDetectedFormats(table);
+  }
+
+  /**
+   * 書式を決めていない日付・時刻・作業時間の列に、見本の値から推定した書式を入れたマッピングを返す。
+   * 既に決めてある書式は変えない。
+   */
+  withDetectedFormats(table: TabularData): MappingProfile {
+    const columns: Record<string, ColumnMapping> = {};
+    for (const [key, mapping] of Object.entries(this.definition.columns)) {
+      const field = this.fields.find((candidate) => candidate.key === key);
+      if (!field || mapping.kind !== 'column' || mapping.format !== undefined || !isFormattedType(field.type)) {
+        columns[key] = mapping;
+        continue;
+      }
+      const format = table.columns.includes(mapping.column)
+        ? detectFormat(field.type, columnValues(table, mapping.column), mapping.column)
+        : STANDARD_VALUE_FORMAT[field.type];
+      columns[key] = { ...mapping, format };
+    }
+    return new MappingProfile(this.target, { ...this.definition, columns }, this.fields);
   }
 
   /** 対応づけていない必須の項目 */

@@ -38,7 +38,7 @@ describe('ExternalImportApplicationService', () => {
       findById: jest.fn(),
       findByTarget: jest.fn().mockResolvedValue([{ id: 7, name: 'グループウェア', description: '現行のTSV' }]),
       findMappingDefinition: jest.fn(),
-    };
+    } as unknown as jest.Mocked<IImportSourceRepository>;
     uploadRepository = {
       create: jest.fn().mockResolvedValue(upload()),
       findById: jest.fn().mockResolvedValue(upload()),

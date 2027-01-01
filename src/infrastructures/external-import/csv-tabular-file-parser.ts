@@ -49,6 +49,21 @@ export class CsvTabularFileParser implements ITabularFileParser {
     };
   }
 
+  detectReadOptions(content: Uint8Array): ReadOptions {
+    // UTF-8 として読めなければ Shift_JIS とみなす（UTF-8 は不正なバイト列を検出できるため、先に試す）
+    let encoding: FileEncoding = 'utf8';
+    let text: string;
+    try {
+      text = this.decode(content, 'utf8');
+    } catch {
+      encoding = 'sjis';
+      text = new TextDecoder(ENCODINGS.sjis.name).decode(content);
+    }
+    const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
+    const count = (char: string) => firstLine.split(char).length - 1;
+    return { delimiter: count('\t') > count(',') ? 'tab' : 'comma', encoding, headerRow: 1 };
+  }
+
   private decode(content: Uint8Array, encoding: FileEncoding): string {
     const { label, name } = ENCODINGS[encoding];
     try {

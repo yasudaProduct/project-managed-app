@@ -141,6 +141,7 @@ import { KeyResolver, type IKeyResolver } from '@/applications/external-import/k
 import { ScheduleImportService, type IScheduleImportService } from '@/applications/external-import/schedule-import-service';
 import { ImportUploadProcessor, type IImportUploadProcessor } from '@/applications/external-import/import-upload-processor';
 import { ExternalImportApplicationService, type IExternalImportApplicationService } from '@/applications/external-import/external-import-application-service';
+import { ImportSettingsApplicationService, type IImportSettingsApplicationService } from '@/applications/external-import/import-settings-application-service';
 import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository';
 import type { IImportUploadRepository } from '@/applications/external-import/iimport-upload-repository';
 import type { ITabularFileParser } from '@/applications/external-import/itabular-file-parser';
@@ -298,6 +299,7 @@ container.bind<IKeyResolver>(SYMBOL.IKeyResolver).to(KeyResolver).inSingletonSco
 container.bind<IScheduleImportService>(SYMBOL.IScheduleImportService).to(ScheduleImportService).inSingletonScope();
 container.bind<IImportUploadProcessor>(SYMBOL.IImportUploadProcessor).to(ImportUploadProcessor).inSingletonScope();
 container.bind<IExternalImportApplicationService>(SYMBOL.IExternalImportApplicationService).to(ExternalImportApplicationService).inSingletonScope();
+container.bind<IImportSettingsApplicationService>(SYMBOL.IImportSettingsApplicationService).to(ImportSettingsApplicationService).inSingletonScope();
 container.bind<IImportSourceRepository>(SYMBOL.IImportSourceRepository).to(ImportSourceRepository).inSingletonScope();
 container.bind<IImportUploadRepository>(SYMBOL.IImportUploadRepository).to(ImportUploadRepository).inSingletonScope();
 container.bind<ITabularFileParser>(SYMBOL.ITabularFileParser).to(CsvTabularFileParser).inSingletonScope();

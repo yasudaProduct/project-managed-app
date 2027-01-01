@@ -71,7 +71,7 @@ describe('ImportUploadProcessor', () => {
       findById: jest.fn().mockResolvedValue({ id: 7, name: 'グループウェア', description: null }),
       findMappingDefinition: jest.fn().mockResolvedValue(definition),
     };
-    parser = { parse: jest.fn().mockReturnValue(table) };
+    parser = { parse: jest.fn().mockReturnValue(table), detectReadOptions: jest.fn() };
     scheduleImportService = {
       plan: jest.fn().mockImplementation(async () => plan()),
       execute: jest.fn().mockResolvedValue({ deletedCount: 3, createdCount: 1 }),

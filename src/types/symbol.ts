@@ -145,6 +145,7 @@ export const SYMBOL = {
     IScheduleImportService: Symbol.for('IScheduleImportService'),
     IImportUploadProcessor: Symbol.for('IImportUploadProcessor'),
     IExternalImportApplicationService: Symbol.for('IExternalImportApplicationService'),
+    IImportSettingsApplicationService: Symbol.for('IImportSettingsApplicationService'),
     IImportSourceRepository: Symbol.for('IImportSourceRepository'),
     IImportUploadRepository: Symbol.for('IImportUploadRepository'),
     ITabularFileParser: Symbol.for('ITabularFileParser'),

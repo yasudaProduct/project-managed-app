@@ -1,7 +1,7 @@
 import { inject, injectable } from 'inversify';
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { SYMBOL } from '@/types/symbol';
-import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository';
+import type { IImportSourceRepository, ImportSourceWithMappings } from '@/applications/external-import/iimport-source-repository';
 import type { ImportSource } from '@/domains/external-import/import-source';
 import type { ImportTarget, MappingDefinition } from '@/types/external-import';
 
@@ -23,6 +23,45 @@ export class ImportSourceRepository implements IImportSourceRepository {
   async findById(id: number): Promise<ImportSource | null> {
     const row = await this.prisma.importSource.findUnique({ where: { id } });
     return row ? toDomain(row) : null;
+  }
+
+  async findAllWithMappings(): Promise<ImportSourceWithMappings[]> {
+    const rows = await this.prisma.importSource.findMany({
+      orderBy: { id: 'asc' },
+      include: { mappingProfiles: { select: { target: true, updatedAt: true, updatedBy: true }, orderBy: { target: 'asc' } } },
+    });
+    return rows.map((row) => ({ ...toDomain(row), mappings: row.mappingProfiles }));
+  }
+
+  async findByName(name: string): Promise<ImportSource | null> {
+    const row = await this.prisma.importSource.findUnique({ where: { name } });
+    return row ? toDomain(row) : null;
+  }
+
+  async create(input: { name: string; description: string | null }): Promise<ImportSource> {
+    return toDomain(await this.prisma.importSource.create({ data: input }));
+  }
+
+  async update(id: number, input: { name: string; description: string | null }): Promise<void> {
+    await this.prisma.importSource.update({ where: { id }, data: input });
+  }
+
+  async delete(id: number): Promise<void> {
+    await this.prisma.importSource.delete({ where: { id } });
+  }
+
+  async saveMappingDefinition(
+    sourceId: number,
+    target: ImportTarget,
+    definition: MappingDefinition,
+    updatedBy: string | null
+  ): Promise<void> {
+    const data = { definition: definition as unknown as Prisma.InputJsonValue, updatedBy };
+    await this.prisma.importMappingProfile.upsert({
+      where: { sourceId_target: { sourceId, target } },
+      create: { sourceId, target, ...data },
+      update: data,
+    });
   }
 
   async findByTarget(target: ImportTarget): Promise<ImportSource[]> {

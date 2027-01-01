@@ -135,7 +135,7 @@ describe('ImportSettingsApplicationService', () => {
       const rows = Array.from({ length: 60 }, (_, index) => [`A${index}`, '2027/01/06 00:00:00', '10:00']);
       parser.parse.mockReturnValue({ columns: table.columns, rows, lineNumbers: rows.map((_, index) => index + 2) });
 
-      const result = await service.readSample({ content });
+      const result = await service.readSample({ target: 'SCHEDULE', content });
 
       expect(parser.detectReadOptions).toHaveBeenCalledWith(content);
       expect(parser.parse).toHaveBeenCalledWith(content, readOptions);
@@ -143,13 +143,16 @@ describe('ImportSettingsApplicationService', () => {
       if (result.success) {
         expect(result.data.table.rows).toHaveLength(50);
         expect(result.data.table.lineNumbers).toHaveLength(50);
+        // 列名から推定した、つなぎの候補
+        expect(result.data.suggested.columns.userKey).toEqual({ kind: 'column', column: '個人ｺｰﾄﾞ' });
+        expect(result.data.suggested.columns.date).toEqual({ kind: 'column', column: '年月日', format: 'ymd_slash_dt' });
       }
     });
 
     it('読み方を指定すれば、そのとおりに読む', async () => {
       const specified = { delimiter: 'comma', encoding: 'utf8', headerRow: 3 } as const;
 
-      await service.readSample({ content, readOptions: specified });
+      await service.readSample({ target: 'SCHEDULE', content, readOptions: specified });
 
       expect(parser.detectReadOptions).not.toHaveBeenCalled();
       expect(parser.parse).toHaveBeenCalledWith(content, specified);
@@ -160,7 +163,7 @@ describe('ImportSettingsApplicationService', () => {
         throw new ImportRuleError('見出しの行（1行目）がありません');
       });
 
-      expect(await service.readSample({ content })).toEqual({ success: false, error: '見出しの行（1行目）がありません' });
+      expect(await service.readSample({ target: 'SCHEDULE', content })).toEqual({ success: false, error: '見出しの行（1行目）がありません' });
     });
   });
 
