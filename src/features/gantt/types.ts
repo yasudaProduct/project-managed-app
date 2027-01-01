@@ -95,16 +95,3 @@ export interface GanttStyle {
     progressLine: string; // イナズマ線の色
   };
 }
-
-export interface ProjectData {
-  tasks: Task[];
-  categories: GanttPhase[];
-  style: GanttStyle;
-  scale: TimelineScale;
-  metadata: {
-    name: string;
-    description: string;
-    created: string;
-    modified: string;
-  };
-}

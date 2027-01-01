@@ -37,13 +37,3 @@ export const getTaskStatusName = (status: TaskStatus) => {
       return "不明";
   }
 };
-
-// ランダムな文字列を生成 A-Z, a-z
-export const randomString = (length: number = 10): string => {
-  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += characters.charAt(Math.floor(Math.random() * characters.length));
-  }
-  return result;
-}
