@@ -108,6 +108,14 @@ describe('MappingProfile', () => {
       expect(records.map((r) => r.rowNumber)).toEqual([4, 5, 6]);
     });
 
+    it('表が行ごとの行番号を持っていれば、それを使う（空行や改行を含む値があっても、ファイルの行とずれない）', () => {
+      const table: TabularData = { ...scheduleTable, lineNumbers: [2, 5, 9] };
+      const { records } = MappingProfile.create('SCHEDULE', scheduleDefinition).apply(table);
+
+      expect(records.map((r) => r.rowNumber)).toEqual([2, 5, 9]);
+      expect(records[1].errors[0].rowNumber).toBe(5);
+    });
+
     it('分の作業時間を時間に直す', () => {
       const table: TabularData = {
         columns: ['社員番号', '作業日', '案件コード', '作業コード', '作業時間(分)'],
