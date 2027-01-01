@@ -8,7 +8,7 @@ export const requiredText = (label: string) => z.string().trim().min(1, `${label
 export const requiredId = (message?: string) => z.number({ message }).int().positive();
 
 /** フォームは文字列で値を持つため、数値に変換してから検証する（空欄は 0 になり、範囲の検証で弾く） */
-export const positiveNumber = (message: string) => z.coerce.number({ message }).positive(message).finite(message);
+export const positiveNumber = (message: string) => z.coerce.number<string | number>({ message }).positive(message).finite(message);
 
 const invalidDate = (label: string) => `${label}を正しく入力してください`;
 

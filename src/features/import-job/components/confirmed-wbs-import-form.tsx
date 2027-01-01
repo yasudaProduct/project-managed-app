@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useForm, useFormContext, useWatch } from "react-hook-form";
@@ -17,7 +16,8 @@ import { Form, FormField } from "@/components/ui/form";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { ConfirmedImportChangesDto, WbsImportTaskDto } from "@/types/wbs-import";
 import { formatBufferHours, formatSignedHours } from "@/utils/buffer-format";
-import { calculateConfirmedImportTotals, type ConfirmedImportTotals } from "@/utils/confirmed-import-totals";
+import { calculateConfirmedImportTotals, type ConfirmedImportTotals } from "../utils/confirmed-import-totals";
+import { formResolver } from "@/utils/form-resolver";
 import { ConfirmedImportAdditionFields } from "./confirmed-import-addition-fields";
 import {
   createConfirmedImportFormValues,
@@ -52,7 +52,7 @@ type ConfirmedWbsImportFormProps = {
  */
 export function ConfirmedWbsImportForm({ changes, isSubmitting, onClose, onExecute }: ConfirmedWbsImportFormProps) {
   const form = useForm<ConfirmedImportFormValues, unknown, ConfirmedWbsImportValues>({
-    resolver: zodResolver(createConfirmedImportFormSchema(changes)),
+    resolver: formResolver(createConfirmedImportFormSchema(changes)),
     defaultValues: createConfirmedImportFormValues(changes),
   });
   const { control, formState } = form;

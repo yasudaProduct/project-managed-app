@@ -4,7 +4,6 @@ import { z } from "zod";
 import { container } from "@/lib/inversify.config";
 import { SYMBOL } from "@/types/symbol";
 import { IPhaseApplicationService } from "@/applications/phase/phase-application-service";
-import type { ActionResult } from "@/types/action-result";
 
 function getPhaseApplicationService(): IPhaseApplicationService {
     return container.get<IPhaseApplicationService>(SYMBOL.IPhaseApplicationService);
@@ -48,12 +47,4 @@ export const updatePhase = async (id: number, phase: { name: string, code: strin
         return { success: false, error: "同じ工程がすでに存在します。" };
     }
     return { success: true, phase: result.phase };
-};
-
-export const deletePhase = async (id: number): Promise<ActionResult<void>> => {
-    const result = await getPhaseApplicationService().deletePhaseTemplate(id);
-    if (!result.success) {
-        return { success: false, error: result.error ?? "工程テンプレートの削除に失敗しました。" };
-    }
-    return { success: true, data: undefined };
 };

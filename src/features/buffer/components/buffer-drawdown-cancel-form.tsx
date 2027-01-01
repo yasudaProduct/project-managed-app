@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { cancelBufferDrawdown } from "@/features/buffer/actions/buffer-operation-actions";
@@ -16,6 +15,7 @@ import {
 } from "@/features/plan-change/components/scope-change-approval-fields";
 import { Form } from "@/components/ui/form";
 import type { BufferDrawnTaskHandling } from "@/types/buffer";
+import { formResolver } from "@/utils/form-resolver";
 
 type BufferDrawdownCancelFormValues = {
   reason: string;
@@ -40,7 +40,7 @@ export function BufferDrawdownCancelForm({
   onClose,
 }: BufferDrawdownCancelFormProps) {
   const form = useForm<BufferDrawdownCancelFormValues, unknown, BufferDrawdownCancelValues>({
-    resolver: zodResolver(bufferDrawdownCancelFormSchema),
+    resolver: formResolver(bufferDrawdownCancelFormSchema),
     defaultValues: { reason: "", handling: "", approval: EMPTY_APPROVAL },
   });
   const handling = useWatch({ control: form.control, name: "handling" });

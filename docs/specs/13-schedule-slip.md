@@ -14,7 +14,7 @@
 
 - 正の値は基準より遅れ（例: +3日）、負の値は前倒し（例: -2日）、0は「±0」
 - 基準終了日・予定終了日のどちらかが未設定なら表示しない（「—」）
-- 計算: `scheduleSlipDays`（`src/utils/schedule-slip.ts`）。表示: `ScheduleSlipBadge`（`src/features/task/components/schedule-slip-badge.tsx`）
+- 計算: `scheduleSlipDays`（`src/features/task/utils/schedule-slip.ts`）。表示: `ScheduleSlipBadge`（`src/features/task/components/schedule-slip-badge.tsx`）
 
 ## 3. 画面
 

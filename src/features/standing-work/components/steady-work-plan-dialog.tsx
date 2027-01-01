@@ -32,7 +32,7 @@ const DATE_PATTERN = /^\d{4}\/\d{2}\/\d{2}$/;
 const formSchema = z
   .object({
     unit: z.enum(STEADY_PLAN_UNITS),
-    hours: z.coerce.number({ invalid_type_error: "時間を入力してください" }).min(0, "時間は0以上で入力してください"),
+    hours: z.coerce.number<number>({ message: "時間を入力してください" }).min(0, "時間は0以上で入力してください"),
     validFrom: z.string().regex(DATE_PATTERN, "開始日は YYYY/MM/DD 形式で入力してください"),
     /** 空文字は無期限 */
     validTo: z.string().refine((value) => value === "" || DATE_PATTERN.test(value), {

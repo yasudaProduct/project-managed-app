@@ -108,7 +108,7 @@ P1 の多くは、戻り値の統一やレスポンス標準といった **P2 �
 | 1 | [wbs/[id]/page.tsx](../../src/app/wbs/[id]/page.tsx)（L27） | `prisma.projects.findUnique` | `ProjectApplicationService` の取得系 Server Action（`getProjectById`）へ置換 |
 | 2 | [wbs/[id]/dashboard/page.tsx](../../src/app/wbs/[id]/dashboard/page.tsx)（L50） | `prisma.projects.findUnique` | 同上 |
 
-- 既存 [projects/actions.ts](../../src/app/projects/actions.ts) の `getProjectById` がそのまま使える（Application Service 経由で準拠済み）。
+- 既存 [project-actions.ts](../../src/features/project/actions/project-actions.ts) の `getProjectById` がそのまま使える（Application Service 経由で準拠済み）。
 - page.tsx は Server Component なので取得系 Server Action を `await` で呼ぶだけ。対象なしは `notFound()`。
 - `@/lib/prisma` の import を削除。
 
@@ -158,7 +158,7 @@ P1 の多くは、戻り値の統一やレスポンス標準といった **P2 �
 
 | # | ファイル | 現状 | 方針 |
 |---|---|---|---|
-| 1 | [project-form.tsx](../../src/app/projects/project-form.tsx)（L27） | `@prisma/client` の `ProjectStatus` を**ランタイム利用**（`z.nativeEnum`、`ProjectStatus.INACTIVE`）→ クライアントバンドルに Prisma 混入 | `src/types/wbs.ts` の `ProjectStatus` union ＋ `z.enum` に置換 |
+| 1 | [project-form.tsx](../../src/app/projects/_components/project-form.tsx)（L27） | `@prisma/client` の `ProjectStatus` を**ランタイム利用**（`z.nativeEnum`、`ProjectStatus.INACTIVE`）→ クライアントバンドルに Prisma 混入 | `src/types/wbs.ts` の `ProjectStatus` union ＋ `z.enum` に置換 |
 | 2 | [progress-history-content.tsx](../../src/app/wbs/[id]/progress-history/_components/progress-history-content.tsx)（L5） | `@prisma/client` の `TaskStatus` を型のみ利用 | `src/types/` の型に置換（低リスク） |
 
 - 6-1 は**最も緊急度が高い**（ランタイムで Prisma がクライアントバンドルに混入）。`z.nativeEnum(ProjectStatus)` → `z.enum([...])`、`ProjectStatus.INACTIVE` → union のリテラルへ。

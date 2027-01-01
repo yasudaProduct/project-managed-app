@@ -13,7 +13,7 @@
 - `docs/03-coding-style.md`：命名規則・TypeScript規約・Server Actionの書き方
 - `docs/04-architecture-principles.md`：レイヤー間の依存ルール（依存関係マトリクス）・エラーハンドリング標準
 - `docs/08-implementation-guidelines.md`：ライブラリ・実装パターンの使い分け（データ取得、フォーム、日付、DI等）
-- `docs/09-refactoring-backlog.md`：既知の規約違反と修正対象の一覧（新規コードで同じパターンを踏襲しないこと）
+- `docs/09-refactoring-backlog.md`：残っている規約違反と、理由があって現状のままにしているものの一覧（新規コードで同じパターンを踏襲しないこと）
 
 ## Development Philosophy
 
@@ -60,10 +60,13 @@ npm run test:integration
 npm run test:integration:watch
 ```
 
-### リンティング
+### リンティング・型チェック
 ```bash
 # ESLintを実行
 npm run lint
+
+# 型チェックを実行（テストも含む）
+npm run typecheck
 ```
 
 ### データベース（Prisma）

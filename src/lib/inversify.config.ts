@@ -10,7 +10,6 @@ import { TaskFactory } from "@/applications/task/task-factory";
 import { IWbsAssigneeRepository } from "@/applications/wbs/iwbs-assignee-repository";
 import { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import { IWbsApplicationService, WbsApplicationService } from "@/applications/wbs/wbs-application-service";
-import { IDashboardApplicationService, DashboardApplicationService } from "@/applications/dashboard/dashboard-application-service";
 import { ITaskFactory } from "@/domains/task/interfaces/task-factory";
 import { PhaseRepository } from "@/infrastructures/phase/phase-repository";
 import { ProjectRepository } from "@/infrastructures/project/project-repository";
@@ -215,7 +214,6 @@ container.bind<IProjectApplicationService>(SYMBOL.IProjectApplicationService).to
 container.bind<IWbsApplicationService>(SYMBOL.IWbsApplicationService).to(WbsApplicationService).inSingletonScope();
 container.bind<ITaskApplicationService>(SYMBOL.ITaskApplicationService).to(TaskApplicationService).inSingletonScope();
 container.bind<IAssigneeGanttService>(SYMBOL.IAssigneeGanttService).to(AssigneeGanttService).inSingletonScope();
-container.bind<IDashboardApplicationService>(SYMBOL.IDashboardApplicationService).to(DashboardApplicationService).inSingletonScope();
 container.bind<IPhaseApplicationService>(SYMBOL.IPhaseApplicationService).to(PhaseApplicationService).inSingletonScope();
 container.bind<IAuthApplicationService>(SYMBOL.IAuthApplicationService).to(AuthApplicationService).inSingletonScope();
 container.bind<IGeppoApplicationService>(SYMBOL.IGeppoApplicationService).to(GeppoApplicationService).inSingletonScope();

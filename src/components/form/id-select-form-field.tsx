@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const NONE = "none";
 
 type IdSelectFormFieldProps<T extends FieldValues> = {
-  control: Control<T>;
+  control: Control<T, unknown, unknown>;
   /** 値は ID（number）か、未選択の null */
   name: FieldPath<T>;
   label: string;

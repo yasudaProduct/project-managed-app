@@ -4,8 +4,8 @@ import Link from "next/link";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
-import { getProjectAll } from "./actions";
-import { columns } from "./columns";
+import { getProjectAll } from "@/features/project/actions/project-actions";
+import { columns } from "./_components/columns";
 import { getProjectStatusName } from "@/utils/utils";
 import { formatDate } from "@/utils/date-util";
 import {

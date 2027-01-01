@@ -14,32 +14,12 @@ import { Label } from "@/components/ui/label";
 import { AnalyticsFilter } from "./analytics-filter";
 import { getProportions } from "@/app/wbs/analytics/actions";
 import { Loader2 } from "lucide-react";
-
-type PhaseTemplate = {
-    id: number;
-    name: string;
-    code: string;
-    seq: number;
-};
-
-type WbsItem = {
-    id: number;
-    name: string;
-    projectId: string;
-};
-
-type PhaseProportion = {
-    templateId: number | null;
-    phaseName: string;
-    phaseCode: string;
-    totalHours: number;
-    proportion: number;
-    customProportion?: number | null;
-};
+import type { PhaseTemplate, PhaseProportion } from "@/types/phase";
+import type { Wbs } from "@/types/wbs";
 
 type Props = {
     phaseTemplates: PhaseTemplate[];
-    wbsList: WbsItem[];
+    wbsList: Wbs[];
     tagNames: string[];
 };
 

@@ -1,13 +1,13 @@
 import type { IWbsCrossQueryRepository, PhaseHoursSummary } from "./iwbs-cross-query-repository";
 import type { IWbsTagRepository } from "./iwbs-tag-repository";
 import { PhaseCoefficientService } from "@/domains/wbs/phase-coefficient-service";
-import type { PhaseCoefficient } from "@/domains/wbs/phase-coefficient-service";
 import { PhaseProportionService } from "@/domains/wbs/phase-proportion-service";
-import type { PhaseProportion } from "@/domains/wbs/phase-proportion-service";
 import { SYMBOL } from "@/types/symbol";
 import { inject, injectable } from "inversify";
+import type { PhaseCoefficient, PhaseProportion } from "@/types/phase";
 
-type FilterType = 'wbs' | 'all' | 'tag';
+/** 案件分析で、集計する WBS の絞り込み方 */
+export type FilterType = 'wbs' | 'all' | 'tag';
 
 export type CoefficientQuery = {
     filterType: FilterType;

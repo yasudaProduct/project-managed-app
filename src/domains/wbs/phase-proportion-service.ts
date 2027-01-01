@@ -1,17 +1,10 @@
+import type { PhaseProportion } from '@/types/phase';
+
 export type PhaseHoursInput = {
     templateId: number | null;
     phaseName: string;
     phaseCode: string;
     totalHours: number;
-};
-
-export type PhaseProportion = {
-    templateId: number | null;
-    phaseName: string;
-    phaseCode: string;
-    totalHours: number;
-    proportion: number;
-    customProportion?: number | null;
 };
 
 export class PhaseProportionService {

@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { addBuffer } from "@/features/buffer/actions/buffer-operation-actions";
@@ -16,6 +15,7 @@ import { Form } from "@/components/ui/form";
 import type { BufferProbabilityLevel, BufferProbabilityPcts } from "@/types/buffer";
 import { formatSignedHours } from "@/utils/buffer-format";
 import { formatDate } from "@/utils/date-util";
+import { formResolver } from "@/utils/form-resolver";
 import { PhaseRatioBufferItemFields, RatioBufferItemFields } from "./ratio-buffer-item-fields";
 import { RiskBufferItemFields } from "./risk-buffer-item-fields";
 
@@ -58,7 +58,7 @@ export function BufferAdditionForm({
   onClose,
 }: BufferAdditionFormProps) {
   const form = useForm<BufferAdditionFormValues, unknown, z.output<typeof bufferAdditionFormSchema>>({
-    resolver: zodResolver(bufferAdditionFormSchema),
+    resolver: formResolver(bufferAdditionFormSchema),
     defaultValues: {
       type: initialScopeChangeId === null ? "RISK" : "SCOPE_CHANGE_RATIO",
       title: "",

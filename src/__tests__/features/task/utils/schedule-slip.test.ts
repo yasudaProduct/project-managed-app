@@ -1,4 +1,4 @@
-import { scheduleSlipDays } from '@/utils/schedule-slip';
+import { scheduleSlipDays } from '@/features/task/utils/schedule-slip';
 
 /**
  * 基準日程からのずれ（スリップ日数）= 予定終了日 − 基準終了日（暦日）。

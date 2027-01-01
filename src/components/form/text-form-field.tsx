@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 type TextFormFieldProps<T extends FieldValues> = {
-  control: Control<T>;
+  control: Control<T, unknown, unknown>;
   name: FieldPath<T>;
   label: string;
   description?: string;

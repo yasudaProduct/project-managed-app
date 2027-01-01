@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { pushNotificationManager, type PushSubscriptionData } from '@/lib/push-notification';
+import { pushNotificationManager } from '@/lib/push-notification';
 import { useNotificationPreferences } from './use-notification-preferences';
+import type { PushSubscriptionData } from '@/types/notification';
 
 interface PushNotificationStatus {
   isSupported: boolean;
@@ -31,19 +32,16 @@ export function usePushNotifications() {
   const checkSupport = useCallback(() => {
     const isSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     setStatus(prev => ({ ...prev, isSupported }));
-    console.log('Push notification support:', isSupported);
     return isSupported;
   }, []);
 
   // 現在の状態を更新
   const updateStatus = useCallback(async () => {
-    console.log('Updating push notification status...');
     if (!checkSupport()) return;
 
     try {
       const permission = pushNotificationManager.getNotificationPermission();
       const subscriptionStatus = await pushNotificationManager.getSubscriptionStatus();
-      console.log('Push notification subscriptionStatus:', subscriptionStatus);
 
       setStatus({
         isSupported: true,
@@ -96,7 +94,6 @@ export function usePushNotifications() {
    * プッシュ通知に購読
    */
   const subscribe = useCallback(async () => {
-    console.log('Subscribing to push notifications...');
     if (!status.isSupported) {
       throw new Error('プッシュ通知はサポートされていません');
     }
@@ -198,7 +195,6 @@ export function usePushNotifications() {
     }
 
     const handleServiceWorkerUpdate = () => {
-      console.log('Service Worker updated');
       updateStatus();
     };
 

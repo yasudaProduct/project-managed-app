@@ -155,7 +155,7 @@ const schedulingSettingsSchema = z.object({
     fixedDateTaskKeywords: z.array(z.string()),
     consumeSteadyTaskCapacity: z.boolean(),
     steadyDailyHoursMode: z.enum(["PRORATE", "FIXED"]),
-    steadyFixedHoursByKeyword: z.record(z.number()).optional(),
+    steadyFixedHoursByKeyword: z.record(z.string(), z.number()).optional(),
     steadyTaskForecastMode: z.enum(["PLANNED", "ACTUAL_PACE", "PLANNED_PACE"]),
 });
 

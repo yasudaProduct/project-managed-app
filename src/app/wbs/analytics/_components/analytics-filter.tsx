@@ -13,8 +13,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ChevronsUpDown } from "lucide-react";
+import type { FilterType } from "@/applications/wbs/wbs-analytics-application-service";
 
-type FilterType = "wbs" | "all" | "tag";
 type HoursType = "planned" | "actual";
 
 type WbsItem = {

@@ -8,12 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-export type Wbs = {
-  id: number;
-  projectId: string;
-  name: string;
-};
+import type { Wbs } from "@/types/wbs";
 
 export const columns: ColumnDef<Wbs & { link?: string }>[] = [
   {

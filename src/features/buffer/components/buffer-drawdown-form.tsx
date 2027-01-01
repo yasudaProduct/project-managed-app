@@ -1,6 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -22,6 +21,7 @@ import {
   type BufferDrawdownCause,
 } from "@/types/buffer";
 import { formatBufferHours } from "@/utils/buffer-format";
+import { formResolver } from "@/utils/form-resolver";
 import { BufferShortageConfirmation } from "./buffer-shortage-confirmation";
 import { toRiskOptions } from "../utils/to-risk-options";
 
@@ -46,7 +46,7 @@ export function BufferDrawdownForm({ wbsId, operations, items, onClose }: Buffer
   const router = useRouter();
   const { planVersion, balance, phases, assignees } = operations;
   const form = useForm<BufferDrawdownFormValues, unknown, BufferDrawdownValues>({
-    resolver: zodResolver(createBufferDrawdownFormSchema(balance)),
+    resolver: formResolver(createBufferDrawdownFormSchema(balance)),
     defaultValues: {
       cause: { type: "", itemId: null },
       reason: "",

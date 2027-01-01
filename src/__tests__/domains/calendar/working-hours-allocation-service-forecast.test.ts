@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from '@jest/globals';
 import { WorkingHoursAllocationService } from '@/domains/calendar/working-hours-allocation-service';
 import { CompanyCalendar } from '@/domains/calendar/company-calendar';
 import { WbsAssignee } from '@/domains/wbs/wbs-assignee';
+import { AllocationQuantizer } from '@/domains/wbs/allocation-quantizer';
 import { TaskForAllocation as ExtendedTaskForAllocation } from '@/domains/wbs/monthly-task-allocation';
 
 describe('WorkingHoursAllocationService - 見通し按分機能', () => {
@@ -25,7 +26,8 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
     it('見通し工数が設定されたタスクで月別按分が正しく実行される', () => {
       const task: ExtendedTaskForAllocation = {
         taskId: 'TASK-001',
-        wbsId: 'WBS-001',
+        taskName: 'TASK-001',
+        wbsId: 1,
         yoteiStart: new Date('2024-01-01'),
         yoteiEnd: new Date('2024-03-31'), // 3月末まで延長
         yoteiKosu: 100,
@@ -35,10 +37,9 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
       };
 
       const assignee = WbsAssignee.create({
-        wbsId: 'WBS-001',
-        assigneeId: 'USR-001',
-        assigneeName: '田中太郎',
-        yoteiKosu: 8,
+        wbsId: 1,
+        userId: 'USR-001',
+        rate: 1,
       });
 
       const allocation = service.allocateTaskWithDetails(task, assignee, []);
@@ -58,7 +59,8 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
     it('見通し工数が未設定(undefined)の場合は按分されない', () => {
       const task: ExtendedTaskForAllocation = {
         taskId: 'TASK-002',
-        wbsId: 'WBS-001',
+        taskName: 'TASK-002',
+        wbsId: 1,
         yoteiStart: new Date('2024-01-01'),
         yoteiEnd: new Date('2024-02-29'),
         yoteiKosu: 100,
@@ -68,10 +70,9 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
       };
 
       const assignee = WbsAssignee.create({
-        wbsId: 'WBS-001',
-        assigneeId: 'USR-001',
-        assigneeName: '田中太郎',
-        yoteiKosu: 8,
+        wbsId: 1,
+        userId: 'USR-001',
+        rate: 1,
       });
 
       const allocation = service.allocateTaskWithDetails(task, assignee, []);
@@ -86,7 +87,8 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
     it('見通し工数が0の場合は按分されない', () => {
       const task: ExtendedTaskForAllocation = {
         taskId: 'TASK-003',
-        wbsId: 'WBS-001',
+        taskName: 'TASK-003',
+        wbsId: 1,
         yoteiStart: new Date('2024-01-01'),
         yoteiEnd: new Date('2024-02-29'),
         yoteiKosu: 100,
@@ -96,10 +98,9 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
       };
 
       const assignee = WbsAssignee.create({
-        wbsId: 'WBS-001',
-        assigneeId: 'USR-001',
-        assigneeName: '田中太郎',
-        yoteiKosu: 8,
+        wbsId: 1,
+        userId: 'USR-001',
+        rate: 1,
       });
 
       const allocation = service.allocateTaskWithDetails(task, assignee, []);
@@ -114,7 +115,8 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
     it('単月タスクで見通し工数が正しく按分される', () => {
       const task: ExtendedTaskForAllocation = {
         taskId: 'TASK-004',
-        wbsId: 'WBS-001',
+        taskName: 'TASK-004',
+        wbsId: 1,
         yoteiStart: new Date('2024-01-15'),
         yoteiEnd: new Date('2024-01-25'),
         yoteiKosu: 50,
@@ -124,10 +126,9 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
       };
 
       const assignee = WbsAssignee.create({
-        wbsId: 'WBS-001',
-        assigneeId: 'USR-001',
-        assigneeName: '田中太郎',
-        yoteiKosu: 8,
+        wbsId: 1,
+        userId: 'USR-001',
+        rate: 1,
       });
 
       const allocation = service.allocateTaskWithDetails(task, assignee, []);
@@ -142,7 +143,8 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
     it('量子化器適用時も見通し工数が正しく按分される', () => {
       const task: ExtendedTaskForAllocation = {
         taskId: 'TASK-005',
-        wbsId: 'WBS-001',
+        taskName: 'TASK-005',
+        wbsId: 1,
         yoteiStart: new Date('2024-01-01'),
         yoteiEnd: new Date('2024-02-29'),
         yoteiKosu: 100,
@@ -152,10 +154,9 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
       };
 
       const assignee = WbsAssignee.create({
-        wbsId: 'WBS-001',
-        assigneeId: 'USR-001',
-        assigneeName: '田中太郎',
-        yoteiKosu: 8,
+        wbsId: 1,
+        userId: 'USR-001',
+        rate: 1,
       });
 
       // 量子化器のモック（0.5時間単位で量子化）
@@ -169,7 +170,7 @@ describe('WorkingHoursAllocationService - 見通し按分機能', () => {
         })
       };
 
-      service.allocateTaskWithDetails(task, assignee, [], mockQuantizer);
+      service.allocateTaskWithDetails(task, assignee, [], mockQuantizer as unknown as AllocationQuantizer);
       
       // 量子化器が見通し工数にも適用されることを確認
       expect(mockQuantizer.quantize).toHaveBeenCalledTimes(2); // 予定工数と見通し工数で2回

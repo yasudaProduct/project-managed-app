@@ -1,4 +1,5 @@
-import type { Task, DependencyType } from "../types";
+import type { Task } from "../types";
+import type { DependencyType } from "@/types/task-dependency";
 
 const DAY = 24 * 60 * 60 * 1000;
 

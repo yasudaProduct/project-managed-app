@@ -84,7 +84,7 @@ export const bufferDrawdownCauseSchema = z.discriminatedUnion(
     z.object({ type: z.literal('RISK_OCCURRENCE'), itemId: requiredId('発生したリスクを選択してください') }),
     z.object({ type: z.literal('OMISSION') }),
   ],
-  { errorMap: () => ({ message: '理由の区分を選択してください' }) }
+  { message: '理由の区分を選択してください' }
 );
 
 const createDrawdownSchema = (date: typeof utcDate | typeof slashDate) =>
@@ -123,7 +123,7 @@ export const createBufferDrawdownFormSchema = (limits: { unusedHours: number; re
     }
   });
 
-const HANDLING_ERROR = { errorMap: () => ({ message: '作ったタスクの扱いを選択してください' }) };
+const HANDLING_ERROR = { message: '作ったタスクの扱いを選択してください' };
 
 /** 取り崩しの取り消し */
 export const bufferDrawdownCancelSchema = cancelReasonSchema.extend({

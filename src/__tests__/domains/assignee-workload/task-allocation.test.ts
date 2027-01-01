@@ -6,7 +6,8 @@ describe('TaskAllocation', () => {
       const taskAllocation = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'サンプルタスク',
-        allocatedHours: 4.0
+        allocatedHours: 4.0,
+        totalHours: 8.0
       });
 
       expect(taskAllocation.taskId).toBe('task-1');
@@ -18,7 +19,8 @@ describe('TaskAllocation', () => {
       const taskAllocation = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'サンプルタスク',
-        allocatedHours: 0
+        allocatedHours: 0,
+        totalHours: 8.0
       });
 
       expect(taskAllocation.allocatedHours).toBe(0);
@@ -29,7 +31,8 @@ describe('TaskAllocation', () => {
         TaskAllocation.create({
           taskId: 'task-1',
           taskName: 'サンプルタスク',
-          allocatedHours: -1
+          allocatedHours: -1,
+          totalHours: 8.0
         });
       }).toThrow('配分工数は0以上である必要があります');
     });
@@ -40,7 +43,8 @@ describe('TaskAllocation', () => {
       const taskAllocation = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'サンプルタスク',
-        allocatedHours: 4.5
+        allocatedHours: 4.5,
+        totalHours: 8.0
       });
 
       expect(taskAllocation.getFormattedHours()).toBe('4.5');
@@ -50,7 +54,8 @@ describe('TaskAllocation', () => {
       const taskAllocation = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'サンプルタスク',
-        allocatedHours: 0
+        allocatedHours: 0,
+        totalHours: 8.0
       });
 
       expect(taskAllocation.getFormattedHours()).toBe('0.0');
@@ -102,13 +107,15 @@ describe('TaskAllocation', () => {
       const allocation1 = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'タスク1',
-        allocatedHours: 4.0
+        allocatedHours: 4.0,
+        totalHours: 8.0
       });
 
       const allocation2 = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'タスク1-2', // 名前が違っても同じタスクとみなす
-        allocatedHours: 2.0
+        allocatedHours: 2.0,
+        totalHours: 8.0
       });
 
       expect(allocation1.equals(allocation2)).toBe(true);
@@ -118,13 +125,15 @@ describe('TaskAllocation', () => {
       const allocation1 = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'タスク1',
-        allocatedHours: 4.0
+        allocatedHours: 4.0,
+        totalHours: 8.0
       });
 
       const allocation2 = TaskAllocation.create({
         taskId: 'task-2',
         taskName: 'タスク2',
-        allocatedHours: 4.0
+        allocatedHours: 4.0,
+        totalHours: 8.0
       });
 
       expect(allocation1.equals(allocation2)).toBe(false);

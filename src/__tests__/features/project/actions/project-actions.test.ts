@@ -13,7 +13,7 @@ jest.mock("@/lib/inversify.config", () => ({
   },
 }));
 
-import { createProject, updateProject } from "@/app/projects/actions";
+import { createProject, updateProject } from "@/features/project/actions/project-actions";
 import { container } from "@/lib/inversify.config";
 import { SYMBOL } from "@/types/symbol";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Task, DependencyType } from "../types";
+import { Task } from "../types";
 import { wouldCreateCycle as detectCycle } from "../utils/dependency-graph";
 import {
   Dialog,
@@ -29,6 +29,7 @@ import {
   X,
   AlertTriangle,
 } from "lucide-react";
+import type { DependencyType } from "@/types/task-dependency";
 
 interface DependencyEditModalProps {
   open: boolean;

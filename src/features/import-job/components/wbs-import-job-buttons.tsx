@@ -17,7 +17,7 @@ import { createImportJob } from "@/features/import-job/actions/import-job-action
 import { previewWbsImport } from "@/features/import-job/actions/wbs-import-actions";
 import type { WbsImportPreviewDto } from "@/types/wbs-import";
 import type { WbsSyncMode } from "@/types/wbs-sync-mode";
-import { WBS_IMPORT_MODE_LABELS } from "@/utils/wbs-import-labels";
+import { WBS_IMPORT_MODE_LABELS } from "../utils/wbs-import-labels";
 
 type Props = {
   wbsId: number;

@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
 // - createdBy は受け付けない（認証のない cron 等から任意のユーザーIDを指定させない。存在しないIDは外部キー違反になる）
 const createImportJobSchema = z.object({
   type: z.literal('GEPPO', {
-    errorMap: () => ({ message: 'type は GEPPO を指定してください（WBSは画面からインポートします）' }),
+    message: 'type は GEPPO を指定してください（WBSは画面からインポートします）',
   }),
   wbsId: z.number().int().positive().optional(),
   targetMonth: z
@@ -95,7 +95,7 @@ const createImportJobSchema = z.object({
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'targetMonth は YYYY-MM 形式で指定してください')
     .optional(),
   targetProjectIds: z.array(z.string()).optional(),
-  options: z.record(z.unknown()).optional(),
+  options: z.record(z.string(), z.unknown()).optional(),
 })
 
 /**

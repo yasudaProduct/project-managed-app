@@ -9,13 +9,6 @@
  */
 export type ForecastCalculationMethod = 'CONSERVATIVE' | 'REALISTIC' | 'OPTIMISTIC' | 'PLANNED_OR_ACTUAL';
 
-export const FORECAST_CALCULATION_METHODS: ForecastCalculationMethod[] = [
-  'CONSERVATIVE',
-  'REALISTIC',
-  'OPTIMISTIC',
-  'PLANNED_OR_ACTUAL',
-];
-
 /**
  * 見通し工数算出方式のラベル
  */
@@ -55,4 +48,3 @@ export function toForecastMethodOption(
       return 'realistic';
   }
 }
-

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/data-table";
-import { columns } from "@/app/work-records/columns";
+import { columns } from "./_components/columns";
 import { getWorkRecords } from "./actions";
 
 export default async function WorkRecordsPage() {

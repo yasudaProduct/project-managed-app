@@ -35,15 +35,6 @@ export interface ExcelWbs {
   PROGRESS_RATE: number | null;
 }
 
-export interface SyncChanges {
-  wbsId: number
-  projectId: string;
-  toAdd: ExcelWbs[];
-  toUpdate: ExcelWbs[];
-  toDelete: string[];
-  timestamp: Date;
-}
-
 export interface SyncResult {
   success: boolean;
   projectId: string;

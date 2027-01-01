@@ -13,20 +13,7 @@ export enum NotificationType {
 
 export type NotificationPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
-export const NOTIFICATION_PRIORITIES: NotificationPriority[] = [
-    'LOW',
-    'MEDIUM',
-    'HIGH',
-    'URGENT',
-];
-
 export type NotificationChannel = 'PUSH' | 'IN_APP' | 'EMAIL';
-
-export const NOTIFICATION_CHANNELS: NotificationChannel[] = [
-    'PUSH',
-    'IN_APP',
-    'EMAIL',
-];
 
 export const getNotificationTypeDisplayName = (type: NotificationType): string => {
     switch (type) {
@@ -55,26 +42,12 @@ export const getNotificationTypeDisplayName = (type: NotificationType): string =
     }
 }
 
-export const getNotificationTypeIcon = (type: NotificationType): string => {
-    switch (type) {
-        case NotificationType.TASK_DEADLINE_WARNING:
-        case NotificationType.TASK_DEADLINE_OVERDUE:
-            return '⏰';
-        case NotificationType.TASK_MANHOUR_WARNING:
-        case NotificationType.TASK_MANHOUR_EXCEEDED:
-            return '📊';
-        case NotificationType.TASK_ASSIGNED:
-        case NotificationType.TASK_UPDATED:
-            return '📋';
-        case NotificationType.SCHEDULE_DELAY:
-            return '⚠️';
-        case NotificationType.PROJECT_STATUS_CHANGED:
-            return '🚀';
-        case NotificationType.IMPORT_JOB_COMPLETED:
-            return '✅';
-        case NotificationType.IMPORT_JOB_FAILED:
-            return '❌';
-        default:
-            return '📢';
-    }
+/** プッシュ通知の購読情報（ブラウザが送り、サーバーが保存する） */
+export interface PushSubscriptionData {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  userAgent?: string;
 }

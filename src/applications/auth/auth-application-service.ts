@@ -9,13 +9,6 @@ export interface LoginRequest {
     password?: string;
 }
 
-export interface RegisterRequest {
-    email: string;
-    name: string;
-    displayName: string;
-    password?: string;
-}
-
 export interface AuthResult {
     success: boolean;
     user?: User;

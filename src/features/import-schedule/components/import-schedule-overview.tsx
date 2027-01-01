@@ -19,7 +19,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { updateImportScheduleEnabled } from "@/features/import-schedule/actions/import-schedule-actions";
 import type { ImportScheduleSettingsDto, WbsImportScheduleListItemDto } from "@/types/import-schedule";
-import { getImportScheduleLabel } from "@/utils/import-schedule-labels";
+import { getImportScheduleLabel } from "../utils/import-schedule-labels";
 import { formatDate } from "@/utils/date-util";
 
 type Props = {

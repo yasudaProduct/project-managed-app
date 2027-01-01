@@ -33,7 +33,7 @@ const createTaskSchema = z.object({
         .min(1, "期間は必須です。"),
     status: z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "ON_HOLD"]),
     assigneeId: z.string().optional(),
-    phaseId: z.number({ invalid_type_error: "工程は必須です。" }),
+    phaseId: z.number({ message: "工程は必須です。" }),
 });
 
 export async function createTask(
