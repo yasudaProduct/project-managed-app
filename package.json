@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "npx prisma generate --schema=prisma/schema.prisma && npx prisma generate --schema=prisma/schema.mysql.prisma && next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src",
     "seed": "npx prisma db seed",
     "test": "jest --config=test/jest.config.js",
     "test:watch": "jest --config=test/jest.config.js --watch",
