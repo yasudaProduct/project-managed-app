@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { ProjectForm } from "../../project-form";
+import { ProjectForm } from "../../_components/project-form";
 import { getProjectById } from "../../actions";
 export default async function EditProjectPage({
   params,

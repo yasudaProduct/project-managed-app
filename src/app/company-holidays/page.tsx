@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Plus, Edit, Trash2 } from "lucide-react";
-import { CompanyHolidayForm } from "@/app/company-holidays/company-holiday-form";
+import { CompanyHolidayForm } from "./_components/company-holiday-form";
 import { formatDate as formatDateUtil } from "@/utils/date-util";
 import { getCompanyHolidays, deleteCompanyHoliday } from "./actions";
 import { useToast } from "@/hooks/use-toast";
