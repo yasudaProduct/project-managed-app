@@ -28,6 +28,7 @@ describe("WbsApplicationService", () => {
     wbsAssigneeRepository = {
       findById: jest.fn(),
       findByWbsId: jest.fn(),
+      findByWbsIds: jest.fn(),
       findAll: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),

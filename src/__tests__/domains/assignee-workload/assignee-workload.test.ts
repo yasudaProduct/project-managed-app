@@ -11,22 +11,22 @@ describe('AssigneeWorkload', () => {
       date: new Date('2024-01-15'),
       availableHours: 7.5,
       taskAllocations: [
-        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 4.0 })
+        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 4.0, totalHours: 8.0 })
       ]
     }),
     DailyWorkAllocation.create({
       date: new Date('2024-01-16'),
       availableHours: 7.5,
       taskAllocations: [
-        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 3.5 }),
-        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 5.0 })
+        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 3.5, totalHours: 8.0 }),
+        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 5.0, totalHours: 8.0 })
       ]
     }),
     DailyWorkAllocation.create({
       date: new Date('2024-01-17'),
       availableHours: 7.5,
       taskAllocations: [
-        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 2.0 })
+        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 2.0, totalHours: 8.0 })
       ]
     })
   ];
@@ -38,7 +38,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations
+        dailyAllocations,
+        assigneeRate: 1.0
       });
 
       expect(workload.assigneeId).toBe('user-1');
@@ -50,7 +51,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations: []
+        dailyAllocations: [],
+        assigneeRate: 1.0
       });
 
       expect(workload.dailyAllocations).toHaveLength(0);
@@ -64,7 +66,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations
+        dailyAllocations,
+        assigneeRate: 1.0
       });
 
       // 全期間の合計: 4.0 + 8.5 + 2.0 = 14.5
@@ -78,7 +81,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations
+        dailyAllocations,
+        assigneeRate: 1.0
       });
 
       // 1/16のみ: 8.5
@@ -93,7 +97,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations: []
+        dailyAllocations: [],
+        assigneeRate: 1.0
       });
 
       const total = workload.getTotalHours(startDate, endDate);
@@ -108,7 +113,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations
+        dailyAllocations,
+        assigneeRate: 1.0
       });
 
       const allocation = workload.getDailyAllocation(new Date('2024-01-16'));
@@ -123,7 +129,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations
+        dailyAllocations,
+        assigneeRate: 1.0
       });
 
       const allocation = workload.getDailyAllocation(new Date('2024-01-20'));
@@ -139,7 +146,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations
+        dailyAllocations,
+        assigneeRate: 1.0
       });
 
       const range = workload.getDateRange();
@@ -152,7 +160,8 @@ describe('AssigneeWorkload', () => {
       const workload = AssigneeWorkload.create({
         assigneeId: 'user-1',
         assigneeName: '山田太郎',
-        dailyAllocations: []
+        dailyAllocations: [],
+        assigneeRate: 1.0
       });
 
       const range = workload.getDateRange();

@@ -24,7 +24,7 @@ describe("MilestoneRepository", () => {
 
   describe("create", () => {
     it("wbsIdに紐づくマイルストーンを作成すること", async () => {
-      prismaMock.milestone.create.mockResolvedValue({
+      (prismaMock.milestone.create as jest.Mock).mockResolvedValue({
         id: 1,
         name: "リリース",
         date: new Date("2025-01-01"),
@@ -43,7 +43,7 @@ describe("MilestoneRepository", () => {
 
   describe("update", () => {
     it("マイルストーンを更新すること", async () => {
-      prismaMock.milestone.update.mockResolvedValue({
+      (prismaMock.milestone.update as jest.Mock).mockResolvedValue({
         id: 1,
         name: "リリース(変更)",
         date: new Date("2025-02-01"),
@@ -62,7 +62,7 @@ describe("MilestoneRepository", () => {
 
   describe("delete", () => {
     it("マイルストーンを削除すること", async () => {
-      prismaMock.milestone.delete.mockResolvedValue({
+      (prismaMock.milestone.delete as jest.Mock).mockResolvedValue({
         id: 1,
         name: "リリース",
         date: new Date("2025-01-01"),

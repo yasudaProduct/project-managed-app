@@ -15,7 +15,7 @@ describe('NotificationService types', () => {
         message: 'プロジェクトAのタスクBの期限が明日です。',
         data: {
           taskId: 123,
-          projectId: 456,
+          projectId: '456',
         },
         channels: [NotificationChannel.PUSH, NotificationChannel.IN_APP],
       });
@@ -26,7 +26,7 @@ describe('NotificationService types', () => {
       expect(notification.title).toBe('タスクの期限が近づいています');
       expect(notification.message).toBe('プロジェクトAのタスクBの期限が明日です。');
       expect(notification.data?.taskId).toBe(123);
-      expect(notification.data?.projectId).toBe(456);
+      expect(notification.data?.projectId).toBe('456');
       expect(notification.channels).toHaveLength(2);
     });
   });

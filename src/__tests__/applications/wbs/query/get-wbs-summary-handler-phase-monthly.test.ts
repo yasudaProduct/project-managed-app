@@ -90,6 +90,7 @@ describe('GetWbsSummaryHandler monthlyPhaseSummary (server-side pre-aggregation)
     assigneeRepo = {
       findById: jest.fn().mockResolvedValue(null),
       findByWbsId: jest.fn().mockResolvedValue([]),
+      findByWbsIds: jest.fn().mockResolvedValue([]),
       findAll: jest.fn().mockResolvedValue([]),
       create: jest.fn(),
       update: jest.fn(),

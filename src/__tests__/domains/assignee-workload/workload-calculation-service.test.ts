@@ -29,7 +29,7 @@ describe('WorkloadCalculationService', () => {
     endDate: Date;
     kosu: number;
   }): Task => {
-    return Task.create({
+    return Task.createFromDb({
       id: args.id ?? 1,
       taskNo: TaskNo.reconstruct(`TASK-${args.id ?? 1}`),
       wbsId: 1,
@@ -268,7 +268,7 @@ describe('WorkloadCalculationService', () => {
       const workingCalendar = new AssigneeWorkingCalendar(assignee, companyCalendar, []);
 
       // periods が空のタスク
-      const task = Task.create({
+      const task = Task.createFromDb({
         id: 1,
         taskNo: TaskNo.reconstruct('TASK-1'),
         wbsId: 1,
@@ -353,7 +353,7 @@ describe('WorkloadCalculationService', () => {
     });
 
     it('予定期間がないタスクはfalseを返す', () => {
-      const task = Task.create({
+      const task = Task.createFromDb({
         id: 1,
         taskNo: TaskNo.reconstruct('TASK-1'),
         wbsId: 1,

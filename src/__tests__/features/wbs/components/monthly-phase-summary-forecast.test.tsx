@@ -1,5 +1,5 @@
-import { describe, it, expect } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom';
 import { MonthlyPhaseSummary } from '@/features/wbs/components/monthly-phase-summary';
 import { MonthlyPhaseSummary as MonthlyPhaseSummaryData } from '@/applications/wbs/query/wbs-summary-result';
 

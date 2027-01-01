@@ -9,6 +9,7 @@ import { SystemSettingsRepository } from '@/infrastructures/system-settings/syst
 import { ProjectSettingsRepository } from '@/infrastructures/project-settings/project-settings-repository';
 import prisma from '@/lib/prisma/prisma';
 import type { PrismaClient } from '@prisma/client';
+import type { TaskStatus } from '@/types/wbs';
 import { cleanupTestData, seedTestProject, testIds } from '../../helpers';
 
 /**
@@ -53,7 +54,7 @@ async function createTaskWithPeriods(args: {
   name: string;
   phaseId: number;
   assigneeId: number | null;
-  status?: string;
+  status?: TaskStatus;
   progressRate?: number;
   yoteiStart: Date;
   yoteiEnd: Date;

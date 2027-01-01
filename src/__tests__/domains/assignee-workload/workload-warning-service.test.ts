@@ -31,7 +31,7 @@ describe('WorkloadWarningService', () => {
     endDate: Date;
     kosu?: number;
   }): Task => {
-    return Task.create({
+    return Task.createFromDb({
       id: args.id ?? 1,
       taskNo: TaskNo.reconstruct(args.taskNo ?? 'TASK-1'),
       wbsId: 1,
@@ -154,7 +154,7 @@ describe('WorkloadWarningService', () => {
 
     it('予定期間がないタスクは警告なし（null）を返す', () => {
       const assignee = createAssignee(1.0);
-      const task = Task.create({
+      const task = Task.createFromDb({
         id: 1,
         taskNo: TaskNo.reconstruct('TASK-1'),
         wbsId: 1,

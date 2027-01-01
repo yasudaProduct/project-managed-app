@@ -60,10 +60,13 @@ npm run test:integration
 npm run test:integration:watch
 ```
 
-### リンティング
+### リンティング・型チェック
 ```bash
 # ESLintを実行
 npm run lint
+
+# 型チェックを実行（テストも含む）
+npm run typecheck
 ```
 
 ### データベース（Prisma）

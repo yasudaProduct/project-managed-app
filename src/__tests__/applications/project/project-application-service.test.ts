@@ -2,6 +2,7 @@ import { IProjectRepository } from "@/applications/project/iproject-repository";
 import { ProjectApplicationService } from "@/applications/project/project-application-service";
 import { IWbsRepository } from "@/applications/wbs/iwbs-repository";
 import { Project } from "@/domains/project/project";
+import { Wbs } from "@/domains/wbs/wbs";
 
 // Jestのモック機能を使用してリポジトリをモック化
 jest.mock("@/applications/project/iproject-repository", () => ({
@@ -30,9 +31,11 @@ describe('ProjectApplicationService', () => {
       findById: jest.fn(),
       findAll: jest.fn(),
       findByProjectId: jest.fn(),
+      save: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      exists: jest.fn(),
     };
 
     projectApplicationService = new ProjectApplicationService(projectRepository, wbsRepository);
@@ -127,14 +130,14 @@ describe('ProjectApplicationService', () => {
       projectRepository.create.mockImplementation((project) => {
         const newProject = { ...project };
         Object.defineProperty(newProject, 'id', { value: 'project-1' });
-        return Promise.resolve(newProject);
+        return Promise.resolve(newProject as unknown as Project);
       });
 
       // WBS作成もモック
       wbsRepository.create.mockImplementation((wbs) => {
         const newWbs = { ...wbs };
         Object.defineProperty(newWbs, 'id', { value: 1 });
-        return Promise.resolve(newWbs);
+        return Promise.resolve(newWbs as unknown as Wbs);
       });
 
       // テスト対象メソッド実行
