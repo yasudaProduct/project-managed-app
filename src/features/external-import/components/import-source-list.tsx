@@ -122,14 +122,24 @@ export function ImportSourceList({ sources }: Props) {
                   </Button>
                 </TableCell>
                 <TableCell>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="outline" aria-label={`${source.name} の API トークン`} onClick={() => setTokenSourceId(source.id)}>
-                      管理
-                    </Button>
-                    <span className="text-xs text-muted-foreground">
-                      {source.token ? `発行済み（${formatDate(new Date(source.token.issuedAt), "YYYY/MM/DD")}）` : "未発行"}
-                    </span>
-                  </div>
+                  {/*
+                    月報のデータベースからの取り込み（POST /api/import-jobs）は、認証しない
+                    （このアプリは社内のネットワークでだけ使うため。2027-01 の判断）。
+                    使い道のないトークンを発行させないよう、送信元「月報（MySQL）」には発行のボタンを出さない。
+                    認証を戻すときは、この分岐を外して、どの送信元にもボタンを出す（route.ts のコメントを参照）。
+                  */}
+                  {source.isBuiltin ? (
+                    <span className="text-xs text-muted-foreground">不要（認証なしで実行できます）</span>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button size="sm" variant="outline" aria-label={`${source.name} の API トークン`} onClick={() => setTokenSourceId(source.id)}>
+                        管理
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        {source.token ? `発行済み（${formatDate(new Date(source.token.issuedAt), "YYYY/MM/DD")}）` : "未発行"}
+                      </span>
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">

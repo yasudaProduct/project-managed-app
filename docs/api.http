@@ -96,10 +96,9 @@ cookie: {{cookie}}
 GET {{URL}}/import-jobs?userId=dummy02
 Content-Type: application/json
 
-### 月報のデータベースから取り込むジョブを作成（送信元「月報（MySQL）」の API トークンが要る）
+### 月報のデータベースから取り込むジョブを作成
 POST {{URL}}/import-jobs
 Content-Type: application/json
-Authorization: Bearer {{GEPPO_TOKEN}}
 
 {
   "type": "GEPPO",

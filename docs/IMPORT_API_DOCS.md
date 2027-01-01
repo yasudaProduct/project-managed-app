@@ -31,19 +31,16 @@
 
 ### 認証
 
-データを取り込むAPIは、**送信元の API トークン** で認証します。
+このアプリは社内のネットワークでだけ使う前提で、APIのほとんどは認証しません。アプリをネットワークで保護してください。
 
-```
-Authorization: Bearer <API トークン>
-```
-
-| API | 必要なトークン |
+| API | 認証 |
 |---|---|
-| `POST /api/imports/{target}` | ファイルを送る送信元のトークン。トークンが送信元を示し、その送信元のマッピングとキーの対応表でファイルを読む |
-| `POST /api/import-jobs` | 送信元「月報（MySQL）」のトークン |
+| `POST /api/imports/{target}` | **送信元の API トークン**（`Authorization: Bearer <API トークン>`）。トークンが送信元を示し、その送信元のマッピングとキーの対応表でファイルを読む。ない・誤っているときは `401` |
+| `POST /api/import-jobs` | なし |
 | `POST /api/cron/import-schedules` | `CRON_SECRET`（環境変数） |
+| そのほか（`GET /api/import-jobs`、キャンセルなど） | なし |
 
-トークンがない・誤っているときは `401` を返します。
+ファイルを送るAPIだけがトークンを使うのは、どの送信元のファイルかを呼び出し側が示す必要があるためです（トークンがその役目を兼ねます）。
 
 **トークンの発行:** 画面の「インポート設定」（`/settings/import-sources`）で、送信元の行の「API トークン」→「管理」→「発行する」。
 
@@ -52,9 +49,7 @@ Authorization: Bearer <API トークン>
 - 発行し直すと、前のトークンは使えなくなります。漏れた疑いがあるときは、発行し直すか、無効にしてください
 - トークンを持つ人は、その送信元としてデータを置き換えられます
 
-> **`POST /api/import-jobs` は、以前は認証がありませんでした。** 既存の呼び出し（Jenkins・cron・curl）は、送信元「月報（MySQL）」のトークンを発行し、`Authorization` ヘッダーを付けるまで `401` になります。
-
-ジョブの状態の取得・一覧・キャンセルなど、上の表にないAPI（`GET /api/import-jobs` など）は認証なしです。アプリをネットワークで保護してください。
+> `POST /api/import-jobs` には、送信元「月報（MySQL）」のトークンでの認証を実装してありますが、使っていません（コードではコメントアウトしてあります）。社外から届くようにする場合は、`src/app/api/import-jobs/route.ts` のコメントに従って戻してください。
 
 ### レスポンス形式
 
@@ -68,7 +63,7 @@ Authorization: Bearer <API トークン>
 | メソッド | パス | 説明 |
 |---|---|---|
 | POST | `/api/imports/{target}` | ファイルを送って取り込む（`target` は `schedule` か `work-record`。送信元のトークン必須） |
-| POST | `/api/import-jobs` | 月報のデータベースから取り込むジョブを作成する（＝インポートを実行する。「月報（MySQL）」のトークン必須） |
+| POST | `/api/import-jobs` | 月報のデータベースから取り込むジョブを作成する（＝インポートを実行する） |
 | GET | `/api/import-jobs/{id}` | ジョブの状態・結果を取得する |
 | GET | `/api/import-jobs` | ジョブ一覧を取得する（`?status=PENDING` / `?status=RUNNING` / `?userId=`） |
 | POST | `/api/import-jobs/{id}/execute` | 実行待ちのジョブを今すぐ開始する（通常は不要） |
@@ -171,7 +166,7 @@ Authorization: Bearer <API トークン>
 
 ## 月報のデータベースから取り込む（ジョブの作成）
 
-**POST** `/api/import-jobs`（ヘッダー `Authorization: Bearer <送信元「月報（MySQL）」の API トークン>`）
+**POST** `/api/import-jobs`（認証なし）
 
 ### リクエストボディ
 
@@ -278,7 +273,6 @@ BASE_URL=http://localhost:3000
 
 # トークンは環境変数から読む（スクリプトに直接書かない）
 #   IMPORT_TOKEN … ファイルを送る送信元のトークン
-#   GEPPO_TOKEN  … 送信元「月報（MySQL）」のトークン
 
 # 勤怠システムが出力した 2027-01 の作業実績のファイルを、検証だけする
 curl -s -X POST -H "Authorization: Bearer $IMPORT_TOKEN" --data-binary @work-202701.csv \
@@ -293,12 +287,12 @@ curl -s -X POST -H "Authorization: Bearer $IMPORT_TOKEN" --data-binary @schedule
   "$BASE_URL/api/imports/schedule?from=2027-01-01&to=2027-01-31"
 
 # 月報のデータベースから、WBS「新規機能開発A」の 2026-09 の実績を取り込む
-curl -s -X POST -H "Authorization: Bearer $GEPPO_TOKEN" -H 'Content-Type: application/json' \
+curl -s -X POST -H 'Content-Type: application/json' \
   -d '{"type":"GEPPO","wbsId":1,"targetMonth":"2026-09","targetProjectIds":["新規機能開発A"]}' \
   "$BASE_URL/api/import-jobs"
 
 # 月報のデータベースから、全プロジェクトの 2026-09 の実績を取り込む
-curl -s -X POST -H "Authorization: Bearer $GEPPO_TOKEN" -H 'Content-Type: application/json' \
+curl -s -X POST -H 'Content-Type: application/json' \
   -d '{"type":"GEPPO","targetMonth":"2026-09"}' \
   "$BASE_URL/api/import-jobs"
 
@@ -313,8 +307,7 @@ curl -s "$BASE_URL/api/import-jobs/<ジョブID>"
 set -e
 BASE_URL="${BASE_URL:-http://localhost:3000}"
 
-# GEPPO_TOKEN は環境変数から読む
-job_id=$(curl -sf -X POST -H "Authorization: Bearer $GEPPO_TOKEN" -H 'Content-Type: application/json' \
+job_id=$(curl -sf -X POST -H 'Content-Type: application/json' \
   -d '{"type":"GEPPO","targetMonth":"2026-09"}' "$BASE_URL/api/import-jobs" \
   | grep -o '"id":"[^"]*"' | head -n 1 | cut -d '"' -f4)
 
@@ -335,11 +328,7 @@ echo "timeout"; exit 2
 ```groovy
 pipeline {
   agent any
-  environment {
-    BASE_URL = 'http://app.example.local:3000'
-    // 送信元「月報（MySQL）」の API トークン。Jenkins の Credentials（Secret text）に登録しておく
-    GEPPO_TOKEN = credentials('pm-geppo-import-token')
-  }
+  environment { BASE_URL = 'http://app.example.local:3000' }
   stages {
     stage('Import') {
       steps {
@@ -348,7 +337,6 @@ pipeline {
             httpMode: 'POST',
             url: "${BASE_URL}/api/import-jobs",
             contentType: 'APPLICATION_JSON',
-            customHeaders: [[name: 'Authorization', value: "Bearer ${GEPPO_TOKEN}", maskValue: true]],
             requestBody: '{"type":"GEPPO","targetMonth":"2026-09"}',
             validResponseCodes: '201'
           ).content

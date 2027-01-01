@@ -73,12 +73,12 @@ WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input
 | メソッド・パス                       | 役割                                                                 |
 | ------------------------------------ | -------------------------------------------------------------------- |
 | `GET /api/import-jobs`               | ジョブ一覧取得（`userId` / `status` でフィルタ可能）                 |
-| `POST /api/import-jobs`              | 月報のジョブ作成（`type` は `GEPPO` だけ。`WBS` は 400）。送信元「月報（MySQL）」の API トークンが要る |
+| `POST /api/import-jobs`              | 月報のジョブ作成（`type` は `GEPPO` だけ。`WBS` は 400）。認証なし |
 | `POST /api/imports/[target]`         | ファイルを受け取って取り込む（[16](./16-external-import.md) 7章）。送信元の API トークンが要る |
 | `POST /api/import-jobs/[id]/execute` | 実行待ちのジョブを今すぐ開始する（通常は不要。`PENDING` 以外は 409） |
 | `GET /api/import-jobs/[id]/stream`   | SSEによる進捗のストリーミング配信                                    |
 
-`POST /api/import-jobs` は実績を置き換える操作なので、送信元「月報（MySQL）」の API トークン（`Authorization: Bearer <トークン>`。インポート設定の一覧から発行する）を持つ呼び出し元だけが実行できる。トークンがなければ 401、ほかの送信元のトークンなら 403 を返す。
+`POST /api/import-jobs` は認証しない。このアプリは社内のネットワークでだけ使うためである。送信元「月報（MySQL）」の API トークンでの認証を実装したが、使っていない（`src/app/api/import-jobs/route.ts` にコメントアウトして残してある。社外から届くようにする場合は、そのコメントに従って戻す）。
 
 `POST /api/import-jobs` が WBS を受け付けないのは、プレビューを通らずにタスクを書き換えられてしまうためである。WBSのジョブは、画面のサーバーアクション（`createImportJob`）だけが作る。APIの詳細は [IMPORT_API_DOCS.md](../IMPORT_API_DOCS.md) を参照。
 
@@ -421,7 +421,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 | 画面名               | パス                                                                               | 役割                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| インポート設定       | [`src/app/settings/import-sources/page.tsx`](../../src/app/settings/import-sources/page.tsx) | 送信元「月報（MySQL）」のキーの対応表（`MEMBER_ID` → 利用者、`PROJECT_ID` → WBS）と、API トークンの発行 |
+| インポート設定       | [`src/app/settings/import-sources/page.tsx`](../../src/app/settings/import-sources/page.tsx) | 送信元「月報（MySQL）」のキーの対応表（`MEMBER_ID` → 利用者、`PROJECT_ID` → WBS） |
 | Geppo月報インポート  | [`src/app/work-records/geppo/page.tsx`](../../src/app/work-records/geppo/page.tsx) | 接続確認・月報データの検索/プレビュー。Server Action（`checkGeppoConnection` / `getGeppoFilterOptions` / `searchGeppoWorkEntries`） |
 | WBS詳細              | [`src/features/import-job/components/wbs-import-job-buttons.tsx`](../../src/features/import-job/components/wbs-import-job-buttons.tsx) | 「月報」「WBS」のボタン。WBSはプレビュー（`wbs-import-preview-dialog.tsx`）を確認してから取り込む |
 | インポートジョブ管理 | [`src/app/import-jobs/page.tsx`](../../src/app/import-jobs/page.tsx)               | 実行の記録（実行者・モード・件数）の確認と、進捗監視（SSE）                                                                         |
@@ -465,7 +465,6 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | プレビューの後に、削除されるタスクが増えた | 何も取り込まずに失敗にする。もう一度プレビューを確認する（5.5）                      |
 | ジョブが `PENDING` 以外で execute 呼び出し | 409 エラー                                                                           |
 | APIで `type` が `GEPPO` 以外               | 400 エラー（`WBS` も受け付けない）                                                   |
-| APIでトークンがない・誤っている            | 401 エラー。送信元「月報（MySQL）」以外のトークンは 403 エラー                       |
 
 ---
 
