@@ -96,12 +96,19 @@ cookie: {{cookie}}
 GET {{URL}}/import-jobs?userId=dummy02
 Content-Type: application/json
 
-### インポートジョブを作成
+### 月報のデータベースから取り込むジョブを作成（送信元「月報（MySQL）」の API トークンが要る）
 POST {{URL}}/import-jobs
 Content-Type: application/json
+Authorization: Bearer {{GEPPO_TOKEN}}
 
 {
-  "type": "WBS",
-  "createdBy": "dummy02",
-  "wbsId": 1
+  "type": "GEPPO",
+  "targetMonth": "2026-09"
 }
+
+### 作業実績のファイルを送って検証する（送信元の API トークンが要る。dryRun を外すと取り込む）
+POST {{URL}}/imports/work-record?from=2027-01-01&to=2027-01-31&dryRun=true
+Authorization: Bearer {{IMPORT_TOKEN}}
+
+userKey,date,projectKey,taskKey,hours
+dummy02,2027-01-06,新規機能開発A,,7.5

@@ -4,6 +4,8 @@
 
 本システムは、外部の **Geppo月報システム（MySQL）** をデータソースとして、2種類のデータを本アプリケーション（PostgreSQL）へインポートする。
 
+月報（作業実績）とスケジュールを、外部システムが出力した **ファイル** から取り込む仕組みは、[16: 外部からのインポート](./16-external-import.md) にまとめた。月報のデータベースからの取り込み（4章）は、その共通の取り込み本体を使う。
+
 | インポート種別        | データソース（MySQL）                     | インポート先（PostgreSQL） | 実行サービス                    |
 | --------------------- | ----------------------------------------- | -------------------------- | ------------------------------- |
 | **GEPPO**（月報実績） | `geppo` テーブル（日別工数 DAY01〜DAY31） | `WorkRecord`（作業記録）   | `GeppoImportApplicationService` |
@@ -13,7 +15,7 @@
 
 | データ             | 正       | 取り込み方                                                                                     |
 | ------------------ | -------- | ---------------------------------------------------------------------------------------------- |
-| 月報（実績工数）   | Excel    | 定期インポート、または画面・API から取り込む                                                   |
+| 月報（実績工数）   | 月報のシステム | 定期インポート、または画面・API から取り込む                                             |
 | タスク（WBS）      | システム | 初回作成などの入力補助として、画面でプレビューを確認してから取り込む。定期・API では取り込まない |
 
 WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input-aid.md) を参照。バッファ計画の確定後のルールは 5.9 にまとめた。
@@ -24,7 +26,7 @@ WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input
 
 - 別システム（Geppo月報）で記録された日別の作業実績工数を、本システムのWBSタスクに紐づけて取り込む
 - Excelから月報MySQLに取り込まれたWBS構造（タスク・期間・工数・担当者）を、本システムのタスクとして取り込み、入力の手間を省く
-- 取り込み前のマッピング検証（ユーザー・プロジェクト・タスク）により、対応関係が成立しないデータを事前に検出する
+- 月報のキー（要員ID・プロジェクトID・WBS_NO）を、キーの対応表と既定の照合で、利用者・WBS・タスクに対応づける。対応づかない利用者がいれば、取り込まずに知らせる
 - ジョブとして実行状況と実行の記録（実行者・モード・件数）を残し、完了/失敗を通知する
 
 ---
@@ -34,10 +36,11 @@ WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input
 | 用語                              | 説明                                                                                                           |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | **インポートジョブ（ImportJob）** | インポート処理の単位。`type`（GEPPO/WBS）・`status`・進捗・結果を持ち、PostgreSQLに永続化される                |
-| **マッピング**                    | MySQL側のキー（要員ID・プロジェクトID・WBS_NO）を、本システムのエンティティ（User・WBS・Task）へ対応づける処理 |
-| **バリデーション（事前検証）**    | 実際の書き込み前に、マッピング成立率・データ整合性を検証する処理。失敗時は書き込みを行わない                   |
+| **キーの対応づけ**                | MySQL側のキー（要員ID・プロジェクトID・WBS_NO）を、本システムのエンティティ（User・WBS・Task）へ対応づける処理（4.2） |
+| **キーの対応表**                  | 送信元「月報（MySQL）」に登録する、月報のキーと利用者・WBS の対応（[16](./16-external-import.md) 4章）         |
+| **事前検証**                      | 実際の書き込み前に、データの整合性を検証する処理。失敗時は書き込みを行わない                                   |
 | **ドライラン（dryRun）**          | DBを変更せず、変換結果・件数のみを返す試験実行モード                                                           |
-| **更新モード（updateMode）**      | GEPPOインポートの書き込み方式。`merge`（upsert）/ `replace`（対象範囲を削除して再作成）                        |
+| **範囲の置き換え**                | GEPPOインポートの書き込み方式。範囲（期間 × 人 × WBS）の作業実績を消してから登録する                           |
 | **WBSのインポートのモード（syncMode）** | WBSの書き込み方式。`diff`（差分）/ `replace`（洗い替え）                                                 |
 | **プレビュー**                    | WBSを取り込む前に、何が変わるか・何が失われるかを示すこと。DBは変更しない                                      |
 | **日次展開**                      | 月報の `DAY01`〜`DAY31` を、`GEPPO_YYYYMM` と組み合わせて日付つきの作業記録に分解する処理                      |
@@ -52,8 +55,10 @@ WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input
 
 | 種別（`ImportJobType`） | 説明                 |
 | ----------------------- | -------------------- |
-| `GEPPO`                 | 月報実績のインポート |
+| `GEPPO`                 | 月報実績のインポート（月報のデータベースから） |
 | `WBS`                   | ExcelのWBSのインポート |
+| `SCHEDULE`              | ファイルで受け取ったスケジュールの取り込み（[16](./16-external-import.md)） |
+| `WORK_RECORD`           | ファイルで受け取った作業実績の取り込み（[16](./16-external-import.md)） |
 
 | ステータス（`ImportJobStatus`） | 説明               |
 | ------------------------------- | ------------------ |
@@ -68,9 +73,12 @@ WBSの扱いを決めた経緯は [計画書](../plans/excel-wbs-import-as-input
 | メソッド・パス                       | 役割                                                                 |
 | ------------------------------------ | -------------------------------------------------------------------- |
 | `GET /api/import-jobs`               | ジョブ一覧取得（`userId` / `status` でフィルタ可能）                 |
-| `POST /api/import-jobs`              | 月報のジョブ作成（`type` は `GEPPO` だけ。`WBS` は 400）             |
+| `POST /api/import-jobs`              | 月報のジョブ作成（`type` は `GEPPO` だけ。`WBS` は 400）。送信元「月報（MySQL）」の API トークンが要る |
+| `POST /api/imports/[target]`         | ファイルを受け取って取り込む（[16](./16-external-import.md) 7章）。送信元の API トークンが要る |
 | `POST /api/import-jobs/[id]/execute` | 実行待ちのジョブを今すぐ開始する（通常は不要。`PENDING` 以外は 409） |
 | `GET /api/import-jobs/[id]/stream`   | SSEによる進捗のストリーミング配信                                    |
+
+`POST /api/import-jobs` は実績を置き換える操作なので、送信元「月報（MySQL）」の API トークン（`Authorization: Bearer <トークン>`。インポート設定の一覧から発行する）を持つ呼び出し元だけが実行できる。トークンがなければ 401、ほかの送信元のトークンなら 403 を返す。
 
 `POST /api/import-jobs` が WBS を受け付けないのは、プレビューを通らずにタスクを書き換えられてしまうためである。WBSのジョブは、画面のサーバーアクション（`createImportJob`）だけが作る。APIの詳細は [IMPORT_API_DOCS.md](../IMPORT_API_DOCS.md) を参照。
 
@@ -84,7 +92,8 @@ createJob()                      … ジョブ作成（status=PENDING）
         ▼
 startJob() で status=RUNNING → executeImportInBackground(jobId)（完了は待たない）
         ├─ job.type === 'GEPPO' → executeGeppoImport()
-        └─ job.type === 'WBS'   → executeWbsImport()
+        ├─ job.type === 'WBS'   → executeWbsImport()
+        └─ job.type === 'SCHEDULE' / 'WORK_RECORD' → executeUploadImport()（16 仕様書）
         │
         ├─ 成功: completeJob() → status=COMPLETED → 通知送信
         └─ 失敗: failJob()     → status=FAILED    → 通知送信
@@ -130,10 +139,9 @@ WBSごとに、月報の定期実行を設定できる（WBS画面の「設定�
 
 実行サービス: [`GeppoImportApplicationService`](../../src/applications/geppo-import/geppo-import-application-service.ts)
 
-公開メソッドは2つ。
+月報のデータベースからの取り込みは、「取得 → 標準形式への変換 → 共通の取り込み本体」の3つだけを行う。利用者・WBS・タスクの対応づけ、検証、範囲の置き換えは、ファイルからの作業実績の取り込みと同じ本体（[`WorkRecordImportService`](../../src/applications/external-import/work-record-import-service.ts)）が行う。標準形式・キーの解決・取り込み範囲の仕様は [16: 外部からのインポート](./16-external-import.md) を参照。
 
 ```ts
-validateImportData(options: GeppoImportOptions): Promise<GeppoImportValidation>
 executeImport(options: GeppoImportOptions): Promise<GeppoImportResult>
 ```
 
@@ -141,97 +149,95 @@ executeImport(options: GeppoImportOptions): Promise<GeppoImportResult>
 
 定義: [`src/domains/geppo-import/geppo-import-result.ts`](../../src/domains/geppo-import/geppo-import-result.ts)
 
-| オプション           | 型                     | 説明                                       |
-| -------------------- | ---------------------- | ------------------------------------------ |
-| `targetMonth`        | `string`（`YYYY-MM`）  | 対象月。省略時は **全期間**                |
-| `targetProjectNames` | `string[]`             | WBS名（=Geppo `PROJECT_ID`）による絞り込み |
-| `dryRun`             | `boolean`              | DBを変更しない試験実行                     |
-| `updateMode`         | `'merge' \| 'replace'` | 書き込み方式                               |
+| オプション           | 型                    | 説明                                                    |
+| -------------------- | --------------------- | ------------------------------------------------------- |
+| `targetMonth`        | `string`（`YYYY-MM`） | 対象月。省略時は **全期間**                             |
+| `targetProjectNames` | `string[]`            | 対象の WBS（名前で指定）。指定すると、その WBS に対応する行だけを取り込む |
+| `dryRun`             | `boolean`             | DBを変更しない試験実行                                  |
 
-> **注意:** インポートジョブ経由（`POST /api/import-jobs/[id]/execute`）でGEPPOを実行する場合、`updateMode` は現状 **`'replace'` 固定**で呼び出される（`dryRun` はジョブの `options.dryRun` を反映）。`merge` を使う場合はサービスを直接呼び出す経路が必要。
+書き込みは、範囲の置き換えだけである（以前あった `merge` モードは廃止した）。
 
-### 4.2 マッピング規則
+### 4.2 キーの対応づけ
 
-| 対象         | MySQL側キー              | 本システム側               | 一致条件                                                         | サービス                                                                                     |
-| ------------ | ------------------------ | -------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| ユーザー     | `geppo.MEMBER_ID`        | `users.id` / `users.email` | `id` の完全一致 **または** `email` が `MEMBER_ID` で始まる       | [`UserMappingService`](../../src/infrastructures/geppo-import/user-mapping-service.ts)       |
-| プロジェクト | `geppo.PROJECT_ID`       | `wbs.name`                 | 完全一致                                                         | [`ProjectMappingService`](../../src/infrastructures/geppo-import/project-mapping-service.ts) |
-| タスク       | (`PROJECT_ID`, `WBS_NO`) | `Task.taskNo`              | プロジェクトで解決したWBSスコープ内で `taskNo === WBS_NO` の一致 | [`TaskMappingService`](../../src/infrastructures/geppo-import/task-mapping-service.ts)       |
+月報のキーは、送信元「月報（MySQL）」の **キーの対応表**（インポート設定 → 月報（MySQL）→ キーの対応表）と、既定の照合で対応づける。
 
-- タスクマッピングの複合キーは `buildTaskMapKey(projectId, wbsNo)`（= `"<projectId>::<wbsNo>"`）で構築する。
-- ユーザーがマッピングできないレコードは **変換時にスキップ**される（バリデーションでもエラー化される）。
+| 対象     | 月報のキー               | 1. キーの対応表           | 2. 既定の照合                          |
+| -------- | ------------------------ | ------------------------- | -------------------------------------- |
+| 利用者   | `geppo.MEMBER_ID`        | 利用者キー → 利用者       | ユーザーID（`users.id`）と同じ         |
+| WBS      | `geppo.PROJECT_ID`       | プロジェクトキー → WBS    | WBS の名前（`wbs.name`）と同じ         |
+| タスク   | (`PROJECT_ID`, `WBS_NO`) | （対応表なし）            | 対応づいた WBS の中で、タスクNo と同じ |
 
-### 4.3 バリデーション（validateImportData）
+- WBS の名前を `PROJECT_ID` に合わせなくても、対応表に登録すれば取り込める
+- **メールアドレスの前方一致（`email` が `MEMBER_ID` で始まる）での対応づけは廃止した。** この規則でだけ対応づいていた `MEMBER_ID` は、移行のスクリプトでキーの対応表に登録する（4.6）
 
-処理順:
+| 対応づかないもの             | 扱い                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| WBS（`PROJECT_ID`）          | その行を取り込まない（案件外の作業は取り込まない）。件数を結果の `skippedCount` に示す |
+| 利用者（WBS に対応する行）   | **全体を取り込まない**（ジョブは `FAILED`。理由に `MEMBER_ID` を示す）                 |
+| タスク                       | WBS にだけ紐づけて取り込む（`taskId` は空）                                            |
 
-```
-1. Geppoデータ取得（targetMonth指定があれば月で絞り込み、なければ全期間）
-   → 0件なら isValid=false（エラーメッセージ付き）
-2. targetProjectNames 指定があれば PROJECT_ID 完全一致でフィルタ
-   → 0件なら isValid=false
-3. ユーザーマッピング検証（未マッピングが1件でもあれば errors に追加）
-4. プロジェクトマッピング検証（未マッピングは warnings に追加）
-5. タスクマッピング検証（未マッピングは warnings に追加）
-6. isValid = (errors.length === 0)
-7. プロジェクト別統計（recordCount / userCount / mappingStatus）を作成
-```
+以前は、WBS に対応しない行も、WBS にもタスクにも紐づかない作業実績として取り込んでいた。この実績は置き換えの範囲に入らず、取り込み直すたびに増えていた。いまは取り込まない。
 
-**重要:** ユーザーの未マッピングは `errors`（=`isValid=false`）だが、プロジェクト・タスクの未マッピングは `warnings`（=インポートは継続可能）として扱われる。
-
-返却型 `GeppoImportValidation` は、`userMapping` / `projectMapping` / `taskMapping` それぞれの `totalXxx` / `mappedXxx` / `unmappedXxx` / `mappingRate`（0.0〜1.0）と、`statistics`（`totalGeppoRecords`・`expectedWorkRecords`・`projectBreakdown`）を含む。
-
-### 4.4 実行（executeImport）
+### 4.3 実行（executeImport）
 
 ```
-1. validateImportData() を実行 → isValid=false なら例外スロー（中断）
-2. Geppoデータ取得＋targetProjectNamesフィルタ（再取得）
-3. convertGeppoToWorkRecords() で WorkRecord[] へ変換
-4. dryRun の場合:
-     DB変更なし。変換結果と件数（createdCount=全件）を返す
-5. updateMode === 'replace' の場合:
-     - 対象ユーザーID・対象WBS IDを算出
-     - targetMonth指定あり → 月単位（YYYY-MM-01 〜 YYYY-MM-31）で削除
-       targetMonth指定なし → 変換結果の最小〜最大日付範囲で削除
-     - deleteByUserAndDateRange(userIds, from, to, wbsIds) で対象WBSのみ削除
-     - bulkCreate() で新規作成
-   updateMode === 'merge' の場合:
-     - bulkUpsert() で作成 or 更新（キー: userId, taskId, startDate）
-6. 結果（GeppoImportResult）を返す
+1. 月報の行を取得する（targetMonth があればその月、なければ全期間）
+   → 0件なら例外（「対象月 YYYY-MM のGeppoデータが見つかりません」）
+2. 標準形式の行に変換する（4.4 日次展開）
+3. 取り込みの計画を立てる（WorkRecordImportService.plan）
+   - 期間: targetMonth があればその月の初日〜末日。なければ、取り込む行の月の初日〜末日
+   - 人:   月報に載っていて、利用者に対応づいた人
+   - WBS:  月報に載っていて、対応づいた WBS（targetProjectNames があれば、その中だけ）
+   → 取り込めなければ例外（利用者が対応づかない／取り込む行がない）
+4. dryRun なら、何も書き込まずに件数と変換結果を返す
+5. 範囲（期間 × 人 × WBS）の作業実績を消し、月報の内容を登録する（1つのトランザクション）
 ```
 
-- **replaceの削除範囲は「対象ユーザー × 対象WBS × 日付範囲」に限定**される。別WBSの実績を誤って削除しない設計。
-- WorkRecord操作は [`WorkRecordApplicationService`](../../src/applications/work-record/work-record-application-service.ts)（`bulkCreate` / `bulkUpsert` / `deleteByUserAndDateRange`）に委譲する。
+- 置き換えは月単位である。月報で実績を消した日（0時間に訂正した日）の古い作業実績は、取り込み直すと消える
+- 範囲の外（ほかの WBS・ほかの人・ほかの月）の作業実績には触れない
+- 再実行しても結果は同じになる
 
-### 4.5 日次展開（convertGeppoToWorkRecords）
+### 4.4 日次展開（convertGeppoToStandardRecords）
 
-各 `geppo` レコードについて `DAY01`〜`DAY31` を走査し、**工数 > 0 の日だけ** WorkRecord を生成する。
+実装: [`src/applications/geppo-import/geppo-standard-row-converter.ts`](../../src/applications/geppo-import/geppo-standard-row-converter.ts)
 
+月報は「1人 × 1か月 × 1つの作業」が1行で、日ごとの作業時間を `DAY01`〜`DAY31` に持つ。これを、標準形式の「1人 × 1日 × 1つの作業」の行に展開する。
+
+- 作業時間が0より大きい日だけを行にする
+- 月の実日数を超える日（30日までの月の31日など）に作業時間が入っていたら、その日は行にせず、`errors[]`（`errorType='INVALID_DATA'`）に残して続ける。そのまま日付にすると翌月1日の実績になり、その月の置き換えの範囲から外れて、取り込み直すたびに増えるためである
+- 行にできる日が1つもない月報の行は、その月の初日の0時間の行にする。0時間の行は登録されないが、その人と WBS が置き換えの範囲に残り、全日を0時間に訂正した月の古い実績が消える
+- 日付は UTC 0時の暦日として作る（`createUtcDateFromYearMonthDay`）。ローカルタイムゾーンで作ると、JST の環境で前日にずれる
+
+### 4.5 結果型（GeppoImportResult）
+
+| フィールド          | 説明                                                                            |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `totalGeppoRecords` | 取得した月報の行数                                                              |
+| `totalWorkRecords`  | 登録する作業実績の件数                                                          |
+| `successCount`      | 同上                                                                            |
+| `errorCount`        | 行にできなかった日の件数（存在しない日）                                        |
+| `skippedCount`      | WBS に対応しないため取り込まなかった行の件数（日ごとに展開したあとの行数）      |
+| `createdCount`      | 登録した件数（dryRun では、登録する予定の件数）                                 |
+| `deletedCount`      | 置き換えで消した件数（dryRun では 0）                                           |
+| `updatedCount`      | 常に 0（置き換えのため）                                                        |
+| `errors`            | `GeppoImportError[]`（`memberId`・`projectId`・`date`・`errorType`・`message`） |
+| `importedRecords`   | dryRun のときだけ、登録する予定の作業実績                                       |
+
+### 4.6 メールアドレスの前方一致からの移行
+
+`MEMBER_ID` をメールアドレスの前方一致で対応づけていた利用者は、キーの対応表に登録しないと、取り込みが「利用者が対応づかない」で失敗する。移行のスクリプト（[`scripts/migrate-geppo-user-keys.ts`](../../scripts/migrate-geppo-user-keys.ts)）で登録する。
+
+```bash
+# 登録する内容を表示するだけ（何も書き込まない）
+npm run geppo:migrate-user-keys
+
+# キーの対応表に登録する
+npm run geppo:migrate-user-keys -- --apply
 ```
-for day in 1..31:
-    hoursWorked = geppo["day" + zeroPad(day)]
-    if hoursWorked > 0:
-        workDate = Date(YYYY, MM-1, day)   // GEPPO_YYYYMM から年月、dayから日
-        WorkRecord.createFromGeppo({ userId, taskId, wbsId, date: workDate, hoursWorked })
-```
 
-- 日付生成は `createDateFromYearMonthDay(GEPPO_YYYYMM, day)`。`GEPPO_YYYYMM` の先頭4桁=年、5〜6桁目=月（0ベースに補正）。
-- `taskId` はタスクマッピングで解決（解決できない場合は `undefined` のまま WorkRecord を生成）。
-- 変換中の例外は `errorType='INVALID_DATA'` として `errors[]` に蓄積し、当該日のみスキップして処理を継続する。
-
-### 4.6 結果型（GeppoImportResult）
-
-| フィールド                                       | 説明                                                                            |
-| ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `totalGeppoRecords`                              | 処理対象のGeppoレコード数                                                       |
-| `totalWorkRecords`                               | 生成されたWorkRecord数                                                          |
-| `successCount`                                   | 成功件数（`totalWorkRecords - errors.length`）                                  |
-| `errorCount`                                     | エラー件数                                                                      |
-| `createdCount` / `updatedCount` / `deletedCount` | 作成・更新・削除件数                                                            |
-| `errors`                                         | `GeppoImportError[]`（`memberId`・`projectId`・`date`・`errorType`・`message`） |
-| `importedRecords`                                | ドライラン時のみの変換プレビュー                                                |
-
-`errorType` の種類: `USER_NOT_FOUND` / `PROJECT_NOT_FOUND` / `TASK_NOT_FOUND` / `INVALID_DATA` / `DB_ERROR`
+- ユーザーID と同じ `MEMBER_ID` は、登録しなくても対応づく
+- 前方一致で1人に決まる `MEMBER_ID` を登録する。複数の利用者に当たるものは登録せず、一覧に出す（画面で対応づける）
+- すでにキーの対応表にある `MEMBER_ID` は変えない
 
 ### 4.7 Geppoデータの検索（リポジトリ）
 
@@ -415,6 +421,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 | 画面名               | パス                                                                               | 役割                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| インポート設定       | [`src/app/settings/import-sources/page.tsx`](../../src/app/settings/import-sources/page.tsx) | 送信元「月報（MySQL）」のキーの対応表（`MEMBER_ID` → 利用者、`PROJECT_ID` → WBS）と、API トークンの発行 |
 | Geppo月報インポート  | [`src/app/work-records/geppo/page.tsx`](../../src/app/work-records/geppo/page.tsx) | 接続確認・月報データの検索/プレビュー。Server Action（`checkGeppoConnection` / `getGeppoFilterOptions` / `searchGeppoWorkEntries`） |
 | WBS詳細              | [`src/features/import-job/components/wbs-import-job-buttons.tsx`](../../src/features/import-job/components/wbs-import-job-buttons.tsx) | 「月報」「WBS」のボタン。WBSはプレビュー（`wbs-import-preview-dialog.tsx`）を確認してから取り込む |
 | インポートジョブ管理 | [`src/app/import-jobs/page.tsx`](../../src/app/import-jobs/page.tsx)               | 実行の記録（実行者・モード・件数）の確認と、進捗監視（SSE）                                                                         |
@@ -425,14 +432,13 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 | 観点                        | 挙動                                                                      |
 | --------------------------- | ------------------------------------------------------------------------- |
-| バリデーション失敗（GEPPO） | `executeImport` 内で例外をスロー → ジョブは `FAILED`、エラー詳細を保存    |
-| 変換エラー（GEPPO・特定日） | 当該日をスキップし `errors[]` に蓄積、処理は継続                          |
+| 取り込めない（GEPPO）       | 利用者が対応づかない・取り込む行がない → `executeImport` が例外をスロー → ジョブは `FAILED`、理由を保存。何も書き込まない |
+| 存在しない日（GEPPO）       | 当該日を行にせず `errors[]` に蓄積、処理は継続                            |
 | 検証エラー（WBS）           | DBを一切変更せず中断（部分置換なし）、`SyncLog` に FAILED を記録          |
 | 確認していない削除（WBS）   | 同上（5.5）                                                               |
 | 確定後のルール違反（WBS）   | 同上（5.9）。理由をジョブに残す                                           |
 | トランザクションエラー      | ロールバック。`SyncError(TRANSACTION_ERROR)` に包んで再スロー             |
-| 冪等性（GEPPO `replace`）   | 対象ユーザー×対象WBS×日付範囲を削除してから再作成。再実行で同一結果に収束 |
-| 冪等性（GEPPO `merge`）     | (`userId`, `taskId`, `startDate`) をキーに upsert                         |
+| 冪等性（GEPPO）             | 範囲（期間 × 人 × WBS）を削除してから登録（1つのトランザクション）。再実行で同一結果に収束 |
 | 冪等性（WBS `diff`）        | taskNo をキーに upsert/revive/soft-delete。再実行で同一結果に収束         |
 | ジョブ通知の失敗            | ログ出力のみ。ジョブ処理は継続                                            |
 
@@ -442,12 +448,14 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 | ケース                                     | 挙動                                                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| 対象月/期間にGeppoデータが0件              | バリデーションで `isValid=false`（エラーメッセージ返却）                             |
-| `targetProjectNames` に対応するデータが0件 | バリデーションで `isValid=false`                                                     |
-| ユーザーが未マッピング                     | `errors` に追加され `isValid=false`。変換時は当該レコードをスキップ                  |
-| プロジェクト/タスクが未マッピング          | `warnings` に追加（インポートは継続）。タスク未解決のWorkRecordは `taskId=undefined` |
-| `DAY01`〜`DAY31` がすべて0                 | WorkRecordは生成されない（工数>0の日のみ展開）                                       |
-| `targetMonth` 未指定（全期間）             | 削除範囲は変換結果の最小〜最大日付（`replace`時）                                    |
+| 対象月/期間にGeppoデータが0件              | 例外（ジョブは `FAILED`）。何も書き込まない                                          |
+| `targetProjectNames` に対応するデータが0件 | 取り込む行がないため、例外（ジョブは `FAILED`）                                      |
+| 利用者が対応づかない（WBS に対応する行）   | 全体を取り込まない（ジョブは `FAILED`）。キーの対応表に登録してから、取り込み直す    |
+| WBS に対応しない `PROJECT_ID`              | その行を取り込まない（`skippedCount`）。ほかの行は取り込む                           |
+| タスクが見つからない `WBS_NO`              | WBS にだけ紐づけて取り込む（`taskId` は空）                                          |
+| `DAY01`〜`DAY31` がすべて0                 | 登録しないが、その人と WBS の、その月の古い実績は消える（4.4）                       |
+| 月の実日数を超える日に作業時間がある       | その日は取り込まず `errors[]` に残す。ほかの日は取り込む                             |
+| `targetMonth` 未指定（全期間）             | 置き換える期間は、取り込む行の月の初日〜末日                                         |
 | Geppoレコードが10,000件超                  | 取得上限10,000件で打ち切られる（1ページ取得のため）                                  |
 | バッファ計画を確定したWBSへの洗い替え       | プレビューも実行も受け付けず、理由を返す（Excelにはアクセスしない）                  |
 | プレビューの後に、確定・確定の取り消しをした | 何も取り込まずに失敗にする。もう一度プレビューを確認する                             |
@@ -457,6 +465,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 | プレビューの後に、削除されるタスクが増えた | 何も取り込まずに失敗にする。もう一度プレビューを確認する（5.5）                      |
 | ジョブが `PENDING` 以外で execute 呼び出し | 409 エラー                                                                           |
 | APIで `type` が `GEPPO` 以外               | 400 エラー（`WBS` も受け付けない）                                                   |
+| APIでトークンがない・誤っている            | 401 エラー。送信元「月報（MySQL）」以外のトークンは 403 エラー                       |
 
 ---
 
@@ -475,10 +484,11 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
                 │                        │                          │
                 ▼                        ▼                          │
    GeppoImportApplicationService   WbsSyncApplicationService        │
-   - validateImportData            - previewImport                  │
-   - executeImport                 - replaceAll / syncDiff          │
-       │ マッピング検証                  │ 事前検証→トランザクション適用     │
-       │ 日次展開・変換                  │ SyncLog・スナップショット         │
+   - executeImport                 - previewImport                  │
+       │ 日次展開（標準形式へ）          - replaceAll / syncDiff          │
+       ▼                                │ 事前検証→トランザクション適用     │
+   WorkRecordImportService              │ SyncLog・スナップショット         │
+       │ キーの解決・範囲の置き換え      │                                  │
        ▼                                ▼                          │
    WorkRecord（作業記録）           WbsTask（タスク）                  │
                 │                        │                          │
@@ -496,17 +506,18 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 | クラス / 関数                   | ファイル                                                            | 責務                                      |
 | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------- |
-| `GeppoImportApplicationService` | `src/applications/geppo-import/geppo-import-application-service.ts` | 月報インポートの検証・実行・日次展開      |
+| `GeppoImportApplicationService` | `src/applications/geppo-import/geppo-import-application-service.ts` | 月報インポート（取得 → 変換 → 共通の本体） |
+| `convertGeppoToStandardRecords` | `src/applications/geppo-import/geppo-standard-row-converter.ts`     | 月報の行の日次展開（標準形式の行へ）      |
+| `WorkRecordImportService`       | `src/applications/external-import/work-record-import-service.ts`    | 作業実績の取り込みの計画と、範囲の置き換え |
+| `KeyResolver`                   | `src/applications/external-import/key-resolver.ts`                  | 利用者・WBS・タスクのキーの解決           |
+| `planUserKeyMigration`          | `src/applications/geppo-import/user-key-migration.ts`               | メールアドレスの前方一致からの移行の計画  |
 | `WbsSyncApplicationService`     | `src/applications/wbs-sync/wbs-sync-application-service.ts`         | WBSのインポート（プレビュー・差分・洗い替え） |
 | `buildWbsImportDiff`            | `src/domains/wbs-sync/wbs-import-diff.ts`                               | プレビューと実行で共通の差分計算          |
 | `ConfirmedWbsImportService`     | `src/applications/wbs-sync/confirmed-wbs-import-service.ts`         | バッファ計画の確定後の差分インポート      |
 | `buildConfirmedWbsImportDiff`   | `src/domains/wbs-sync/confirmed-wbs-import-diff.ts`                     | 確定後の差分計算                          |
 | `ConfirmedWbsImportRepository`  | `src/infrastructures/wbs-sync/confirmed-wbs-import-repository.ts`       | 確定後の取り込みを1つのトランザクションで書き込む |
 | `ImportJobApplicationService`   | `src/applications/import-job/import-job-application-service.ts`     | インポートジョブの状態遷移・進捗管理      |
-| `WorkRecordApplicationService`  | `src/applications/work-record/work-record-application-service.ts`   | 作業記録の一括作成・upsert・範囲削除      |
-| `UserMappingService`            | `src/infrastructures/geppo-import/user-mapping-service.ts`          | 要員ID → ユーザーのマッピング             |
-| `ProjectMappingService`         | `src/infrastructures/geppo-import/project-mapping-service.ts`       | プロジェクトID → WBSのマッピング          |
-| `TaskMappingService`            | `src/infrastructures/geppo-import/task-mapping-service.ts`          | (PROJECT_ID, WBS_NO) → タスクのマッピング |
+| `WorkRecordRepository`          | `src/infrastructures/work-record/work-record-repository.ts`         | 作業実績の範囲の置き換え（`replaceInScope`） |
 | `GeppoRepository`               | `src/infrastructures/geppo/geppo-repository.ts`                     | MySQL `geppo` の検索・接続確認            |
 | `ExcelWbsRepository`            | `src/infrastructures/wbs-sync/excel-wbs-repository.ts`                  | MySQL `wbs` の取得                        |
 | `geppoPrisma`                   | `src/lib/prisma/geppo.ts`                                           | Geppo月報用 Prisma クライアント（MySQL）  |
@@ -515,7 +526,7 @@ Excelのタスク単位のバッファ工数（`KIJUN_KOSU_BUFFER`）は取り�
 
 定義: [`src/types/symbol.ts`](../../src/types/symbol.ts) / 登録: [`src/lib/inversify.config.ts`](../../src/lib/inversify.config.ts)
 
-`IGeppoImportApplicationService` / `IWbsSyncApplicationService` / `IImportJobApplicationService` / `IWorkRecordApplicationService` / `ProjectMappingService` / `UserMappingService` / `TaskMappingService` / `IGeppoRepository` / `IExcelWbsRepository` / `ISyncLogRepository` / `IConfirmedWbsImportService` / `IConfirmedWbsImportRepository`
+`IGeppoImportApplicationService` / `IWbsSyncApplicationService` / `IImportJobApplicationService` / `IWorkRecordApplicationService` / `IWorkRecordImportService` / `IKeyResolver` / `IImportSourceRepository` / `IExternalKeyMappingRepository` / `IGeppoRepository` / `IExcelWbsRepository` / `ISyncLogRepository` / `IConfirmedWbsImportService` / `IConfirmedWbsImportRepository`
 
 ---
 
