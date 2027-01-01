@@ -1,5 +1,6 @@
-import type { Task, DependencyType } from "../types";
+import type { Task } from "../types";
 import { parseDbId } from "./task-id";
+import type { DependencyType } from "@/types/task-dependency";
 
 /** 依存関係を作成するための入力（createGanttDependency の引数形） */
 export type CreateDependencyInput = {

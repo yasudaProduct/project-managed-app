@@ -1,11 +1,4 @@
-export interface PushSubscriptionData {
-  endpoint: string;
-  keys: {
-    p256dh: string;
-    auth: string;
-  };
-  userAgent?: string;
-}
+import type { PushSubscriptionData } from '@/types/notification';
 
 export class PushNotificationManager {
   private static instance: PushNotificationManager;

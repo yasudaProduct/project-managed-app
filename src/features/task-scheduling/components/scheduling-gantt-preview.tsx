@@ -7,8 +7,8 @@ import type {
   GanttPhase,
   GanttStyle,
   TimelineScale,
+  AssigneeOption,
 } from "@/features/gantt/types";
-import type { AssigneeOption } from "@/features/gantt/components/inline-task-edit-panel";
 import {
   Select,
   SelectContent,

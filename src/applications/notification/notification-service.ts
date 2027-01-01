@@ -15,10 +15,10 @@ import {
 } from './inotification-service';
 import type {
   INotificationRepository,
-  PushSubscriptionData,
   NotificationFilter
 } from './inotification-repository';
 import type { IPushNotificationService } from './ipush-notification-service';
+import type { PushSubscriptionData } from '@/types/notification';
 
 @injectable()
 export class NotificationService implements INotificationService {

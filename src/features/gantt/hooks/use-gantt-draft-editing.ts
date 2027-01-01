@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from "react";
-import type { Task, DependencyType } from "../types";
+import type { Task } from "../types";
 import {
   createTask,
   updateTask,
@@ -18,6 +18,7 @@ import { diffDependencies } from "../utils/diff-dependencies";
 import { parseDbId } from "../utils/task-id";
 import { toErrorMessage } from "../utils/to-error-message";
 import { toast } from "@/hooks/use-toast";
+import type { DependencyType } from "@/types/task-dependency";
 
 export type UseGanttDraftEditingParams = {
   tasks: Task[];

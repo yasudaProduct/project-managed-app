@@ -1,5 +1,6 @@
 import { Notification } from '@/domains/notification/notification';
 import { NotificationPreference } from '@/domains/notification/notification-preference';
+import type { PushSubscriptionData } from '@/types/notification';
 
 export interface NotificationFilter {
   userId: string;
@@ -27,15 +28,6 @@ export interface NotificationListResult {
   totalPages: number;
   hasNext: boolean;
   hasPrev: boolean;
-}
-
-export interface PushSubscriptionData {
-  endpoint: string;
-  keys: {
-    p256dh: string;
-    auth: string;
-  };
-  userAgent?: string;
 }
 
 export interface INotificationRepository {

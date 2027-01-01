@@ -1,5 +1,5 @@
-import type { DependencyType } from "../types";
 import { wouldCreateCycle } from "./dependency-graph";
+import type { DependencyType } from "@/types/task-dependency";
 
 /** タスクバーの接続点（start=左端/開始、end=右端/終了） */
 export type ConnectSide = "start" | "end";

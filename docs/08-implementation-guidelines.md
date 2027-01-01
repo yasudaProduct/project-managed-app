@@ -78,7 +78,7 @@ Server Action・page.tsx・API Route から `@/lib/prisma` を import するこ�
 
 - **アプリ内で共有する enum 相当（`TaskStatus`, `ProjectStatus`, `PeriodType`, `KosuType` 等）は `src/types/` に 1 箇所だけ定義**する（`as const` + union。docs/03 の「enumは原則非推奨」に従う）。
 - **Prisma の enum（`@prisma/client`）を参照してよいのは Infrastructure 層のみ**。リポジトリ実装内で `src/types/` の union と相互変換する。Domain / Application / UI での Prisma enum の import は禁止（クライアントバンドルに Prisma が混入する事故も防ぐ）。
-- 同名の型を複数ファイルで再定義しない。残っている重複は docs/09 を参照。
+- 同名の型を複数ファイルで再定義しない。
 - `src/types/` に置いてよいもの: 全レイヤー共有の enum/union、DTO・ViewModel 型、DI シンボル（`symbol.ts`）。ドメインの振る舞いを持つものは `src/domains/` へ。
 
 ## 8. UI コンポーネント

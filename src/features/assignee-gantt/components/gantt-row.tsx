@@ -2,36 +2,7 @@
 
 import { GanttCell } from "./gantt-cell";
 import { cn } from "@/utils/utils";
-
-// UI用のデータ型定義
-interface TaskAllocationUI {
-  taskId: string;
-  taskName: string;
-  allocatedHours: number;
-  projectName?: string;
-}
-
-interface DailyWorkAllocationUI {
-  date: Date;
-  availableHours: number;
-  taskAllocations: TaskAllocationUI[];
-  allocatedHours: number;
-  isOverloaded: boolean;
-  utilizationRate: number;
-  overloadedHours: number;
-  isWeekend: boolean;
-  isCompanyHoliday: boolean;
-  userSchedules: {
-    title: string;
-    startTime: string;
-    endTime: string;
-    durationHours: number;
-  }[];
-  isOverloadedByStandard: boolean;
-  overloadedByStandardHours: number;
-  isOverRateCapacity: boolean;
-  overRateHours: number;
-}
+import type { DailyWorkAllocationUI } from "../types";
 
 interface AssigneeWorkloadUI {
   assigneeId: string;

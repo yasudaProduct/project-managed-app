@@ -1,8 +1,7 @@
 import { ProgressMeasurementMethod } from '@/types/progress-measurement';
 import { TaskStatus } from '@/types/wbs';
 import { DEFAULT_COST_PER_HOUR } from './evm-constants';
-
-export type EvmCalculationMode = 'hours' | 'cost';
+import type { EvmCalculationMode } from '@/types/evm';
 
 /**
  * 営業日カウンタ。(start, end] に含まれる営業日数を返す。

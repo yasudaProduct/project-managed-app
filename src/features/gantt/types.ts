@@ -1,4 +1,5 @@
 import type { TaskStatus } from '@/types/wbs';
+import type { DependencyType } from '@/types/task-dependency';
 
 export interface Task {
   id: string;
@@ -58,8 +59,6 @@ export interface Dependency {
   dbId?: number; // DB上の依存関係ID（削除時に使用）
 }
 
-export type DependencyType = 'FS' | 'SS' | 'FF' | 'SF';
-
 export type TimelineScale = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 /** タスクバーの色分け方式（フェーズ別 or 予定/実績/見通し別） */
@@ -95,3 +94,6 @@ export interface GanttStyle {
     progressLine: string; // イナズマ線の色
   };
 }
+
+/** 担当者プルダウンの選択肢 */
+export type AssigneeOption = { id: number; name: string };
