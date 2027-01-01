@@ -148,6 +148,9 @@ import type { ITabularFileParser } from '@/applications/external-import/itabular
 import { ImportSourceRepository } from '@/infrastructures/external-import/import-source-repository';
 import { ImportUploadRepository } from '@/infrastructures/external-import/import-upload-repository';
 import { CsvTabularFileParser } from '@/infrastructures/external-import/csv-tabular-file-parser';
+import type { IExternalKeyMappingRepository } from '@/applications/external-import/iexternal-key-mapping-repository';
+import { ExternalKeyMappingRepository } from '@/infrastructures/external-import/external-key-mapping-repository';
+import { KeyMappingApplicationService, type IKeyMappingApplicationService } from '@/applications/external-import/key-mapping-application-service';
 import prisma from '@/lib/prisma/prisma';
 import { IMilestoneApplicationService, MilestoneApplicationService } from '@/applications/milestone/milestone-application-service';
 import { IMilestoneRepository } from '@/applications/milestone/imilestone-repository';
@@ -303,6 +306,8 @@ container.bind<IImportSettingsApplicationService>(SYMBOL.IImportSettingsApplicat
 container.bind<IImportSourceRepository>(SYMBOL.IImportSourceRepository).to(ImportSourceRepository).inSingletonScope();
 container.bind<IImportUploadRepository>(SYMBOL.IImportUploadRepository).to(ImportUploadRepository).inSingletonScope();
 container.bind<ITabularFileParser>(SYMBOL.ITabularFileParser).to(CsvTabularFileParser).inSingletonScope();
+container.bind<IExternalKeyMappingRepository>(SYMBOL.IExternalKeyMappingRepository).to(ExternalKeyMappingRepository).inSingletonScope();
+container.bind<IKeyMappingApplicationService>(SYMBOL.IKeyMappingApplicationService).to(KeyMappingApplicationService).inSingletonScope();
 
 container.bind<PrismaClient>(SYMBOL.PrismaClient).toConstantValue(prisma as unknown as PrismaClient);
 

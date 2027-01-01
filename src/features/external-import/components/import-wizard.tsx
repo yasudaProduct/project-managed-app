@@ -42,13 +42,25 @@ export function ImportWizard({ target, sources, resultHref, resultLabel }: Props
     });
   };
 
-  const handleChangePeriod = (period: ImportPeriodValues) => {
+  /** 計画を立て直す。期間を省くと、ファイルの日付の範囲を期間にする */
+  const refreshPreview = (period?: ImportPeriodValues) => {
     if (!preview) return;
     startTransition(async () => {
       const result = await previewImport({ uploadId: preview.uploadId, period });
       if (result.success) setPreview(result.data);
       else showError(result.error);
     });
+  };
+
+  /**
+   * キーの対応を登録したら、計画を立て直す。
+   * 期間を変えていなければ、新しく対応づいた行の日付も入るように、期間を決め直す
+   */
+  const handleKeyMappingSaved = () => {
+    if (!preview) return;
+    const { period, fileDateRange } = preview;
+    const isDefaultPeriod = period === null || (fileDateRange?.from === period.from && fileDateRange?.to === period.to);
+    refreshPreview(isDefaultPeriod ? undefined : period);
   };
 
   const handleExecute = () => {
@@ -95,7 +107,8 @@ export function ImportWizard({ target, sources, resultHref, resultLabel }: Props
         <ImportPreviewStep
           preview={preview}
           isBusy={isPending}
-          onChangePeriod={handleChangePeriod}
+          onChangePeriod={refreshPreview}
+          onKeyMappingSaved={handleKeyMappingSaved}
           onExecute={handleExecute}
           onBack={handleDiscard}
         />

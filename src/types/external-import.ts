@@ -235,3 +235,28 @@ export interface MappingPreviewDto {
   errorRowCount: number;
   canSave: boolean;
 }
+
+/** キーの対応表で扱うキーの種類 */
+export const ExternalKeyKinds = {
+  USER: 'USER',
+  PROJECT: 'PROJECT',
+} as const;
+export type ExternalKeyKind = (typeof ExternalKeyKinds)[keyof typeof ExternalKeyKinds];
+
+/** キーの対応（外部システムのキー → 社内のデータ） */
+export interface ExternalKeyMappingDto {
+  id: number;
+  kind: ExternalKeyKind;
+  externalKey: string;
+  internalId: string;
+  /** 対応づく先の名前。先がなくなっていれば null */
+  internalName: string | null;
+  updatedAt: string;
+  updatedByName: string | null;
+}
+
+/** 対応づける先の候補 */
+export interface KeyTargetDto {
+  id: string;
+  name: string;
+}

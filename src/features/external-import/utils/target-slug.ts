@@ -12,6 +12,11 @@ export function mappingEditorPath(sourceId: number, target: ImportTarget): strin
   return `${IMPORT_SETTINGS_PATH}/${sourceId}/${SLUG_BY_TARGET[target]}`;
 }
 
+/** 送信元のキーの対応表のページ */
+export function keyMappingsPath(sourceId: number): string {
+  return `${IMPORT_SETTINGS_PATH}/${sourceId}/keys`;
+}
+
 export function targetFromSlug(slug: string): ImportTarget | null {
   const entry = Object.entries(SLUG_BY_TARGET).find(([, value]) => value === slug);
   return entry ? (entry[0] as ImportTarget) : null;

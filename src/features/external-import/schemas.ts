@@ -13,10 +13,13 @@ export type ImportPeriodValues = z.infer<typeof importPeriodSchema>;
 
 export const previewImportSchema = z.object({
   uploadId: z.string().min(1),
-  period: importPeriodSchema,
+  /** 省くと、ファイルの日付の範囲を期間にする */
+  period: importPeriodSchema.optional(),
 });
 
-export const executeImportSchema = previewImportSchema.extend({
+export const executeImportSchema = z.object({
+  uploadId: z.string().min(1),
+  period: importPeriodSchema,
   digest: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
@@ -82,4 +85,20 @@ export const readSampleFileSchema = z.object({
       headerRow: z.coerce.number().int().min(1).max(1000),
     })
     .optional(),
+});
+
+/** キーの対応表で、画面から登録できるキーの種類 */
+export const keyMappingKindSchema = z.enum(["USER"]);
+
+/** キーの対応（外部のキー → 対応づける先） */
+export const keyMappingFormSchema = z.object({
+  externalKey: z.string().trim().min(1, "外部のキーを入力してください").max(200, "200文字以内で入力してください"),
+  internalId: z.string().min(1, "対応づける先を選んでください"),
+});
+
+export type KeyMappingFormValues = z.infer<typeof keyMappingFormSchema>;
+
+export const saveKeyMappingSchema = keyMappingFormSchema.extend({
+  sourceId: z.number().int().positive(),
+  kind: keyMappingKindSchema,
 });

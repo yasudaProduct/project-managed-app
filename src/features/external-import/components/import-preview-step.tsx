@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { AlertTriangle } from "lucide-react";
@@ -10,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ImportPreviewDto } from "@/types/external-import";
 import { importPeriodSchema, type ImportPeriodValues } from "../schemas";
+import { KeyMappingDialog } from "./key-mapping-dialog";
 
 const USERS_MODE_TEXT = {
   IN_FILE: "ファイルに載っている人だけ（載っていない人の予定には触れません）",
@@ -20,6 +22,8 @@ type Props = {
   preview: ImportPreviewDto;
   isBusy: boolean;
   onChangePeriod: (period: ImportPeriodValues) => void;
+  /** キーの対応を登録したあと。いまの期間で確認し直す */
+  onKeyMappingSaved: () => void;
   onExecute: () => void;
   onBack: () => void;
 };
@@ -35,7 +39,8 @@ function Count({ label, value, note }: { label: string; value: number; note?: st
 }
 
 /** 手順2: 取り込む内容を確認する。期間を変えると計画を立て直す */
-export function ImportPreviewStep({ preview, isBusy, onChangePeriod, onExecute, onBack }: Props) {
+export function ImportPreviewStep({ preview, isBusy, onChangePeriod, onKeyMappingSaved, onExecute, onBack }: Props) {
+  const [mappingKey, setMappingKey] = useState<string | null>(null);
   const form = useForm<ImportPeriodValues>({
     resolver: zodResolver(importPeriodSchema),
     values: preview.period ?? { from: "", to: "" },
@@ -141,6 +146,9 @@ export function ImportPreviewStep({ preview, isBusy, onChangePeriod, onExecute, 
           <div className="font-medium">利用者が対応づかないため、取り込まない行（{preview.unmatchedRowCount} 行）</div>
           <p className="mb-2 text-sm text-muted-foreground">
             当システムの利用者に対応づかないキーです。取り込むべき人が含まれていないか、確認してください。
+            {preview.sourceId === null
+              ? "標準形式どおりのファイルでは、利用者キーをユーザーIDに合わせてください。"
+              : "取り込むべき人は、「対応づける」から当システムの利用者を選ぶと、次からも自動で対応づきます。"}
           </p>
           <div className="max-h-48 overflow-y-auto">
             <Table>
@@ -148,6 +156,7 @@ export function ImportPreviewStep({ preview, isBusy, onChangePeriod, onExecute, 
                 <TableRow>
                   <TableHead>利用者キー</TableHead>
                   <TableHead className="w-24 text-right">行数</TableHead>
+                  {preview.sourceId !== null && <TableHead className="w-32" />}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -155,12 +164,29 @@ export function ImportPreviewStep({ preview, isBusy, onChangePeriod, onExecute, 
                   <TableRow key={user.key}>
                     <TableCell className="font-mono">{user.key}</TableCell>
                     <TableCell className="text-right tabular-nums">{user.rowCount}</TableCell>
+                    {preview.sourceId !== null && (
+                      <TableCell className="text-right">
+                        <Button size="sm" variant="outline" disabled={isBusy} onClick={() => setMappingKey(user.key)}>
+                          対応づける
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
         </div>
+      )}
+
+      {preview.sourceId !== null && (
+        <KeyMappingDialog
+          sourceId={preview.sourceId}
+          sourceName={preview.sourceName}
+          externalKey={mappingKey}
+          onClose={() => setMappingKey(null)}
+          onSaved={onKeyMappingSaved}
+        />
       )}
 
       {preview.sampleRows.length > 0 && (

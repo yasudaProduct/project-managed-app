@@ -36,7 +36,7 @@ export interface IExternalImportApplicationService {
     userId: string | null;
   }): Promise<ActionResult<ImportPreviewDto>>;
   /** 期間を変えて、計画を立て直す */
-  preview(uploadId: string, period: ImportPeriod): Promise<ActionResult<ImportPreviewDto>>;
+  preview(uploadId: string, period?: ImportPeriod): Promise<ActionResult<ImportPreviewDto>>;
   /** プレビューで確認した内容の取り込みを、ジョブとして実行する */
   requestExecution(input: {
     uploadId: string;
@@ -80,7 +80,7 @@ export class ExternalImportApplicationService implements IExternalImportApplicat
     return toActionResult(RULE_ERRORS, () => this.storeAndPreview(input));
   }
 
-  async preview(uploadId: string, period: ImportPeriod): Promise<ActionResult<ImportPreviewDto>> {
+  async preview(uploadId: string, period?: ImportPeriod): Promise<ActionResult<ImportPreviewDto>> {
     return toActionResult(RULE_ERRORS, () => this.processor.preview(uploadId, period));
   }
 

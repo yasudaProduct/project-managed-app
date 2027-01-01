@@ -19,7 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { IMPORT_TARGET_LABELS, ImportTargets, type ImportSourceListItemDto, type ImportTarget } from "@/types/external-import";
 import { formatDate } from "@/utils/date-util";
 import { deleteImportSource } from "../actions/import-settings-actions";
-import { mappingEditorPath } from "../utils/target-slug";
+import { keyMappingsPath, mappingEditorPath } from "../utils/target-slug";
 import { ImportSourceFormDialog } from "./import-source-form-dialog";
 
 const TARGETS = Object.values(ImportTargets) as ImportTarget[];
@@ -67,13 +67,14 @@ export function ImportSourceList({ sources }: Props) {
               {TARGETS.map((target) => (
                 <TableHead key={target}>{IMPORT_TARGET_LABELS[target]}のマッピング</TableHead>
               ))}
+              <TableHead>キーの対応表</TableHead>
               <TableHead className="w-28" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {sources.length === 0 && (
               <TableRow>
-                <TableCell colSpan={TARGETS.length + 2} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={TARGETS.length + 3} className="py-8 text-center text-muted-foreground">
                   送信元がありません。「送信元を追加」から登録してください。
                 </TableCell>
               </TableRow>
@@ -103,6 +104,11 @@ export function ImportSourceList({ sources }: Props) {
                     </TableCell>
                   );
                 })}
+                <TableCell>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={keyMappingsPath(source.id)}>開く</Link>
+                  </Button>
+                </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button size="icon" variant="ghost" aria-label={`${source.name} を変更`} onClick={() => openForm(source)}>

@@ -41,6 +41,13 @@ describe('KeyMappingApplicationService', () => {
     ]);
   });
 
+  it('送信元を返す（なければ null）', async () => {
+    expect(await service.findSource(7)).toEqual({ id: 7, name: 'グループウェア' });
+
+    sourceRepository.findById.mockResolvedValue(null);
+    expect(await service.findSource(99)).toBeNull();
+  });
+
   it('対応づける先の候補（利用者）を返す', async () => {
     expect(await service.listTargets('USER')).toEqual([{ id: 'A0012', name: '山田 太郎' }, { id: 'A0034', name: '佐藤 花子' }]);
   });

@@ -455,6 +455,16 @@ erDiagram
   DateTime createdAt
   DateTime consumedAt "nullable"
 }
+"external_key_mappings" {
+  Int id PK
+  Int sourceId FK
+  ExternalKeyKind kind
+  String externalKey
+  String internalId
+  String updatedBy "nullable"
+  DateTime createdAt
+  DateTime updatedAt
+}
 "user_sessions" }o--|| "users" : user
 "wbs" }o--|| "projects" : project
 "wbs_tag" }o--|| "wbs" : wbs
@@ -504,6 +514,7 @@ erDiagram
 "wbs_import_schedules" |o--|| "wbs" : wbs
 "import_mapping_profiles" }o--|| "import_sources" : source
 "import_uploads" }o--o| "import_sources" : source
+"external_key_mappings" }o--|| "import_sources" : source
 ```
 
 ### `projects`
@@ -1038,3 +1049,15 @@ erDiagram
   - `createdBy`: 
   - `createdAt`: 
   - `consumedAt`: 
+
+### `external_key_mappings`
+
+**Properties**
+  - `id`: 
+  - `sourceId`: 
+  - `kind`: 
+  - `externalKey`: 
+  - `internalId`: 
+  - `updatedBy`: 
+  - `createdAt`: 
+  - `updatedAt`: 

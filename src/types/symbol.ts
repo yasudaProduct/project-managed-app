@@ -149,6 +149,8 @@ export const SYMBOL = {
     IImportSourceRepository: Symbol.for('IImportSourceRepository'),
     IImportUploadRepository: Symbol.for('IImportUploadRepository'),
     ITabularFileParser: Symbol.for('ITabularFileParser'),
+    IExternalKeyMappingRepository: Symbol.for('IExternalKeyMappingRepository'),
+    IKeyMappingApplicationService: Symbol.for('IKeyMappingApplicationService'),
 
     // Infrastructure
     PrismaClient: Symbol.for('PrismaClient'),

@@ -928,6 +928,7 @@ model ImportSource {
   updatedAt   DateTime @updatedAt @db.Timestamptz
 
   mappingProfiles ImportMappingProfile[]
+  keyMappings     ExternalKeyMapping[]
   uploads         ImportUpload[]
 
   @@map("import_sources")
@@ -966,4 +967,26 @@ model ImportUpload {
 
   @@index([createdAt])
   @@map("import_uploads")
+}
+
+enum ExternalKeyKind {
+  USER    // 利用者キー → ユーザー
+  PROJECT // プロジェクトキー → WBS
+}
+
+// キーの対応表（外部システムのキーを、社内のIDに対応づける）。送信元ごとに持つ
+model ExternalKeyMapping {
+  id          Int             @id @default(autoincrement())
+  sourceId    Int
+  kind        ExternalKeyKind
+  externalKey String          // 外部システムでのキー
+  internalId  String          // 対応づく先（USER はユーザーID、PROJECT は WBS のID）
+  updatedBy   String?
+  createdAt   DateTime        @default(now()) @db.Timestamptz
+  updatedAt   DateTime        @updatedAt @db.Timestamptz
+
+  source ImportSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, kind, externalKey])
+  @@map("external_key_mappings")
 }
