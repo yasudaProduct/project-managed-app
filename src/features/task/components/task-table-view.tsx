@@ -382,11 +382,8 @@ export function TaskTableViewPage({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => {
-                    onViewTask?.(originalTask);
-                  }}
-                >
+                {/* TODO: 詳細・削除・コピーは未実装（押しても何も起きない） */}
+                <DropdownMenuItem>
                   <Eye />
                   詳細
                 </DropdownMenuItem>
@@ -400,20 +397,12 @@ export function TaskTableViewPage({
                   <Pencil />
                   編集
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    onDeleteTask?.(originalTask);
-                  }}
-                >
+                <DropdownMenuItem>
                   <Trash />
                   削除
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => {
-                    onCopyTask?.(originalTask);
-                  }}
-                >
+                <DropdownMenuItem>
                   <Copy />
                   コピー
                 </DropdownMenuItem>
@@ -480,15 +469,6 @@ export function TaskTableViewPage({
     setTimeout(() => {
       setEditingTask(task);
     }, 200);
-  };
-  const onDeleteTask = (task: WbsTask) => {
-    console.log(task);
-  };
-  const onCopyTask = (task: WbsTask) => {
-    console.log(task);
-  };
-  const onViewTask = (task: WbsTask) => {
-    console.log(task);
   };
 
   return (
@@ -660,7 +640,6 @@ export function TaskTableViewPage({
         task={editingTask || undefined}
         isOpen={editingTask !== null}
         onClose={() => {
-          console.log("task-table-view:onClose");
           setEditingTask(null);
           setIsDropDownOpen(false);
         }}

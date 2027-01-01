@@ -7,8 +7,8 @@ describe('DailyWorkAllocation', () => {
   describe('create', () => {
     it('DailyWorkAllocationを正常に作成できる', () => {
       const taskAllocations = [
-        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 2.0 }),
-        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 3.0 })
+        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 2.0, totalHours: 8.0 }),
+        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 3.0, totalHours: 8.0 })
       ];
 
       const allocation = DailyWorkAllocation.create({
@@ -48,9 +48,9 @@ describe('DailyWorkAllocation', () => {
   describe('allocatedHours', () => {
     it('全タスクの配分工数の合計を返す', () => {
       const taskAllocations = [
-        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 2.5 }),
-        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 3.0 }),
-        TaskAllocation.create({ taskId: 'task-3', taskName: 'タスク3', allocatedHours: 1.0 })
+        TaskAllocation.create({ taskId: 'task-1', taskName: 'タスク1', allocatedHours: 2.5, totalHours: 8.0 }),
+        TaskAllocation.create({ taskId: 'task-2', taskName: 'タスク2', allocatedHours: 3.0, totalHours: 8.0 }),
+        TaskAllocation.create({ taskId: 'task-3', taskName: 'タスク3', allocatedHours: 1.0, totalHours: 8.0 })
       ];
 
       const allocation = DailyWorkAllocation.create({
@@ -74,7 +74,8 @@ describe('DailyWorkAllocation', () => {
       const newTask = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'タスク1',
-        allocatedHours: 3.0
+        allocatedHours: 3.0,
+        totalHours: 8.0
       });
 
       allocation.addTaskAllocation(newTask);
@@ -87,7 +88,8 @@ describe('DailyWorkAllocation', () => {
       const existingTask = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'タスク1',
-        allocatedHours: 2.0
+        allocatedHours: 2.0,
+        totalHours: 8.0
       });
 
       const allocation = DailyWorkAllocation.create({
@@ -99,7 +101,8 @@ describe('DailyWorkAllocation', () => {
       const additionalTask = TaskAllocation.create({
         taskId: 'task-1',
         taskName: 'タスク1',
-        allocatedHours: 3.0
+        allocatedHours: 3.0,
+        totalHours: 8.0
       });
 
       allocation.addTaskAllocation(additionalTask);

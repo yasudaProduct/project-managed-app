@@ -83,17 +83,6 @@ export interface GeppoImportValidation {
   }
 }
 
-export interface GeppoImportPreview {
-  validation: GeppoImportValidation
-  sampleRecords: GeppoImportRecord[]  // 最初の10件程度
-  summary: {
-    totalWorkRecords: number
-    byProject: Map<string, number>
-    byUser: Map<string, number>
-    byDate: Map<string, number>
-  }
-}
-
 export interface ProjectImportOption {
   projectId: string           // projects.id
   projectName: string         // projects.name

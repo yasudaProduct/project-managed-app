@@ -38,7 +38,7 @@ describe('PhaseRepository', () => {
         updatedAt: new Date()
       };
 
-      prismaMock.wbsPhase.findUnique.mockResolvedValue(mockPhaseData);
+      (prismaMock.wbsPhase.findUnique as jest.Mock).mockResolvedValue(mockPhaseData);
 
       // メソッド実行
       const phase = await phaseRepository.findById(1);
@@ -56,7 +56,7 @@ describe('PhaseRepository', () => {
 
     it('存在しないIDの場合はnullを返すこと', async () => {
       // 存在しない場合はnullを返す
-      prismaMock.wbsPhase.findUnique.mockResolvedValue(null);
+      (prismaMock.wbsPhase.findUnique as jest.Mock).mockResolvedValue(null);
 
       // メソッド実行
       const phase = await phaseRepository.findById(999);
@@ -71,7 +71,7 @@ describe('PhaseRepository', () => {
     it('エラーが発生した場合は例外をスローすること', async () => {
       // エラーをモック
       const error = new Error('Database connection error');
-      prismaMock.wbsPhase.findUnique.mockRejectedValue(error);
+      (prismaMock.wbsPhase.findUnique as jest.Mock).mockRejectedValue(error);
 
       // エラーがスローされることを検証
       await expect(phaseRepository.findById(1)).rejects.toThrow('Database connection error');
@@ -105,7 +105,7 @@ describe('PhaseRepository', () => {
         }
       ];
 
-      prismaMock.wbsPhase.findMany.mockResolvedValue(mockPhasesData);
+      (prismaMock.wbsPhase.findMany as jest.Mock).mockResolvedValue(mockPhasesData);
 
       // メソッド実行
       const phases = await phaseRepository.findPhasesUsedInWbs(1);
@@ -130,7 +130,7 @@ describe('PhaseRepository', () => {
 
     it('WBSにタスクが存在しない場合は空配列を返すこと', async () => {
       // 空配列をモック
-      prismaMock.wbsPhase.findMany.mockResolvedValue([]);
+      (prismaMock.wbsPhase.findMany as jest.Mock).mockResolvedValue([]);
 
       // メソッド実行
       const phases = await phaseRepository.findPhasesUsedInWbs(1);
@@ -152,7 +152,7 @@ describe('PhaseRepository', () => {
     it('エラーが発生した場合は例外をスローすること', async () => {
       // エラーをモック
       const error = new Error('Database connection error');
-      prismaMock.wbsPhase.findMany.mockRejectedValue(error);
+      (prismaMock.wbsPhase.findMany as jest.Mock).mockRejectedValue(error);
 
       // エラーがスローされることを検証
       await expect(phaseRepository.findPhasesUsedInWbs(1)).rejects.toThrow('Database connection error');
@@ -171,7 +171,7 @@ describe('PhaseRepository', () => {
 
   describe('findTemplateById', () => {
     it('存在するIDの工程テンプレートを取得できること', async () => {
-      prismaMock.phaseTemplate.findUnique.mockResolvedValue({
+      (prismaMock.phaseTemplate.findUnique as jest.Mock).mockResolvedValue({
         id: 1,
         name: '設計',
         code: 'D1',
@@ -191,7 +191,7 @@ describe('PhaseRepository', () => {
     });
 
     it('存在しないIDの場合はnullを返すこと', async () => {
-      prismaMock.phaseTemplate.findUnique.mockResolvedValue(null);
+      (prismaMock.phaseTemplate.findUnique as jest.Mock).mockResolvedValue(null);
 
       const phase = await phaseRepository.findTemplateById(999);
 
@@ -201,7 +201,7 @@ describe('PhaseRepository', () => {
 
   describe('deleteTemplate', () => {
     it('工程テンプレートを削除すること', async () => {
-      prismaMock.phaseTemplate.delete.mockResolvedValue({
+      (prismaMock.phaseTemplate.delete as jest.Mock).mockResolvedValue({
         id: 1,
         name: '設計',
         code: 'D1',

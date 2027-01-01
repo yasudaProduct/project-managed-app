@@ -22,7 +22,7 @@ const FEATURES_TO_APP_PATTERN = {
 // src/features の機能の一覧。基本的な機能から順に並べる。
 // 各機能は自分より前にある機能だけを参照できる（機能同士の循環を防ぐため）
 const FEATURES = [
-  "auth", "notification", "system-settings", "user", "phase", "assignee", "milestone", "assignee-gantt",
+  "auth", "notification", "system-settings", "user", "project", "phase", "assignee", "milestone", "assignee-gantt",
   "plan-change", "buffer", "import-job", "import-schedule",
   "project-settings", "standing-work", "data-freshness", "progress-review", "task-delay", "evm",
   "task", "gantt", "task-scheduling", "wbs",

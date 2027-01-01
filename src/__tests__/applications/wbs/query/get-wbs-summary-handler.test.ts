@@ -9,6 +9,7 @@ import type { IWbsAssigneeRepository } from '@/applications/wbs/iwbs-assignee-re
 import type { ISystemSettingsRepository } from '@/applications/system-settings/isystem-settings-repository';
 import type { IProjectSettingsRepository } from '@/applications/project-settings/iproject-settings-repository';
 import { DEFAULT_SCHEDULING_SETTINGS } from '@/types/scheduling-settings';
+import { createDefaultSystemSettings } from '@/__tests__/helpers/system-settings-helper';
 
 describe('GetWbsSummaryHandler', () => {
   let handler: GetWbsSummaryHandler;
@@ -21,12 +22,20 @@ describe('GetWbsSummaryHandler', () => {
 
   const mockTasks: WbsTaskData[] = [
     {
-      id: 1,
+      id: '1',
+      no: 'T-1',
       name: 'Task 1',
       yoteiStart: new Date('2024-01-15'),
       yoteiEnd: new Date('2024-01-20'),
       yoteiKosu: 40,
       jissekiKosu: 35,
+      kijunStart: null,
+      kijunEnd: null,
+      kijunKosu: null,
+      jissekiStart: null,
+      jissekiEnd: null,
+      progressRate: null,
+      status: 'NOT_STARTED',
       assignee: {
         id: '1',
         displayName: 'John Doe'
@@ -37,12 +46,20 @@ describe('GetWbsSummaryHandler', () => {
       }
     },
     {
-      id: 2,
+      id: '2',
+      no: 'T-2',
       name: 'Task 2',
       yoteiStart: new Date('2024-01-25'),
       yoteiEnd: new Date('2024-02-05'),
       yoteiKosu: 60,
       jissekiKosu: 55,
+      kijunStart: null,
+      kijunEnd: null,
+      kijunKosu: null,
+      jissekiStart: null,
+      jissekiEnd: null,
+      progressRate: null,
+      status: 'NOT_STARTED',
       assignee: {
         id: '1',
         displayName: 'John Doe'
@@ -53,12 +70,20 @@ describe('GetWbsSummaryHandler', () => {
       }
     },
     {
-      id: 3,
+      id: '3',
+      no: 'T-3',
       name: 'Task 3',
       yoteiStart: new Date('2024-02-01'),
       yoteiEnd: new Date('2024-02-10'),
       yoteiKosu: 30,
       jissekiKosu: 32,
+      kijunStart: null,
+      kijunEnd: null,
+      kijunKosu: null,
+      jissekiStart: null,
+      jissekiEnd: null,
+      progressRate: null,
+      status: 'NOT_STARTED',
       assignee: {
         id: '2',
         displayName: 'Jane Smith'
@@ -97,11 +122,11 @@ describe('GetWbsSummaryHandler', () => {
 
     mockUserScheduleRepository = {
       findByUserIdAndDateRange: jest.fn(),
-    } as jest.Mocked<IUserScheduleRepository>;
+    } as unknown as jest.Mocked<IUserScheduleRepository>;
 
     mockWbsAssigneeRepository = {
       findByWbsId: jest.fn(),
-    } as jest.Mocked<IWbsAssigneeRepository>;
+    } as unknown as jest.Mocked<IWbsAssigneeRepository>;
 
     mockSystemSettingsRepository = {
       get: jest.fn(),
@@ -135,10 +160,7 @@ describe('GetWbsSummaryHandler', () => {
     mockUserScheduleRepository.findByUserIdAndDateRange.mockResolvedValue([]);
     mockWbsAssigneeRepository.findByWbsId.mockResolvedValue([]);
     // SystemSettingsにデフォルト値を設定
-    mockSystemSettingsRepository.get.mockResolvedValue({
-      standardWorkingHours: 7.5,
-      roundToQuarter: false,
-    });
+    mockSystemSettingsRepository.get.mockResolvedValue(createDefaultSystemSettings());
     // ProjectSettingsはデフォルト（未設定）
     mockProjectSettingsRepository.findByProjectId.mockResolvedValue(null);
   });
@@ -229,7 +251,7 @@ describe('GetWbsSummaryHandler', () => {
       });
 
       it('should throw error for unknown calculation mode', async () => {
-        // @ts-expect-error - テスト用に無効な値を設定
+        // テスト用に無効な値を設定
         const query = new GetWbsSummaryQuery('project-1', 1, 'INVALID_MODE' as AllocationCalculationMode);
 
         await expect(handler.execute(query)).rejects.toThrow('不明な計算モード: INVALID_MODE');

@@ -9,8 +9,6 @@
  */
 export type EvmForecastMethod = 'CPI_ONLY' | 'CPI_SPI' | 'PLANNED';
 
-export const EVM_FORECAST_METHODS: EvmForecastMethod[] = ['CPI_ONLY', 'CPI_SPI', 'PLANNED'];
-
 /**
  * EVM予測計算方式のラベル
  */

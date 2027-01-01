@@ -86,7 +86,7 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 #### リポジトリインターフェースの配置
 
 - リポジトリIF（ポート）は **Application層**（`src/applications/<feature>/i<feature>-repository.ts`）に置く。
-  - 純粋なオニオンアーキテクチャではDomain層に置く流儀もあるが、本リポジトリではApplication層に統一する（現行実装24ファイル全てがApplication層にあることを追認した決定）。
+  - 純粋なオニオンアーキテクチャではDomain層に置く流儀もあるが、本リポジトリではApplication層に統一する（現行のリポジトリIFはすべてApplication層にある）。
 - この決定の帰結として、**Domain層のコード（ドメインサービスを含む）はリポジトリIFに依存できない**。
   - リポジトリを組み合わせるオーケストレーション（取得→計算→保存）はApplication層の責務。
   - ドメインサービスは「渡されたデータに対して計算・判定する」純粋なロジックに限定する。I/Oが必要になったら、それはApplication Serviceである。
@@ -110,7 +110,7 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 
 ### 依存ルールの機械的強制（導入済み）
 
-`docs/09-refactoring-backlog.md` のP1（レイヤー違反）解消後、`eslint.config.mjs` に `no-restricted-imports` を導入済み。設定:
+`eslint.config.mjs` の `no-restricted-imports` で強制している。設定:
 
 ```js
 // eslint.config.mjs
@@ -145,7 +145,7 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 
 `src/features/**`・`src/components/**`・`src/hooks/**` には、これに加えて「UI層の中の依存の向き」のルールを設定している（機能の並びは `FEATURES`）。
 
-導入時に発覚した UI→Domain 直接依存の既存違反（11 ファイル）は `docs/09-refactoring-backlog.md` の P1-7 に記録し、`eslint-disable-next-line no-restricted-imports` ＋ TODO コメントで個別に一時抑制している。新規コードでは抑制を追加せず、Application Service 経由でアクセスすること。
+抑制コメント（`eslint-disable-next-line no-restricted-imports`）は使わず、Application Service 経由でアクセスすること（現在の抑制は0件）。
 
 ## エラーハンドリング
 
@@ -173,10 +173,10 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 
 - APIルートの標準レスポンスヘルパー: `src/lib/api-response.ts`
   - `createApiResponse`, `createApiError`, `createImportResponse`, `createImportError`
-  - **注意（2026-07時点）: ヘルパー実装済み。** `company-holidays/*` と `import-jobs/*` は移行完了。残り API Route の移行は `docs/09-refactoring-backlog.md` P2-2 を参照。
-- 入力検証: Zod（例: `src/app/api/company-holidays/*`）
+  - cron の通知と通知 API の一部は、理由があって使っていない（`docs/09-refactoring-backlog.md` の「現状のままにするもの」を参照）。
+- 入力検証: Zod（例: `src/app/api/import-jobs/route.ts`）
 - ドメイン固有の同期エラー: `SyncError` + `SyncErrorType`（`src/domains/wbs-sync/excel-wbs.ts`）
-- サーバーアクションの結果: 共通型 `ActionResult<T>`（`src/types/action-result.ts`・新設対象）を返す。`{ success: true, data }` または `{ success: false, error }`。エラーメッセージのキーは `error` に統一（`message` は不可）。実装例は docs/03 の「Server Action」を参照。
+- サーバーアクションの結果: 共通型 `ActionResult<T>`（`src/types/action-result.ts`）を返す。`{ success: true, data }` または `{ success: false, error }`。エラーメッセージのキーは `error` に統一（`message` は不可）。実装例は docs/03 の「Server Action」を参照。
 - アプリケーションサービスの結果: 予見可能な失敗は `{ success: boolean, error?: string }` を返す（例: プロジェクト/WBS/タスク）
 
 ### レイヤ別の方針
@@ -198,7 +198,7 @@ UI層は、機能ごとにまとめる構成（[Bulletproof React](https://githu
 
 - UI/API（Next.js App Router, API Routes）
   - API ルートでは `createApiResponse` / `createApiError` を基本とし、レスポンス形を統一する。
-  - 会社休日APIのように Zod を使う場合は、`error instanceof z.ZodError` を 400/422 にマップし `errors` に詳細を返す。
+  - Zod の検証に失敗したら 400/422 にマップし、`errors` に詳細を返す。
   - `getCurrentUserIdOrThrow` 等で投げられる Unauthorized は 401 にマップする（メッセージは一般化）。
   - インポートの実行はジョブの作成として受け付け、`createImportResponse` で作成したジョブを 201 で返す（例: `src/app/api/import-jobs/route.ts`）。完了は待たず、集計値・エラーはジョブの取得（`src/app/api/import-jobs/[id]/route.ts`）で返す。
 

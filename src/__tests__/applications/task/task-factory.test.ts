@@ -50,6 +50,16 @@ class MockTaskRepository implements ITaskRepository {
   async delete(id: number): Promise<void> {
     this.tasks = this.tasks.filter(task => task.id !== id);
   }
+
+  // このテストでは使わないメソッド
+  findByWbsId = jest.fn();
+  findActiveByWbsId = jest.fn();
+  findActiveByWbsIds = jest.fn();
+  findSyncStateByWbsId = jest.fn();
+  findTasksByPeriod = jest.fn();
+  findLatestSnapshotActuals = jest.fn();
+  applySyncDiff = jest.fn();
+  replaceAllTasks = jest.fn();
 }
 
 class MockPhaseRepository implements IPhaseRepository {

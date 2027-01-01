@@ -352,7 +352,6 @@ graph TD
         ProjectApp[ProjectApplicationService]
         WbsApp[WbsApplicationService]
         TaskApp[TaskApplicationService]
-        DashboardApp[DashboardApplicationService]
     end
 
     subgraph "Domain Services"
@@ -375,7 +374,6 @@ graph TD
     Container --> ProjectApp
     Container --> WbsApp
     Container --> TaskApp
-    Container --> DashboardApp
     Container --> ScheduleGen
     Container --> TaskFactory
     Container --> WbsSync

@@ -1,13 +1,3 @@
-export type scheduleCsvData = {
-    userId: string;
-    date: string;
-    startTime: string;
-    endTime: string;
-    title: string;
-    location: string;
-    description: string;
-}
-
 // New TSV format for userSchedule.txt
 export type scheduleTsvData = {
     '個人ｺｰﾄﾞ': string;     // Personal Code (User ID)

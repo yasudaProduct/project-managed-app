@@ -94,6 +94,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 300,
         totalBaseManHours: 300,
         tasks,
@@ -151,6 +153,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
@@ -203,6 +207,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 200,
         totalBaseManHours: 200,
         tasks,
@@ -251,6 +257,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 300,
         totalBaseManHours: 300,
         tasks,
@@ -288,11 +296,16 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
         settings: {
+          projectId: 'proj-1',
           progressMeasurementMethod: 'FIFTY_FIFTY',
+          forecastCalculationMethod: 'REALISTIC',
+          evmForecastMethod: 'CPI_ONLY',
         },
       };
 
@@ -322,11 +335,16 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
         settings: {
+          projectId: 'proj-1',
           progressMeasurementMethod: 'FIFTY_FIFTY',
+          forecastCalculationMethod: 'REALISTIC',
+          evmForecastMethod: 'CPI_ONLY',
         },
       };
 
@@ -359,6 +377,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
@@ -389,6 +409,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
@@ -410,6 +432,8 @@ describe('EvmService', () => {
       const evaluationDate = new Date('2025-01-05');
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 0,
         totalBaseManHours: 0,
         tasks: [],
@@ -449,6 +473,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
@@ -486,6 +512,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
@@ -525,6 +553,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,
@@ -564,6 +594,8 @@ describe('EvmService', () => {
 
       const wbsData: WbsEvmData = {
         wbsId: 1,
+        projectId: 'proj-1',
+        projectName: 'Test',
         totalPlannedManHours: 100,
         totalBaseManHours: 100,
         tasks,

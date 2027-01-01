@@ -13,8 +13,10 @@ describe('MonthlySummaryAccumulator - 見通し集計機能', () => {
         taskName: 'タスクA',
         phase: '要件定義',
         assignee: '田中',
-        plannedHours: 40,
-        actualHours: 35,
+        startDate: '',
+        endDate: '',
+        totalPlannedHours: 40,
+        totalActualHours: 35,
         monthlyAllocations: [
           {
             month: '2024/01',
@@ -34,8 +36,10 @@ describe('MonthlySummaryAccumulator - 見通し集計機能', () => {
         taskName: 'タスクB',
         phase: '設計',
         assignee: '田中',
-        plannedHours: 60,
-        actualHours: 50,
+        startDate: '',
+        endDate: '',
+        totalPlannedHours: 60,
+        totalActualHours: 50,
         monthlyAllocations: [
           {
             month: '2024/01',
@@ -55,8 +59,10 @@ describe('MonthlySummaryAccumulator - 見通し集計機能', () => {
         taskName: 'タスクC',
         phase: '実装',
         assignee: '田中',
-        plannedHours: 80,
-        actualHours: 0,
+        startDate: '',
+        endDate: '',
+        totalPlannedHours: 80,
+        totalActualHours: 0,
         monthlyAllocations: [
           {
             month: '2024/02',
@@ -106,8 +112,10 @@ describe('MonthlySummaryAccumulator - 見通し集計機能', () => {
         taskName: 'タスクA',
         phase: '要件定義',
         assignee: '田中',
-        plannedHours: 40,
-        actualHours: 35,
+        startDate: '',
+        endDate: '',
+        totalPlannedHours: 40,
+        totalActualHours: 35,
         monthlyAllocations: [
           {
             month: '2024/01',
@@ -138,8 +146,10 @@ describe('MonthlySummaryAccumulator - 見通し集計機能', () => {
         taskName: 'タスクA',
         phase: '要件定義',
         assignee: '田中',
-        plannedHours: 40,
-        actualHours: 35,
+        startDate: '',
+        endDate: '',
+        totalPlannedHours: 40,
+        totalActualHours: 35,
         monthlyAllocations: [
           {
             month: '2024/01',
@@ -158,8 +168,10 @@ describe('MonthlySummaryAccumulator - 見通し集計機能', () => {
         taskName: 'タスクB',
         phase: '設計',
         assignee: '佐藤',
-        plannedHours: 60,
-        actualHours: 50,
+        startDate: '',
+        endDate: '',
+        totalPlannedHours: 60,
+        totalActualHours: 50,
         monthlyAllocations: [
           {
             month: '2024/01',
@@ -200,8 +212,10 @@ describe('MonthlySummaryAccumulator - 見通し集計機能', () => {
         taskName: 'タスクA',
         phase: '要件定義',
         assignee: '田中',
-        plannedHours: 50,
-        actualHours: 60, // 実績が予定を超過
+        startDate: '',
+        endDate: '',
+        totalPlannedHours: 50,
+        totalActualHours: 60, // 実績が予定を超過
         monthlyAllocations: [
           {
             month: '2024/01',

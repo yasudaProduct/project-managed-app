@@ -78,22 +78,13 @@ const prismaQueryWithTimeMod = Prisma.defineExtension({
                         const dateFields = Object.keys(data).filter((key) => {
                             const value = data[key];
                             // TODO: createManyの時にうまく動作していない？？
-                            if (operation === 'createMany') {
-                                console.log('---------------------------------')
-                                console.log(`[Prisma] Checking field: ${key} with value: ${value}  ${Object.prototype.toString.call(value)}`);
-                                console.log(`[Prisma] isDateObject(value): ${isDateObject(value)} && !isAtField(key): ${!isAtField(key)}`);
-                            }
                             return isDateObject(value) && !isAtField(key);
                         });
-                        console.log(`[Prisma] dateFields: ${dateFields}`);
                         dateFields.forEach((field) => {
                             const value = (data as Record<string, unknown>)[field];
                             const normalized = new Date(format(value as Date, 'yyyy-MM-dd'));
                             (data as Record<string, unknown>)[field] = normalized;
                         });
-                        if (dateFields.length > 0) {
-                            console.log(`[Prisma] prismaQueryWithTimeMod: ${dateFields}`);
-                        }
                     }
                 }
                 const result = await query(args);

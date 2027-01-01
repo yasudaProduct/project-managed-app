@@ -108,7 +108,7 @@ P1 の多くは、戻り値の統一やレスポンス標準といった **P2 �
 | 1 | [wbs/[id]/page.tsx](../../src/app/wbs/[id]/page.tsx)（L27） | `prisma.projects.findUnique` | `ProjectApplicationService` の取得系 Server Action（`getProjectById`）へ置換 |
 | 2 | [wbs/[id]/dashboard/page.tsx](../../src/app/wbs/[id]/dashboard/page.tsx)（L50） | `prisma.projects.findUnique` | 同上 |
 
-- 既存 [projects/actions.ts](../../src/app/projects/actions.ts) の `getProjectById` がそのまま使える（Application Service 経由で準拠済み）。
+- 既存 [project-actions.ts](../../src/features/project/actions/project-actions.ts) の `getProjectById` がそのまま使える（Application Service 経由で準拠済み）。
 - page.tsx は Server Component なので取得系 Server Action を `await` で呼ぶだけ。対象なしは `notFound()`。
 - `@/lib/prisma` の import を削除。
 

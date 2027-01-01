@@ -51,7 +51,7 @@ export function Header() {
 
       // プロジェクト情報と最新のWBS情報を取得
       Promise.all([
-        import("@/app/projects/actions").then(({ getProjectById }) =>
+        import("@/features/project/actions/project-actions").then(({ getProjectById }) =>
           getProjectById(projectId)
         ),
         import("@/features/wbs/actions/wbs-actions").then(

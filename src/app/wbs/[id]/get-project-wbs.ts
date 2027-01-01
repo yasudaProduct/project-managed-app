@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getProjectById } from '@/app/projects/actions';
+import { getProjectById } from '@/features/project/actions/project-actions';
 import { getWbsById } from '@/features/wbs/actions/wbs-actions';
 
 /** バッファと計画変更の画面で使う WBS。常設プロジェクトは EVM を使わないため、これらの画面も扱わない（404） */

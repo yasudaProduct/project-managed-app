@@ -36,7 +36,7 @@ describe('AssigneeGanttService', () => {
       findById: jest.fn(),
       save: jest.fn(),
       delete: jest.fn(),
-    } as jest.Mocked<ITaskRepository>;
+    } as unknown as jest.Mocked<ITaskRepository>;
 
     mockUserScheduleRepository = {
       findByUsersAndDateRange: jest.fn(),
@@ -45,7 +45,7 @@ describe('AssigneeGanttService', () => {
       save: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
-    } as jest.Mocked<IUserScheduleRepository>;
+    } as unknown as jest.Mocked<IUserScheduleRepository>;
 
     mockCompanyHolidayRepository = {
       findByDateRange: jest.fn(),
@@ -64,7 +64,7 @@ describe('AssigneeGanttService', () => {
       findById: jest.fn(),
       save: jest.fn(),
       delete: jest.fn(),
-    } as jest.Mocked<IWbsAssigneeRepository>;
+    } as unknown as jest.Mocked<IWbsAssigneeRepository>;
 
     mockSystemSettingsRepository = {
       get: jest.fn().mockResolvedValue({
@@ -189,6 +189,7 @@ describe('AssigneeGanttService', () => {
 
       const userSchedules: UserSchedule[] = [
         {
+          id: 1,
           userId: 'user-1',
           date: new Date('2024-01-16'),
           startTime: '09:00',

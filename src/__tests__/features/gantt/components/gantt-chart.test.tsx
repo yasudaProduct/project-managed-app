@@ -815,15 +815,15 @@ describe("GanttChart", () => {
         />,
       );
 
-      const plannedBar = container.querySelector('[data-task-id="1"]')!;
+      const plannedBar = container.querySelector<HTMLElement>('[data-task-id="1"]')!;
       expect(within(plannedBar).getByText("タスクA (2h)")).toBeInTheDocument();
 
-      const actualBar = container.querySelector(
+      const actualBar = container.querySelector<HTMLElement>(
         '[data-testid="gantt-actual-bar"]',
       )!;
       expect(within(actualBar).getByText("タスクA (3h)")).toBeInTheDocument();
 
-      const forecastBar = container.querySelector(
+      const forecastBar = container.querySelector<HTMLElement>(
         '[data-testid="gantt-forecast-bar"]',
       )!;
       expect(

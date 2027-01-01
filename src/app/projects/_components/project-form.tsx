@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createProject, deleteProject, updateProject } from "../actions";
+import { createProject, deleteProject, updateProject } from "@/features/project/actions/project-actions";
 import type { ProjectStatus } from "@/types/wbs";
 import {
   PROJECT_KINDS,
