@@ -11,21 +11,11 @@
 
 | 項目 | 現状 | 判断 |
 |---|---|---|
-| 中身が同じ型の重複（docs/08 §7） | 下の「重複している型」の5組 | 意図して分けているものがないかを確認してから、1か所にまとめる |
 | 画面での日付の整形（docs/08 §4） | `src/app` と `src/features` の11ファイルが `toLocaleDateString` を直接呼んでいる（ガント・EVM・担当者別ガントに多い） | `src/utils/date-util.ts` の `formatDate` に寄せる。月名や曜日だけを出す箇所は、対応する書式がないため追加が必要 |
 | 素の `<button>` `<input>` `<select>`（docs/08 §8） | ガントチャート以外では8ファイル（`notifications/send/page.tsx`、`modern-calendar.tsx`、`progress-history-content.tsx`、`milestone-modal.tsx`、`scheduling-workbench.tsx`、`monthly-summary-table.tsx`、`project-info-card.tsx`、`wbs-tag-input.tsx`） | `src/components/ui/` の部品に置き換えられるかを、変更するときに判断する |
 | `src/app/notifications/send/page.tsx` のフォーム（docs/08 §2） | `useState` で手書きしている | 項目が多く、JSON の入力とプレビューもあるため、react-hook-form へ移す効果に対してリスクが大きい |
 | Application Service のエラーの返し方（docs/08 §5） | 明らかな違反は修正済み。全サービスの点検はしていない | 新規作成・変更のときに確認すれば足りる |
 | Server Action の独自の戻り値の型（docs/03） | `NotificationActionResult`、`ProgressHistoryActionResult`、`EvmActionResult`、`loginAction` の戻り値が `ActionResult<T>` ではない | 失敗時のキーは `error` にそろっているため、統一する実利は小さい |
-
-### 重複している型
-
-| 型 | 定義している場所 |
-|---|---|
-| `WbsItem` | `src/app/wbs/analytics/_components/` の `coefficient-table.tsx`、`proportion-table.tsx`、`wbs-analytics-tabs.tsx`（`analytics-filter.tsx` にも同じ名前の型があるが、`projectId` がない） |
-| `FilterType` | `src/applications/wbs/wbs-analytics-application-service.ts`、`src/app/wbs/analytics/_components/analytics-filter.tsx` |
-| `TaskDeadlineSettings`、`ManhourThresholdSettings` | `src/domains/notification/notification-preference.ts`、`src/applications/notification/inotification-service.ts` |
-| `Wbs` | `src/types/wbs.ts`、`src/features/wbs/components/wbs-columns.tsx` |
 
 ## 現状のままにするもの
 

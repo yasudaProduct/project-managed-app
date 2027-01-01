@@ -1,18 +1,13 @@
 import { Notification, NotificationData } from '@/domains/notification/notification';
-import { NotificationPreference } from '@/domains/notification/notification-preference';
+import {
+  NotificationPreference,
+  type ManhourThresholdSettings,
+  type TaskDeadlineSettings,
+} from '@/domains/notification/notification-preference';
 import { NotificationType } from '@/types/notification';
 import { NotificationPriority } from '@/domains/notification/notification-priority';
 import { NotificationChannel } from '@/domains/notification/notification-channel';
 import type { PushSubscriptionData } from '@/types/notification';
-
-// 通知設定の詳細型定義
-export interface TaskDeadlineSettings {
-  days: number[];
-}
-
-export interface ManhourThresholdSettings {
-  percentages: number[];
-}
 
 // 通知設定のプレーンオブジェクト型
 export interface NotificationPreferencePlain {

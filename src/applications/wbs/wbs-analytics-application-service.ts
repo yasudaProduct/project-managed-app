@@ -6,7 +6,8 @@ import { SYMBOL } from "@/types/symbol";
 import { inject, injectable } from "inversify";
 import type { PhaseCoefficient, PhaseProportion } from "@/types/phase";
 
-type FilterType = 'wbs' | 'all' | 'tag';
+/** 案件分析で、集計する WBS の絞り込み方 */
+export type FilterType = 'wbs' | 'all' | 'tag';
 
 export type CoefficientQuery = {
     filterType: FilterType;

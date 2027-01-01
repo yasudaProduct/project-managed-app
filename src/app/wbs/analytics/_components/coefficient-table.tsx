@@ -22,16 +22,11 @@ import { AnalyticsFilter } from "./analytics-filter";
 import { getCoefficients } from "@/app/wbs/analytics/actions";
 import { Loader2 } from "lucide-react";
 import type { PhaseTemplate, PhaseCoefficient } from "@/types/phase";
-
-type WbsItem = {
-    id: number;
-    name: string;
-    projectId: string;
-};
+import type { Wbs } from "@/types/wbs";
 
 type Props = {
     phaseTemplates: PhaseTemplate[];
-    wbsList: WbsItem[];
+    wbsList: Wbs[];
     tagNames: string[];
 };
 
