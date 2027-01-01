@@ -51,7 +51,7 @@ function handleUserCreated(e: UserCreatedEvent) {}
 #### ファイル/ディレクトリ
 
 - TypeScript: kebab-case.ts（種別サフィックスもハイフン区切り: `xxx-repository.ts`, `xxx-application-service.ts`。ドット区切り `xxx.service.ts` や PascalCase ファイルは新規では使わない）
-- Reactコンポーネント: kebab-case.tsx（例: `task-modal.tsx`）。コンポーネント名自体は PascalCase（`TaskModal`）。shadcn/ui（`src/components/ui/`）の慣例と現行コードの大勢（146 対 15）に合わせる
+- Reactコンポーネント: kebab-case.tsx（例: `task-modal.tsx`）。コンポーネント名自体は PascalCase（`TaskModal`）。shadcn/ui（`src/components/ui/`）の慣例に合わせる
 - リポジトリインターフェース: `i<name>-repository.ts`（例: `iproject-repository.ts`）
 - React hooks: `use-<name>.ts`（例: `use-toast.ts`）
 - テスト: *.test.ts または*.spec.ts（プロジェクトで統一）
@@ -268,7 +268,7 @@ function handleUserCreated(e: UserCreatedEvent) {}
   - アクションが少ない場合: `app/<feature>/actions.ts`（複数形で統一。`action.ts` は使わない）
   - アクションが多い場合: `app/<feature>/actions/<topic>-actions.ts`
 - 複数のルートや他の機能から使うもの、`features/` のUIから呼ぶものは `features/<機能>/actions/<topic>-actions.ts` に配置する。
-- 横断的な置き場 `src/app/actions/` は新規には使わない（既存は各機能セグメントへ移行対象）。
+- 横断的な置き場 `src/app/actions/` は作らない。
 - 関数名は動詞始まりの camelCase（`createProject`, `getWbsSummary`）。
 
 #### 実装ルール

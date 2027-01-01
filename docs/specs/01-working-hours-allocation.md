@@ -438,7 +438,7 @@ totalAvailableHours = 72時間
 | `CompanyCalendar` | `src/domains/calendar/company-calendar.ts` | 会社カレンダー（土日・祝日・会社独自休日の管理） |
 | `AssigneeWorkingCalendar` | `src/domains/calendar/assignee-working-calendar.ts` | 担当者個人の稼働可能時間・稼働日の計算 |
 | `BusinessDayPeriod` | `src/domains/calendar/business-day-period.ts` | 期間内の月別稼働可能時間の集計・按分実行 |
-| `WorkingHoursAllocationService` | `src/domains/calendar/working-hours-allocation.service.ts` | タスク工数の月別按分オーケストレーション |
+| `WorkingHoursAllocationService` | `src/domains/calendar/working-hours-allocation-service.ts` | タスク工数の月別按分オーケストレーション |
 | `MonthlyTaskAllocation` | `src/domains/wbs/monthly-task-allocation.ts` | 月別按分結果の保持・アクセス |
 | `AllocationQuantizer` | `src/domains/wbs/allocation-quantizer.ts` | 按分工数の量子化（単位丸め） |
 
