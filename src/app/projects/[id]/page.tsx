@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { notFound } from "next/navigation";
-import { getProjectById } from "../actions";
+import { getProjectById } from "@/features/project/actions/project-actions";
 import { getLatestWbsByProjectId } from "@/features/wbs/actions/wbs-actions";
 import { getWbsPhases } from "@/features/phase/actions/wbs-phase-actions";
 import { getWbsAssignees } from "@/features/assignee/actions/assignee-actions";

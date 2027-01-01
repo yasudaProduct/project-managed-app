@@ -13,7 +13,7 @@ import { Assignee } from "@/types/wbs";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { getProjectStatusName } from "@/utils/utils";
-import { getProjectById } from "@/app/projects/actions";
+import { getProjectById } from "@/features/project/actions/project-actions";
 import {
   CalendarCheck,
   CirclePlus,
