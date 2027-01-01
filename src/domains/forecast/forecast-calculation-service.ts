@@ -31,10 +31,6 @@ export class ForecastCalculationService {
     }
   ): ForecastCalculationResult {
     // 予定工数と実績工数を取得
-    console.log('-------- calculateTaskForecast ----------',);
-    console.log('task', task.name);
-    console.log('task status', task.status);
-    console.log('task progressRate', task.progressRate);
     const plannedHours = task.yoteiKosu || 0;
     const actualHours = task.jissekiKosu || 0;
 
@@ -44,7 +40,6 @@ export class ForecastCalculationService {
       task.progressRate,
       options.progressMeasurementMethod || 'SELF_REPORTED'
     );
-    console.log('effectiveProgressRate', effectiveProgressRate);
 
     // 定常タスクは進捗率ベースの通常方式に馴染まないため、専用方式で算出する
     if (task.isSteady) {
@@ -90,17 +85,6 @@ export class ForecastCalculationService {
       options.method
     );
 
-    console.log('-------- forecastHours ----------', forecastHours);
-    console.log('-------- return ----------', {
-      taskId: task.id,
-      taskName: task.name,
-      plannedHours,
-      actualHours,
-      progressRate: task.progressRate || 0,
-      effectiveProgressRate,
-      forecastHours,
-      completionStatus: task.status,
-    });
     return {
       taskId: task.id,
       taskName: task.name,
@@ -148,36 +132,30 @@ export class ForecastCalculationService {
   ): number {
     // 完了済みの場合は実績工数をそのまま返す
     if (progressRate >= 100) {
-      console.log('actualHours because progressRate is 100', actualHours);
       return actualHours;
     }
 
     if (method === 'plannedOrActual') {
       if (actualHours <= 0) {
-        console.log('plannedHours because task not started or no actuals', plannedHours);
         return plannedHours;
       }
 
       if (plannedHours <= 0) {
-        console.log('actualHours because no planned hours maintained', actualHours);
         return actualHours;
       }
 
       const forecast = actualHours >= plannedHours ? actualHours : plannedHours;
-      console.log('plannedOrActual forecast', { plannedHours, actualHours, forecast });
       return forecast;
     }
 
     // 進捗率が0の場合は予定工数をそのまま返す TODO: 実績が入っていても申告進捗が0%だったらprogressRateは0%になる
     if (progressRate <= 0) {
-      console.log('plannedHours because progressRate is 0', plannedHours);
       return plannedHours;
     }
 
     // 残り工数を計算
     const remainingWork = (100 - progressRate) / 100;
 
-    console.log('methos is ', method);
     switch (method) {
       case 'conservative':
         // 保守的：実績ベースの推定（実績工数 / 進捗率 * 100）
@@ -195,7 +173,6 @@ export class ForecastCalculationService {
 
         // 加重平均を計算して返す
         // 実績ベースの見通し * 実績の重み + (実績工数 + 残り予定工数) * 予定の重み
-        console.log(`${estimatedFromActual} * ${actualWeight} + (${actualHours} + ${remainingPlanned}) * ${plannedWeight}`);
         return estimatedFromActual * actualWeight + (actualHours + remainingPlanned) * plannedWeight;
 
       case 'optimistic':

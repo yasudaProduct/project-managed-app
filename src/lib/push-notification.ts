@@ -25,7 +25,6 @@ export class PushNotificationManager {
    * Service Workerを登録する
    */
   async registerServiceWorker(): Promise<ServiceWorkerRegistration> {
-    console.log('Registering service worker...');
     if (!('serviceWorker' in navigator)) {
       throw new Error('Service Workerはこのブラウザではサポートされていません');
     }
@@ -38,8 +37,6 @@ export class PushNotificationManager {
         updateViaCache: 'none'
       });
 
-      console.log('Service Workerが正常に登録されました:', this.registration);
-
       // Service Workerがアクティブ化されるまで待機
       const readyRegistration = await navigator.serviceWorker.ready;
       this.registration = readyRegistration;
@@ -50,7 +47,6 @@ export class PushNotificationManager {
         if (newWorker) {
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              console.log('新しいService Workerがインストールされました、再読み込みが必要です');
               // ユーザーに更新を通知するロジック
               this.notifyUpdate();
             }
@@ -117,7 +113,6 @@ export class PushNotificationManager {
       // サーバーに購読情報を送信
       await this.sendSubscriptionToServer(subscriptionData);
 
-      console.log('Push subscription successful:', subscriptionData);
       return subscriptionData;
 
     } catch (error) {
@@ -142,7 +137,6 @@ export class PushNotificationManager {
     }
 
     if (!this.registration) {
-      console.log('No service worker registration found');
       return;
     }
 
@@ -152,7 +146,6 @@ export class PushNotificationManager {
       if (subscription) {
         const success = await subscription.unsubscribe();
         if (success) {
-          console.log('Push subscription cancelled successfully');
           this.subscription = null;
 
           // サーバーに購読解除を通知
@@ -160,8 +153,6 @@ export class PushNotificationManager {
         } else {
           throw new Error('Failed to unsubscribe from push');
         }
-      } else {
-        console.log('No push subscription found');
       }
     } catch (error) {
       console.error('Unsubscribe from push failed:', error);
@@ -178,25 +169,19 @@ export class PushNotificationManager {
     permission: NotificationPermission;
   }> {
     const permission = this.getNotificationPermission();
-    console.log('getSubscriptionStatus');
-    console.log('permission', permission);
-    console.log('this.registration', this.registration);
 
     // ページ初期表示時はクラスのregistrationが未設定なことがあるため、
     // 既存のService Worker登録を取得してから購読状態を確認する
     if (!this.registration && 'serviceWorker' in navigator) {
-      console.log('Fetching existing service worker registration...');
       try {
         const existing = await navigator.serviceWorker.getRegistration('/') || await navigator.serviceWorker.ready;
         this.registration = existing ?? null;
       } catch {
         // 無視して下で未登録として扱う
-        console.log('Failed to fetch existing service worker registration');
       }
     }
 
     if (!this.registration) {
-      console.log('No service worker registration found');
       return {
         isSubscribed: false,
         subscription: null,
@@ -205,7 +190,6 @@ export class PushNotificationManager {
     }
 
     try {
-      console.log('Getting push subscription...');
       const subscription = await this.registration.pushManager.getSubscription();
 
       if (subscription) {
@@ -275,7 +259,6 @@ export class PushNotificationManager {
    * テスト通知を送信
    */
   async sendTestNotification(): Promise<void> {
-    console.log('Sending test notification');
     const permission = await this.requestNotificationPermission();
 
     if (permission !== 'granted') {
@@ -290,11 +273,7 @@ export class PushNotificationManager {
       tag: 'test-notification'
     });
 
-    console.log('Test notification sent');
-    console.log(notification);
-
     notification.onclick = () => {
-      console.log('Test notification clicked');
       notification.close();
       window.focus();
     };
@@ -335,8 +314,6 @@ export class PushNotificationManager {
         const error = await response.text();
         throw new Error(`Failed to save subscription: ${error}`);
       }
-
-      console.log('Subscription saved successfully');
     } catch (error) {
       console.error('Failed to send subscription to server:', error);
       throw error;
@@ -356,8 +333,6 @@ export class PushNotificationManager {
         const error = await response.text();
         throw new Error(`Failed to remove subscription: ${error}`);
       }
-
-      console.log('Subscription removed successfully');
     } catch (error) {
       console.error('Failed to remove subscription from server:', error);
       throw error;

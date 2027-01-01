@@ -115,7 +115,6 @@ function GeppoPageContent() {
     setLoadingFilters(true);
     try {
       const result = await getGeppoFilterOptions();
-      console.log(result.filterOptions);
 
       if (result.success) {
         setFilterOptions(result.filterOptions);
