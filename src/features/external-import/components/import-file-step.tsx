@@ -1,11 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ImportSourceOptionDto } from "@/types/external-import";
+import { IMPORT_SETTINGS_PATH } from "../utils/target-slug";
 
 /** Select の値。送信元を選ばない「標準形式どおり」は id が null のため、別の値で表す */
 const STANDARD_VALUE = "standard";
@@ -48,6 +50,13 @@ export function ImportFileStep({ sources, isUploading, onSelectFile }: Props) {
           </SelectContent>
         </Select>
         {selected?.description && <p className="text-sm text-muted-foreground">{selected.description}</p>}
+        <p className="text-sm text-muted-foreground">
+          送信元の追加や、ファイルの読み替え方（マッピング）の変更は、
+          <Link href={IMPORT_SETTINGS_PATH} className="underline">
+            インポート設定
+          </Link>
+          で行います。
+        </p>
       </div>
 
       <div

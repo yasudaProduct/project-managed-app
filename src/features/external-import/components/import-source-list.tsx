@@ -1,0 +1,142 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { IMPORT_TARGET_LABELS, ImportTargets, type ImportSourceListItemDto, type ImportTarget } from "@/types/external-import";
+import { formatDate } from "@/utils/date-util";
+import { deleteImportSource } from "../actions/import-settings-actions";
+import { mappingEditorPath } from "../utils/target-slug";
+import { ImportSourceFormDialog } from "./import-source-form-dialog";
+
+const TARGETS = Object.values(ImportTargets) as ImportTarget[];
+
+type Props = { sources: ImportSourceListItemDto[] };
+
+/** 送信元の一覧。送信元 × 対象ごとに、マッピングの設定へ進む */
+export function ImportSourceList({ sources }: Props) {
+  const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editing, setEditing] = useState<ImportSourceListItemDto | null>(null);
+  const [deleting, setDeleting] = useState<ImportSourceListItemDto | null>(null);
+
+  const openForm = (source: ImportSourceListItemDto | null) => {
+    setEditing(source);
+    setIsFormOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (!deleting) return;
+    const target = deleting;
+    startTransition(async () => {
+      const result = await deleteImportSource(target.id);
+      if (result.success) toast({ title: `送信元「${target.name}」を削除しました` });
+      else toast({ title: "送信元を削除できません", description: result.error, variant: "destructive" });
+      setDeleting(null);
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button onClick={() => openForm(null)}>
+          <Plus className="mr-1 h-4 w-4" />
+          送信元を追加
+        </Button>
+      </div>
+
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>送信元</TableHead>
+              {TARGETS.map((target) => (
+                <TableHead key={target}>{IMPORT_TARGET_LABELS[target]}のマッピング</TableHead>
+              ))}
+              <TableHead className="w-28" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sources.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={TARGETS.length + 2} className="py-8 text-center text-muted-foreground">
+                  送信元がありません。「送信元を追加」から登録してください。
+                </TableCell>
+              </TableRow>
+            )}
+            {sources.map((source) => (
+              <TableRow key={source.id}>
+                <TableCell>
+                  <div className="font-medium">{source.name}</div>
+                  {source.description && <div className="text-sm text-muted-foreground">{source.description}</div>}
+                </TableCell>
+                {TARGETS.map((target) => {
+                  const mapping = source.mappings.find((item) => item.target === target);
+                  return (
+                    <TableCell key={target}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button asChild size="sm" variant={mapping ? "outline" : "secondary"}>
+                          <Link href={mappingEditorPath(source.id, target)}>{mapping ? "編集" : "設定する"}</Link>
+                        </Button>
+                        <span className="text-xs text-muted-foreground">
+                          {mapping
+                            ? `設定済み（${formatDate(new Date(mapping.updatedAt), "YYYY/MM/DD")}${
+                                mapping.updatedByName ? ` ${mapping.updatedByName}` : ""
+                              }）`
+                            : "未設定"}
+                        </span>
+                      </div>
+                    </TableCell>
+                  );
+                })}
+                <TableCell>
+                  <div className="flex justify-end gap-1">
+                    <Button size="icon" variant="ghost" aria-label={`${source.name} を変更`} onClick={() => openForm(source)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" aria-label={`${source.name} を削除`} onClick={() => setDeleting(source)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <ImportSourceFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} source={editing} />
+
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>送信元「{deleting?.name}」を削除しますか？</AlertDialogTitle>
+            <AlertDialogDescription>
+              この送信元のマッピングも削除されます。これまでに取り込んだデータは消えません。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>キャンセル</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={isPending}>
+              削除する
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

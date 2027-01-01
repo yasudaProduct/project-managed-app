@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   BarChart3,
+  Cable,
   Calendar,
   FolderKanban,
   Gauge,
@@ -141,6 +142,13 @@ export function SideMenu() {
             >
               <RefreshCcw className="h-4 w-4" />
               インポートジョブ
+            </Link>
+            <Link
+              href="/settings/import-sources"
+              className="flex items-center gap-2 hover:bg-accent hover:text-accent-foreground px-2 py-1 rounded-md transition-colors"
+            >
+              <Cable className="h-4 w-4" />
+              インポート設定
             </Link>
             <Link
               href="/settings/system"
