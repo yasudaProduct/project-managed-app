@@ -698,5 +698,109 @@ describe('EVM 運用フロー結合テスト', () => {
       });
       expect(rolled).toHaveLength(0);
     });
+
+    // ------------------------------------------------------------------
+    // 以下は、取り込みの載せ替え（docs/plans/import-standard-format-and-mapping.md）の前後で
+    // 結果が変わらないことを確かめるテスト
+    // ------------------------------------------------------------------
+
+    describe('対象WBSの指定', () => {
+      let otherWbsId = 0;
+      const otherWbsName = `${localIds.wbsName}-OTHER`;
+      const findJuly = (wbsId: number) =>
+        global.prisma.workRecord.findMany({
+          where: {
+            userId: localIds.user1Id,
+            wbsId,
+            date: { gte: new Date('2025-07-01T00:00:00Z'), lte: new Date('2025-07-31T00:00:00Z') },
+          },
+          orderBy: { date: 'asc' },
+        });
+
+      beforeAll(async () => {
+        const otherWbs = await global.prisma.wbs.create({
+          data: { name: otherWbsName, projectId: testIds.projectId },
+        });
+        otherWbsId = otherWbs.id;
+      });
+
+      afterAll(async () => {
+        await global.prisma.workRecord.deleteMany({ where: { wbsId: otherWbsId } });
+        await global.prisma.wbs.delete({ where: { id: otherWbsId } });
+      });
+
+      it('対象WBSを指定すると、そのWBSの行だけを取り込み、ほかのWBSの実績には触れない', async () => {
+        // ほかのWBSに、すでに取り込んである7月の実績
+        await global.prisma.workRecord.create({
+          data: { userId: localIds.user1Id, wbsId: otherWbsId, date: new Date('2025-07-01T00:00:00Z'), hours_worked: 4 },
+        });
+        geppoRows = [
+          makeGeppoRow({ GEPPO_YYYYMM: '202507', WBS_NO: 'E3-0001', day01: 2 }),
+          makeGeppoRow({ GEPPO_YYYYMM: '202507', ROW_NO: 2, PROJECT_ID: otherWbsName, day02: 5 }),
+        ];
+
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          targetProjectNames: [localIds.wbsName],
+          updateMode: 'replace',
+          dryRun: false,
+        });
+
+        expect(result.createdCount).toBe(1);
+        expect(result.deletedCount).toBe(0);
+        expect((await findJuly(testIds.wbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-01', 2],
+        ]);
+        // ほかのWBSは、元の実績（7/1 4h）のまま。月報の 7/2 5h は取り込まれない
+        expect((await findJuly(otherWbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-01', 4],
+        ]);
+      });
+
+      it('対象WBSを指定しないと、月報に載っているWBSすべてを置き換える', async () => {
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          updateMode: 'replace',
+          dryRun: false,
+        });
+
+        // 対象WBSの 7/1 2h と、ほかのWBSの 7/1 4h が消え、月報の内容になる
+        expect(result.deletedCount).toBe(2);
+        expect(result.createdCount).toBe(2);
+        expect((await findJuly(testIds.wbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-01', 2],
+        ]);
+        expect((await findJuly(otherWbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-02', 5],
+        ]);
+      });
+
+      it('対象WBSを指定しない取り込みを繰り返しても、実績は増えない', async () => {
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          updateMode: 'replace',
+          dryRun: false,
+        });
+
+        expect(result.deletedCount).toBe(2);
+        expect(result.createdCount).toBe(2);
+        expect(await findJuly(testIds.wbsId)).toHaveLength(1);
+        expect(await findJuly(otherWbsId)).toHaveLength(1);
+      });
+
+      it('ドライランでは、件数だけを返し、何も書き込まない', async () => {
+        geppoRows = [makeGeppoRow({ GEPPO_YYYYMM: '202507', WBS_NO: 'E3-0001', day01: 2, day03: 6 })];
+
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          updateMode: 'replace',
+          dryRun: true,
+        });
+
+        expect(result.createdCount).toBe(2);
+        expect(result.deletedCount).toBe(0);
+        expect(await findJuly(testIds.wbsId)).toHaveLength(1);
+      });
+    });
   });
 });
