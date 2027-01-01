@@ -926,6 +926,10 @@ model ImportSource {
   name        String   @unique
   description String?
   builtinKey  String?  @unique // 当システムが使う送信元の印（GEPPO_MYSQL: 月報のデータベースからの取り込み）。削除できない
+  // API トークン。トークンそのものは保存せず、SHA-256 のハッシュだけを持つ
+  tokenHash     String?   @unique
+  tokenIssuedAt DateTime? @db.Timestamptz
+  tokenIssuedBy String?
   createdAt   DateTime @default(now()) @db.Timestamptz
   updatedAt   DateTime @updatedAt @db.Timestamptz
 

@@ -221,6 +221,8 @@ export interface ImportSourceListItemDto {
   description: string | null;
   /** 当システムが使う送信元（月報のデータベースからの取り込み）。削除できない */
   isBuiltin: boolean;
+  /** API トークンを発行した日時と人。発行していなければ null */
+  token: { issuedAt: string; issuedByName: string | null } | null;
   mappings: { target: ImportTarget; updatedAt: string; updatedByName: string | null }[];
 }
 
@@ -282,3 +284,15 @@ export interface KeyTargetDto {
   id: string;
   name: string;
 }
+
+/** API で受け取ったファイルの処理の結果 */
+export type ImportSubmissionResult =
+  /** 検証に通り、取り込みのジョブを作った */
+  | { status: 'accepted'; jobId: string; preview: ImportPreviewDto }
+  /** 検証だけを行った（dryRun）。何も書き込んでいない */
+  | { status: 'validated'; preview: ImportPreviewDto }
+  /** 取り込めない。何も書き込んでいない。ファイルを読めなかったときは preview が null */
+  | { status: 'rejected'; reason: string; preview: ImportPreviewDto | null };
+
+/** 月報のデータベース（MySQL）からの取り込みで使う送信元の印（ImportSource.builtinKey） */
+export const GEPPO_MYSQL_SOURCE_KEY = 'GEPPO_MYSQL';

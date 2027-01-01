@@ -22,6 +22,7 @@ import { formatDate } from "@/utils/date-util";
 import { deleteImportSource } from "../actions/import-settings-actions";
 import { keyMappingsPath, mappingEditorPath } from "../utils/target-slug";
 import { ImportSourceFormDialog } from "./import-source-form-dialog";
+import { ImportSourceTokenDialog } from "./import-source-token-dialog";
 
 const TARGETS = Object.values(ImportTargets) as ImportTarget[];
 
@@ -34,6 +35,8 @@ export function ImportSourceList({ sources }: Props) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<ImportSourceListItemDto | null>(null);
   const [deleting, setDeleting] = useState<ImportSourceListItemDto | null>(null);
+  // 一覧が更新されたら、開いているダイアログにも新しい内容を出すため、ID で持つ
+  const [tokenSourceId, setTokenSourceId] = useState<number | null>(null);
 
   const openForm = (source: ImportSourceListItemDto | null) => {
     setEditing(source);
@@ -69,13 +72,14 @@ export function ImportSourceList({ sources }: Props) {
                 <TableHead key={target}>{IMPORT_TARGET_LABELS[target]}のマッピング</TableHead>
               ))}
               <TableHead>キーの対応表</TableHead>
+              <TableHead>API トークン</TableHead>
               <TableHead className="w-28" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {sources.length === 0 && (
               <TableRow>
-                <TableCell colSpan={TARGETS.length + 3} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={TARGETS.length + 4} className="py-8 text-center text-muted-foreground">
                   送信元がありません。「送信元を追加」から登録してください。
                 </TableCell>
               </TableRow>
@@ -118,6 +122,16 @@ export function ImportSourceList({ sources }: Props) {
                   </Button>
                 </TableCell>
                 <TableCell>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="outline" aria-label={`${source.name} の API トークン`} onClick={() => setTokenSourceId(source.id)}>
+                      管理
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      {source.token ? `発行済み（${formatDate(new Date(source.token.issuedAt), "YYYY/MM/DD")}）` : "未発行"}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button size="icon" variant="ghost" aria-label={`${source.name} を変更`} onClick={() => openForm(source)}>
                       <Pencil className="h-4 w-4" />
@@ -136,6 +150,7 @@ export function ImportSourceList({ sources }: Props) {
       </div>
 
       <ImportSourceFormDialog open={isFormOpen} onOpenChange={setIsFormOpen} source={editing} />
+      <ImportSourceTokenDialog source={sources.find((source) => source.id === tokenSourceId) ?? null} onClose={() => setTokenSourceId(null)} />
 
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>

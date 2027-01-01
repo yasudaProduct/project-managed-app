@@ -432,6 +432,9 @@ erDiagram
   String name UK
   String description "nullable"
   String builtinKey UK "nullable"
+  String tokenHash UK "nullable"
+  DateTime tokenIssuedAt "nullable"
+  String tokenIssuedBy "nullable"
   DateTime createdAt
   DateTime updatedAt
 }
@@ -1024,6 +1027,9 @@ erDiagram
   - `name`: 
   - `description`: 
   - `builtinKey`: 
+  - `tokenHash`: 
+  - `tokenIssuedAt`: 
+  - `tokenIssuedBy`: 
   - `createdAt`: 
   - `updatedAt`: 
 

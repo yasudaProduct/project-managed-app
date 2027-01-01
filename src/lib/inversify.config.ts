@@ -134,6 +134,7 @@ import { PrismaClient } from '@prisma/client';
 import { KeyResolver, type IKeyResolver } from '@/applications/external-import/key-resolver';
 import { ScheduleImportService, type IScheduleImportService } from '@/applications/external-import/schedule-import-service';
 import { WorkRecordImportService, type IWorkRecordImportService } from '@/applications/external-import/work-record-import-service';
+import { ImportSourceTokenService, type IImportSourceTokenService } from '@/applications/external-import/import-source-token-service';
 import { ImportUploadProcessor, type IImportUploadProcessor } from '@/applications/external-import/import-upload-processor';
 import { ExternalImportApplicationService, type IExternalImportApplicationService } from '@/applications/external-import/external-import-application-service';
 import { ImportSettingsApplicationService, type IImportSettingsApplicationService } from '@/applications/external-import/import-settings-application-service';
@@ -293,6 +294,7 @@ container.bind<IStandingWorkApplicationService>(SYMBOL.IStandingWorkApplicationS
 container.bind<IKeyResolver>(SYMBOL.IKeyResolver).to(KeyResolver).inSingletonScope();
 container.bind<IScheduleImportService>(SYMBOL.IScheduleImportService).to(ScheduleImportService).inSingletonScope();
 container.bind<IWorkRecordImportService>(SYMBOL.IWorkRecordImportService).to(WorkRecordImportService).inSingletonScope();
+container.bind<IImportSourceTokenService>(SYMBOL.IImportSourceTokenService).to(ImportSourceTokenService).inSingletonScope();
 container.bind<IImportUploadProcessor>(SYMBOL.IImportUploadProcessor).to(ImportUploadProcessor).inSingletonScope();
 container.bind<IExternalImportApplicationService>(SYMBOL.IExternalImportApplicationService).to(ExternalImportApplicationService).inSingletonScope();
 container.bind<IImportSettingsApplicationService>(SYMBOL.IImportSettingsApplicationService).to(ImportSettingsApplicationService).inSingletonScope();

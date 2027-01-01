@@ -141,6 +141,7 @@ export const SYMBOL = {
     IKeyResolver: Symbol.for('IKeyResolver'),
     IScheduleImportService: Symbol.for('IScheduleImportService'),
     IWorkRecordImportService: Symbol.for('IWorkRecordImportService'),
+    IImportSourceTokenService: Symbol.for('IImportSourceTokenService'),
     IImportUploadProcessor: Symbol.for('IImportUploadProcessor'),
     IExternalImportApplicationService: Symbol.for('IExternalImportApplicationService'),
     IImportSettingsApplicationService: Symbol.for('IImportSettingsApplicationService'),

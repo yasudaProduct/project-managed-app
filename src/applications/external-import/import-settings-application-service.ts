@@ -69,6 +69,12 @@ export class ImportSettingsApplicationService implements IImportSettingsApplicat
       name: source.name,
       description: source.description,
       isBuiltin: Boolean(source.builtinKey),
+      token: source.token
+        ? {
+          issuedAt: source.token.issuedAt.toISOString(),
+          issuedByName: source.token.issuedBy ? userNameById.get(source.token.issuedBy) ?? null : null,
+        }
+        : null,
       mappings: source.mappings.map((mapping) => ({
         target: mapping.target,
         updatedAt: mapping.updatedAt.toISOString(),

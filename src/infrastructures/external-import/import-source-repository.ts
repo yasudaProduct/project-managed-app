@@ -31,7 +31,11 @@ export class ImportSourceRepository implements IImportSourceRepository {
       orderBy: { id: 'asc' },
       include: { mappingProfiles: { select: { target: true, updatedAt: true, updatedBy: true }, orderBy: { target: 'asc' } } },
     });
-    return rows.map((row) => ({ ...toDomain(row), mappings: row.mappingProfiles }));
+    return rows.map((row) => ({
+      ...toDomain(row),
+      mappings: row.mappingProfiles,
+      token: row.tokenHash && row.tokenIssuedAt ? { issuedAt: row.tokenIssuedAt, issuedBy: row.tokenIssuedBy } : null,
+    }));
   }
 
   async findByName(name: string): Promise<ImportSource | null> {
@@ -42,6 +46,20 @@ export class ImportSourceRepository implements IImportSourceRepository {
   async findByBuiltinKey(builtinKey: string): Promise<ImportSource | null> {
     const row = await this.prisma.importSource.findUnique({ where: { builtinKey } });
     return row ? toDomain(row) : null;
+  }
+
+  async findByTokenHash(tokenHash: string): Promise<ImportSource | null> {
+    const row = await this.prisma.importSource.findUnique({ where: { tokenHash } });
+    return row ? toDomain(row) : null;
+  }
+
+  async saveToken(id: number, token: { hash: string; issuedBy: string | null } | null): Promise<void> {
+    await this.prisma.importSource.update({
+      where: { id },
+      data: token
+        ? { tokenHash: token.hash, tokenIssuedAt: new Date(), tokenIssuedBy: token.issuedBy }
+        : { tokenHash: null, tokenIssuedAt: null, tokenIssuedBy: null },
+    });
   }
 
   async create(input: { name: string; description: string | null }): Promise<ImportSource> {

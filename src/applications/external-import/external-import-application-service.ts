@@ -12,6 +12,7 @@ import type {
   ImportPeriod,
   ImportPreviewDto,
   ImportSourceOptionDto,
+  ImportSubmissionResult,
   ImportTarget,
 } from '@/types/external-import';
 import type { ImportJobType } from '@/types/import-job';
@@ -45,6 +46,18 @@ export interface IExternalImportApplicationService {
     digest: string;
     userId: string | null;
   }): Promise<ActionResult<{ jobId: string }>>;
+  /**
+   * API で受け取ったファイルを、確認を挟まずに処理する。
+   * 検証に通ればそのまま取り込みのジョブを作り、通らなければ何も書き込まない。dryRun なら検証だけを行う
+   */
+  submit(input: {
+    target: ImportTarget;
+    sourceId: number;
+    fileName: string;
+    content: Uint8Array;
+    period: ImportPeriod;
+    dryRun: boolean;
+  }): Promise<ImportSubmissionResult>;
   getExecutionStatus(jobId: string): Promise<ImportExecutionStatusDto | null>;
   /** 取り込まずにやめるとき、受け取ったファイルを消す */
   discard(uploadId: string): Promise<void>;
@@ -53,7 +66,7 @@ export interface IExternalImportApplicationService {
 /** 取り込めない理由として利用者に返すエラー。それ以外の障害はそのまま伝える */
 const RULE_ERRORS = [ImportRuleError];
 
-/** 外部からの取り込みの、画面向けの窓口 */
+/** 外部からの取り込みの、画面と API 向けの窓口 */
 @injectable()
 export class ExternalImportApplicationService implements IExternalImportApplicationService {
   constructor(
@@ -94,12 +107,43 @@ export class ExternalImportApplicationService implements IExternalImportApplicat
     return toActionResult(RULE_ERRORS, () => this.createJob(input));
   }
 
+  async submit(input: {
+    target: ImportTarget;
+    sourceId: number;
+    fileName: string;
+    content: Uint8Array;
+    period: ImportPeriod;
+    dryRun: boolean;
+  }): Promise<ImportSubmissionResult> {
+    let preview: ImportPreviewDto;
+    try {
+      preview = await this.storeAndPreview({ ...input, userId: null });
+    } catch (error) {
+      if (error instanceof ImportRuleError) return { status: 'rejected', reason: error.message, preview: null };
+      throw error;
+    }
+
+    if (!preview.canExecute) {
+      await this.uploadRepository.delete(preview.uploadId);
+      return { status: 'rejected', reason: preview.blockReason ?? '取り込めません', preview };
+    }
+    if (input.dryRun) {
+      await this.uploadRepository.delete(preview.uploadId);
+      return { status: 'validated', preview };
+    }
+
+    const job = await this.importJobService.createJob(this.jobOptionsOf(preview, input.period, { via: 'api' }));
+    return { status: 'accepted', jobId: job.id, preview };
+  }
+
   private async storeAndPreview(input: {
     target: ImportTarget;
     sourceId: number | null;
     fileName: string;
     content: Uint8Array;
     userId: string | null;
+    /** 省くと、ファイルの日付の範囲を期間にする */
+    period?: ImportPeriod;
   }): Promise<ImportPreviewDto> {
     if (input.content.byteLength === 0) throw new ImportRuleError('ファイルが空です');
     if (input.content.byteLength > IMPORT_UPLOAD_MAX_BYTES) {
@@ -119,7 +163,7 @@ export class ExternalImportApplicationService implements IExternalImportApplicat
     });
 
     try {
-      return await this.processor.preview(upload.id);
+      return await (input.period ? this.processor.preview(upload.id, input.period) : this.processor.preview(upload.id));
     } catch (error) {
       // 読めなかったファイルは保管しない
       await this.uploadRepository.delete(upload.id);
@@ -140,24 +184,30 @@ export class ExternalImportApplicationService implements IExternalImportApplicat
     }
     if (!preview.canExecute) throw new ImportRuleError(preview.blockReason ?? '取り込めません');
 
-    const type = JOB_TYPE_BY_TARGET[preview.target];
-
     const job = await this.importJobService.createJob({
-      type,
-      // 作業実績は、取り込む WBS の名前を対象に残す。データの鮮度で、その WBS を最後に取り込んだ日時として示す
-      ...(preview.workRecord ? { targetProjectIds: preview.workRecord.targetWbsNames } : {}),
-      options: {
-        uploadId: input.uploadId,
-        from: input.period.from,
-        to: input.period.to,
-        digest: input.digest,
-        sourceId: preview.sourceId,
-        sourceName: preview.sourceName,
-        fileName: preview.fileName,
-      },
+      ...this.jobOptionsOf(preview, input.period),
       ...(input.userId ? { createdBy: input.userId } : {}),
     });
     return { jobId: job.id };
+  }
+
+  /** 確認した計画を取り込む、ジョブの内容 */
+  private jobOptionsOf(preview: ImportPreviewDto, period: ImportPeriod, extraOptions: Record<string, unknown> = {}) {
+    return {
+      type: JOB_TYPE_BY_TARGET[preview.target],
+      // 作業実績は、取り込む WBS の名前を対象に残す。データの鮮度で、その WBS を最後に取り込んだ日時として示す
+      ...(preview.workRecord ? { targetProjectIds: preview.workRecord.targetWbsNames } : {}),
+      options: {
+        uploadId: preview.uploadId,
+        from: period.from,
+        to: period.to,
+        digest: preview.digest,
+        sourceId: preview.sourceId,
+        sourceName: preview.sourceName,
+        fileName: preview.fileName,
+        ...extraOptions,
+      },
+    };
   }
 
   async discard(uploadId: string): Promise<void> {
