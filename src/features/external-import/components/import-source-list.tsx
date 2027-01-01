@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
@@ -82,7 +83,14 @@ export function ImportSourceList({ sources }: Props) {
             {sources.map((source) => (
               <TableRow key={source.id}>
                 <TableCell>
-                  <div className="font-medium">{source.name}</div>
+                  <div className="flex flex-wrap items-center gap-2 font-medium">
+                    {source.name}
+                    {source.isBuiltin && (
+                      <Badge variant="outline" className="font-normal text-muted-foreground">
+                        月報のデータベースからの取り込みで使用
+                      </Badge>
+                    )}
+                  </div>
                   {source.description && <div className="text-sm text-muted-foreground">{source.description}</div>}
                 </TableCell>
                 {TARGETS.map((target) => {
@@ -114,9 +122,11 @@ export function ImportSourceList({ sources }: Props) {
                     <Button size="icon" variant="ghost" aria-label={`${source.name} を変更`} onClick={() => openForm(source)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" aria-label={`${source.name} を削除`} onClick={() => setDeleting(source)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {!source.isBuiltin && (
+                      <Button size="icon" variant="ghost" aria-label={`${source.name} を削除`} onClick={() => setDeleting(source)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

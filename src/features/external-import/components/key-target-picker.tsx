@@ -13,10 +13,12 @@ type Props = Omit<ComponentPropsWithoutRef<"button">, "value" | "onSelect"> & {
   value: string;
   onSelect: (id: string) => void;
   isLoading?: boolean;
+  /** 選ぶものの呼び名（例: 利用者、WBS） */
+  noun?: string;
 };
 
 /** 対応づける先の選択。名前とIDで絞り込める */
-export function KeyTargetPicker({ targets, value, onSelect, isLoading, className, ...buttonProps }: Props) {
+export function KeyTargetPicker({ targets, value, onSelect, isLoading, noun = "利用者", className, ...buttonProps }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const selected = targets.find((target) => target.id === value);
 
@@ -31,7 +33,7 @@ export function KeyTargetPicker({ targets, value, onSelect, isLoading, className
           className={cn("w-full justify-between font-normal", !selected && "text-muted-foreground", className)}
           {...buttonProps}
         >
-          <span className="truncate">{selected ? `${selected.name}（${selected.id}）` : "利用者を選ぶ"}</span>
+          <span className="truncate">{selected ? `${selected.name}（${selected.id}）` : `${noun}を選ぶ`}</span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -39,7 +41,7 @@ export function KeyTargetPicker({ targets, value, onSelect, isLoading, className
         <Command>
           <CommandInput placeholder="名前・IDで検索" />
           <CommandList>
-            <CommandEmpty>{isLoading ? "読み込んでいます…" : "該当する利用者がいません。"}</CommandEmpty>
+            <CommandEmpty>{isLoading ? "読み込んでいます…" : `該当する${noun}がありません。`}</CommandEmpty>
             <CommandGroup>
               {targets.map((target) => (
                 <CommandItem

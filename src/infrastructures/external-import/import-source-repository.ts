@@ -5,10 +5,11 @@ import type { IImportSourceRepository, ImportSourceWithMappings } from '@/applic
 import type { ImportSource } from '@/domains/external-import/import-source';
 import type { ImportTarget, MappingDefinition } from '@/types/external-import';
 
-const toDomain = (row: { id: number; name: string; description: string | null }): ImportSource => ({
+const toDomain = (row: { id: number; name: string; description: string | null; builtinKey: string | null }): ImportSource => ({
   id: row.id,
   name: row.name,
   description: row.description,
+  builtinKey: row.builtinKey,
 });
 
 @injectable()
@@ -35,6 +36,11 @@ export class ImportSourceRepository implements IImportSourceRepository {
 
   async findByName(name: string): Promise<ImportSource | null> {
     const row = await this.prisma.importSource.findUnique({ where: { name } });
+    return row ? toDomain(row) : null;
+  }
+
+  async findByBuiltinKey(builtinKey: string): Promise<ImportSource | null> {
+    const row = await this.prisma.importSource.findUnique({ where: { builtinKey } });
     return row ? toDomain(row) : null;
   }
 

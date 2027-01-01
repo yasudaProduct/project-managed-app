@@ -55,12 +55,6 @@ import { WorkRecordApplicationService } from "@/applications/work-record/work-re
 // Geppo Import関連
 import type { IGeppoImportApplicationService } from "@/applications/geppo-import/geppo-import-application-service";
 import { GeppoImportApplicationService } from "@/applications/geppo-import/geppo-import-application-service";
-import type { IProjectMappingService } from "@/applications/geppo-import/iproject-mapping-service";
-import { ProjectMappingService } from "@/infrastructures/geppo-import/project-mapping-service";
-import type { IUserMappingService } from "@/applications/geppo-import/iuser-mapping-service";
-import { UserMappingService } from "@/infrastructures/geppo-import/user-mapping-service";
-import type { ITaskMappingService } from "@/applications/geppo-import/itask-mapping-service";
-import { TaskMappingService } from "@/infrastructures/geppo-import/task-mapping-service";
 
 // Task Dependency関連
 import type { ITaskDependencyRepository } from "@/applications/task-dependency/itask-dependency-repository";
@@ -139,6 +133,7 @@ import { GetEstimationAccuracyQuery } from "@/applications/estimation-accuracy/g
 import { PrismaClient } from '@prisma/client';
 import { KeyResolver, type IKeyResolver } from '@/applications/external-import/key-resolver';
 import { ScheduleImportService, type IScheduleImportService } from '@/applications/external-import/schedule-import-service';
+import { WorkRecordImportService, type IWorkRecordImportService } from '@/applications/external-import/work-record-import-service';
 import { ImportUploadProcessor, type IImportUploadProcessor } from '@/applications/external-import/import-upload-processor';
 import { ExternalImportApplicationService, type IExternalImportApplicationService } from '@/applications/external-import/external-import-application-service';
 import { ImportSettingsApplicationService, type IImportSettingsApplicationService } from '@/applications/external-import/import-settings-application-service';
@@ -292,14 +287,12 @@ container.bind<IStandingWorkApplicationService>(SYMBOL.IStandingWorkApplicationS
 
 
 // Geppo Import関連サービス
-container.bind<IProjectMappingService>(SYMBOL.ProjectMappingService).to(ProjectMappingService).inSingletonScope();
-container.bind<IUserMappingService>(SYMBOL.UserMappingService).to(UserMappingService).inSingletonScope();
-container.bind<ITaskMappingService>(SYMBOL.TaskMappingService).to(TaskMappingService).inSingletonScope();
 
 // インフラストラクチャ
 // External Import（取り込み元に依存しないインポート）
 container.bind<IKeyResolver>(SYMBOL.IKeyResolver).to(KeyResolver).inSingletonScope();
 container.bind<IScheduleImportService>(SYMBOL.IScheduleImportService).to(ScheduleImportService).inSingletonScope();
+container.bind<IWorkRecordImportService>(SYMBOL.IWorkRecordImportService).to(WorkRecordImportService).inSingletonScope();
 container.bind<IImportUploadProcessor>(SYMBOL.IImportUploadProcessor).to(ImportUploadProcessor).inSingletonScope();
 container.bind<IExternalImportApplicationService>(SYMBOL.IExternalImportApplicationService).to(ExternalImportApplicationService).inSingletonScope();
 container.bind<IImportSettingsApplicationService>(SYMBOL.IImportSettingsApplicationService).to(ImportSettingsApplicationService).inSingletonScope();

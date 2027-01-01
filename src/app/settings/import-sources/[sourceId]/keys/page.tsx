@@ -21,7 +21,7 @@ export default async function KeyMappingsPage({ params }: { params: Promise<{ so
         </Link>
         <h1 className="mt-1 text-2xl font-bold">{page.source.name} ／ キーの対応表</h1>
         <p className="mt-2 text-gray-500">
-          この送信元のファイルに出てくる利用者キーを、当システムの利用者に対応づけます。ここにないキーは、同じユーザーIDの利用者に対応づけます。
+          この送信元のデータに出てくるキーを、当システムのデータに対応づけます。ここにないキーは、利用者キーは同じユーザーIDの利用者に、プロジェクトキーは同じ名前の WBS に対応づけます。
         </p>
       </div>
       <KeyMappingList sourceId={page.source.id} mappings={page.mappings} />

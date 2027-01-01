@@ -3,6 +3,7 @@ import { SYMBOL } from '@/types/symbol';
 import type { ActionResult } from '@/types/action-result';
 import { toActionResult } from '@/applications/shared/to-action-result';
 import type { IUserRepository } from '@/applications/user/iuser-repository';
+import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
 import { ImportRuleError } from '@/domains/external-import/import-rule-error';
 import type { ExternalKeyKind, ExternalKeyMappingDto, KeyTargetDto } from '@/types/external-import';
 import type { IExternalKeyMappingRepository } from './iexternal-key-mapping-repository';
@@ -39,7 +40,8 @@ export class KeyMappingApplicationService implements IKeyMappingApplicationServi
   constructor(
     @inject(SYMBOL.IExternalKeyMappingRepository) private readonly keyMappingRepository: IExternalKeyMappingRepository,
     @inject(SYMBOL.IImportSourceRepository) private readonly sourceRepository: IImportSourceRepository,
-    @inject(SYMBOL.IUserRepository) private readonly userRepository: IUserRepository
+    @inject(SYMBOL.IUserRepository) private readonly userRepository: IUserRepository,
+    @inject(SYMBOL.IWbsRepository) private readonly wbsRepository: IWbsRepository
   ) { }
 
   async findSource(sourceId: number): Promise<{ id: number; name: string } | null> {
@@ -48,8 +50,12 @@ export class KeyMappingApplicationService implements IKeyMappingApplicationServi
   }
 
   async list(sourceId: number): Promise<ExternalKeyMappingDto[]> {
-    const [mappings, userNames] = await Promise.all([this.keyMappingRepository.findBySource(sourceId), this.userNameById()]);
-    const targetNames: Record<ExternalKeyKind, Map<string, string>> = { USER: userNames, PROJECT: new Map() };
+    const [mappings, userNames, wbsNames] = await Promise.all([
+      this.keyMappingRepository.findBySource(sourceId),
+      this.userNameById(),
+      this.wbsNameById(),
+    ]);
+    const targetNames: Record<ExternalKeyKind, Map<string, string>> = { USER: userNames, PROJECT: wbsNames };
 
     return mappings.map((mapping) => ({
       id: mapping.id,
@@ -63,8 +69,8 @@ export class KeyMappingApplicationService implements IKeyMappingApplicationServi
   }
 
   async listTargets(kind: ExternalKeyKind): Promise<KeyTargetDto[]> {
-    if (kind !== 'USER') return [];
-    return [...(await this.userNameById())].map(([id, name]) => ({ id, name }));
+    const names = kind === 'USER' ? await this.userNameById() : await this.wbsNameById();
+    return [...names].map(([id, name]) => ({ id, name }));
   }
 
   async save(input: SaveKeyMappingInput): Promise<ActionResult<void>> {
@@ -75,8 +81,12 @@ export class KeyMappingApplicationService implements IKeyMappingApplicationServi
         throw new ImportRuleError(`外部のキーは ${EXTERNAL_KEY_MAX_LENGTH} 文字以内で入力してください`);
       }
       if (!(await this.sourceRepository.findById(input.sourceId))) throw new ImportRuleError('送信元が見つかりません');
-      if (input.kind !== 'USER') throw new ImportRuleError('この種類のキーの対応は、登録できません');
-      if (!(await this.userNameById()).has(input.internalId)) throw new ImportRuleError('対応づける先の利用者が見つかりません');
+      if (input.kind === 'USER' && !(await this.userNameById()).has(input.internalId)) {
+        throw new ImportRuleError('対応づける先の利用者が見つかりません');
+      }
+      if (input.kind === 'PROJECT' && !(await this.wbsNameById()).has(input.internalId)) {
+        throw new ImportRuleError('対応づける先の WBS が見つかりません');
+      }
 
       await this.keyMappingRepository.save({
         sourceId: input.sourceId,
@@ -94,6 +104,12 @@ export class KeyMappingApplicationService implements IKeyMappingApplicationServi
       if (!mapping || mapping.sourceId !== sourceId) throw new ImportRuleError('キーの対応が見つかりません');
       await this.keyMappingRepository.delete(id);
     });
+  }
+
+  /** WBS のID（文字列）→ 名前 */
+  private async wbsNameById(): Promise<Map<string, string>> {
+    const wbsList = await this.wbsRepository.findAll();
+    return new Map(wbsList.filter((wbs) => wbs.id !== undefined).map((wbs) => [String(wbs.id), wbs.name]));
   }
 
   private async userNameById(): Promise<Map<string, string>> {

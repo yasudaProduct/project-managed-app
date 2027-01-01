@@ -40,6 +40,14 @@ export class ImportScope {
   }
 }
 
+/** 期間を、先頭の月の初日〜最後の月の末日に広げる（月単位のデータの置き換えに使う） */
+export function expandToMonths(range: { from: string; to: string }): { from: string; to: string } {
+  const [toYear, toMonth] = range.to.split('-').map(Number);
+  // 翌月0日 = その月の末日
+  const lastDay = new Date(Date.UTC(toYear, toMonth, 0)).getUTCDate();
+  return { from: `${range.from.slice(0, 7)}-01`, to: `${range.to.slice(0, 7)}-${String(lastDay).padStart(2, '0')}` };
+}
+
 /** YYYY-MM-DD の日付の最小と最大。期間の初期値に使う */
 export function dateRangeOf(dates: string[]): { from: string; to: string } | null {
   if (dates.length === 0) return null;

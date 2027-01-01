@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { saveKeyMapping } from "../actions/key-mapping-actions";
-import { useUserKeyTargets } from "../hooks/use-key-targets";
+import { useKeyTargets } from "../hooks/use-key-targets";
 import { KeyTargetPicker } from "./key-target-picker";
 
 type Props = {
@@ -24,7 +24,7 @@ export function KeyMappingDialog({ sourceId, sourceName, externalKey, onClose, o
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [userId, setUserId] = useState("");
-  const { data: targets = [], isLoading } = useUserKeyTargets(externalKey !== null);
+  const { data: targets = [], isLoading } = useKeyTargets("USER", externalKey !== null);
 
   const close = () => {
     setUserId("");

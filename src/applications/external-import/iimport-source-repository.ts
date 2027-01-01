@@ -11,6 +11,8 @@ export interface IImportSourceRepository {
   findAllWithMappings(): Promise<ImportSourceWithMappings[]>;
   findById(id: number): Promise<ImportSource | null>;
   findByName(name: string): Promise<ImportSource | null>;
+  /** 当システムが使う送信元（GEPPO_MYSQL_SOURCE_KEY など） */
+  findByBuiltinKey(builtinKey: string): Promise<ImportSource | null>;
   /** その対象のマッピングを持つ送信元 */
   findByTarget(target: ImportTarget): Promise<ImportSource[]>;
   create(input: { name: string; description: string | null }): Promise<ImportSource>;

@@ -924,6 +924,7 @@ model ImportSource {
   id          Int      @id @default(autoincrement())
   name        String   @unique
   description String?
+  builtinKey  String?  @unique // 当システムが使う送信元の印（GEPPO_MYSQL: 月報のデータベースからの取り込み）。削除できない
   createdAt   DateTime @default(now()) @db.Timestamptz
   updatedAt   DateTime @updatedAt @db.Timestamptz
 

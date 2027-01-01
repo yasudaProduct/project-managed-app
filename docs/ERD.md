@@ -431,6 +431,7 @@ erDiagram
   Int id PK
   String name UK
   String description "nullable"
+  String builtinKey UK "nullable"
   DateTime createdAt
   DateTime updatedAt
 }
@@ -1022,6 +1023,7 @@ erDiagram
   - `id`: 
   - `name`: 
   - `description`: 
+  - `builtinKey`: 
   - `createdAt`: 
   - `updatedAt`: 
 

@@ -19,33 +19,54 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import type { ExternalKeyMappingDto } from "@/types/external-import";
+import type { ExternalKeyKind, ExternalKeyMappingDto } from "@/types/external-import";
 import { formatDate } from "@/utils/date-util";
 import { deleteKeyMapping, saveKeyMapping } from "../actions/key-mapping-actions";
-import { useUserKeyTargets } from "../hooks/use-key-targets";
+import { useKeyTargets } from "../hooks/use-key-targets";
 import { keyMappingFormSchema, type KeyMappingFormValues } from "../schemas";
 import { KeyTargetPicker } from "./key-target-picker";
 
-type Props = {
+/** キーの種類ごとの呼び名 */
+const KIND_TEXT: Record<ExternalKeyKind, { title: string; keyLabel: string; targetLabel: string; noun: string; placeholder: string; fallback: string }> = {
+  USER: {
+    title: "利用者キー",
+    keyLabel: "外部の利用者キー",
+    targetLabel: "当システムの利用者",
+    noun: "利用者",
+    placeholder: "例: E-1001",
+    fallback: "登録した対応はありません。利用者キーがユーザーIDと同じなら、登録しなくても対応づきます。",
+  },
+  PROJECT: {
+    title: "プロジェクトキー",
+    keyLabel: "外部のプロジェクトキー",
+    targetLabel: "当システムの WBS",
+    noun: "WBS",
+    placeholder: "例: PJ-2027-001",
+    fallback: "登録した対応はありません。プロジェクトキーが WBS の名前と同じなら、登録しなくても対応づきます。",
+  },
+};
+
+type SectionProps = {
   sourceId: number;
+  kind: ExternalKeyKind;
   mappings: ExternalKeyMappingDto[];
 };
 
-/** 送信元のキーの対応表（利用者キー → 当システムの利用者）の一覧・登録・削除 */
-export function KeyMappingList({ sourceId, mappings }: Props) {
+/** 1種類のキーの対応の一覧・登録・削除 */
+function KeyMappingSection({ sourceId, kind, mappings }: SectionProps) {
+  const text = KIND_TEXT[kind];
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [deleting, setDeleting] = useState<ExternalKeyMappingDto | null>(null);
-  const { data: targets = [], isLoading } = useUserKeyTargets();
+  const { data: targets = [], isLoading } = useKeyTargets(kind);
   const form = useForm<KeyMappingFormValues>({
     resolver: zodResolver(keyMappingFormSchema),
     defaultValues: { externalKey: "", internalId: "" },
   });
-  const userMappings = mappings.filter((mapping) => mapping.kind === "USER");
 
   const onSubmit = (values: KeyMappingFormValues) => {
     startTransition(async () => {
-      const result = await saveKeyMapping({ sourceId, kind: "USER", ...values });
+      const result = await saveKeyMapping({ sourceId, kind, ...values });
       if (!result.success) {
         toast({ title: "対応を登録できません", description: result.error, variant: "destructive" });
         return;
@@ -67,19 +88,21 @@ export function KeyMappingList({ sourceId, mappings }: Props) {
   };
 
   return (
-    <div className="space-y-6">
+    <section className="space-y-3" aria-label={text.title}>
+      <h2 className="text-lg font-semibold">
+        {text.title} → {text.noun}
+      </h2>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="rounded-lg border p-4">
-          <div className="mb-3 font-medium">対応を登録する</div>
           <div className="grid items-start gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <FormField
               control={form.control}
               name="externalKey"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>外部の利用者キー</FormLabel>
+                  <FormLabel>{text.keyLabel}</FormLabel>
                   <FormControl>
-                    <Input placeholder="例: E-1001" {...field} />
+                    <Input placeholder={text.placeholder} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -90,9 +113,9 @@ export function KeyMappingList({ sourceId, mappings }: Props) {
               name="internalId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>当システムの利用者</FormLabel>
+                  <FormLabel>{text.targetLabel}</FormLabel>
                   <FormControl>
-                    <KeyTargetPicker targets={targets} value={field.value} onSelect={field.onChange} isLoading={isLoading} />
+                    <KeyTargetPicker targets={targets} value={field.value} onSelect={field.onChange} isLoading={isLoading} noun={text.noun} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -110,31 +133,33 @@ export function KeyMappingList({ sourceId, mappings }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>外部の利用者キー</TableHead>
-              <TableHead>当システムの利用者</TableHead>
+              <TableHead>{text.keyLabel}</TableHead>
+              <TableHead>{text.targetLabel}</TableHead>
               <TableHead>更新</TableHead>
               <TableHead className="w-16" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {userMappings.length === 0 && (
+            {mappings.length === 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                  登録した対応はありません。利用者キーがユーザーIDと同じなら、登録しなくても対応づきます。
+                <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                  {text.fallback}
                 </TableCell>
               </TableRow>
             )}
-            {userMappings.map((mapping) => (
+            {mappings.map((mapping) => (
               <TableRow key={mapping.id}>
                 <TableCell className="font-mono">{mapping.externalKey}</TableCell>
                 <TableCell>
                   {mapping.internalName ? (
                     <>
                       {mapping.internalName}
-                      <span className="ml-2 font-mono text-xs text-muted-foreground">{mapping.internalId}</span>
+                      {kind === "USER" && <span className="ml-2 font-mono text-xs text-muted-foreground">{mapping.internalId}</span>}
                     </>
                   ) : (
-                    <span className="text-destructive">利用者が見つかりません（{mapping.internalId}）</span>
+                    <span className="text-destructive">
+                      {text.noun}が見つかりません（{mapping.internalId}）
+                    </span>
                   )}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
@@ -168,6 +193,22 @@ export function KeyMappingList({ sourceId, mappings }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </section>
+  );
+}
+
+type Props = {
+  sourceId: number;
+  mappings: ExternalKeyMappingDto[];
+};
+
+/** 送信元のキーの対応表（利用者キー → 利用者、プロジェクトキー → WBS） */
+export function KeyMappingList({ sourceId, mappings }: Props) {
+  return (
+    <div className="space-y-10">
+      {(["USER", "PROJECT"] as const).map((kind) => (
+        <KeyMappingSection key={kind} sourceId={sourceId} kind={kind} mappings={mappings.filter((mapping) => mapping.kind === kind)} />
+      ))}
     </div>
   );
 }

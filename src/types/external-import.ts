@@ -137,7 +137,7 @@ export interface ImportPlanSummary {
   deleteCount: number;
   /** 期間の外のため取り込まない行数 */
   outOfPeriodCount: number;
-  /** 利用者が対応づかないため取り込まない行 */
+  /** 利用者が対応づかない行（スケジュールは取り込まない。作業実績は、取り込みを中止する） */
   unmatchedUsers: UnmatchedKeyDto[];
   unmatchedRowCount: number;
   /** 読めない値（先頭の一部） */
@@ -150,6 +150,24 @@ export interface ImportPlanSummary {
   canExecute: boolean;
   /** 取り込めない理由 */
   blockReason: string | null;
+  /** 作業実績の取り込みだけにある内容 */
+  workRecord?: WorkRecordPlanDetail;
+}
+
+/** 作業実績の取り込みの計画の、WBS・タスクに関する内容 */
+export interface WorkRecordPlanDetail {
+  /** 置き換えの対象になる WBS の名前 */
+  targetWbsNames: string[];
+  /** WBS に対応しないため取り込まない行（キーが空の行は key が ''） */
+  unmatchedProjects: UnmatchedKeyDto[];
+  unmatchedProjectRowCount: number;
+  /** 対象に指定した WBS ではないため取り込まない行数 */
+  outOfTargetRowCount: number;
+  /** タスクが見つからず、WBS にだけ紐づける行（key は「WBS名 / タスクキー」） */
+  unmatchedTasks: UnmatchedKeyDto[];
+  unmatchedTaskRowCount: number;
+  /** 0時間のため登録しない行数 */
+  zeroHourRowCount: number;
 }
 
 export interface ImportPreviewDto extends ImportPlanSummary {
@@ -199,6 +217,8 @@ export interface ImportSourceListItemDto {
   id: number;
   name: string;
   description: string | null;
+  /** 当システムが使う送信元（月報のデータベースからの取り込み）。削除できない */
+  isBuiltin: boolean;
   mappings: { target: ImportTarget; updatedAt: string; updatedByName: string | null }[];
 }
 

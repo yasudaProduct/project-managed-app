@@ -87,8 +87,8 @@ export const readSampleFileSchema = z.object({
     .optional(),
 });
 
-/** キーの対応表で、画面から登録できるキーの種類 */
-export const keyMappingKindSchema = z.enum(["USER"]);
+/** キーの対応表で扱うキーの種類（USER: 利用者キー → 利用者、PROJECT: プロジェクトキー → WBS） */
+export const keyMappingKindSchema = z.enum(["USER", "PROJECT"]);
 
 /** キーの対応（外部のキー → 対応づける先） */
 export const keyMappingFormSchema = z.object({

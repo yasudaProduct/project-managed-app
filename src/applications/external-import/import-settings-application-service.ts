@@ -4,6 +4,7 @@ import type { ActionResult } from '@/types/action-result';
 import { toActionResult } from '@/applications/shared/to-action-result';
 import type { IUserRepository } from '@/applications/user/iuser-repository';
 import { ImportRuleError } from '@/domains/external-import/import-rule-error';
+import type { ImportSource } from '@/domains/external-import/import-source';
 import { IMPORT_UPLOAD_MAX_BYTES } from '@/domains/external-import/import-upload';
 import { MappingProfile } from '@/domains/external-import/mapping-profile';
 import { getStandardFields } from '@/domains/external-import/standard-format';
@@ -67,6 +68,7 @@ export class ImportSettingsApplicationService implements IImportSettingsApplicat
       id: source.id,
       name: source.name,
       description: source.description,
+      isBuiltin: Boolean(source.builtinKey),
       mappings: source.mappings.map((mapping) => ({
         target: mapping.target,
         updatedAt: mapping.updatedAt.toISOString(),
@@ -92,7 +94,10 @@ export class ImportSettingsApplicationService implements IImportSettingsApplicat
 
   async deleteSource(id: number): Promise<ActionResult<void>> {
     return toActionResult(RULE_ERRORS, async () => {
-      await this.findSourceOrThrow(id);
+      const source = await this.findSourceOrThrow(id);
+      if (source.builtinKey) {
+        throw new ImportRuleError('この送信元は、月報のデータベースからの取り込みで使うため、削除できません');
+      }
       await this.sourceRepository.delete(id);
     });
   }
@@ -168,8 +173,10 @@ export class ImportSettingsApplicationService implements IImportSettingsApplicat
     });
   }
 
-  private async findSourceOrThrow(id: number): Promise<void> {
-    if (!(await this.sourceRepository.findById(id))) throw new ImportRuleError('送信元が見つかりません');
+  private async findSourceOrThrow(id: number): Promise<ImportSource> {
+    const source = await this.sourceRepository.findById(id);
+    if (!source) throw new ImportRuleError('送信元が見つかりません');
+    return source;
   }
 
   /** 名前を整え、他の送信元と重ならないことを確かめる */

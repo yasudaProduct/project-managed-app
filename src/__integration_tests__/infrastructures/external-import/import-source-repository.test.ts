@@ -28,7 +28,7 @@ describe('ImportSourceRepository Integration Tests', () => {
     expect(await repository.findByName(`${NAME_PREFIX}a`)).toEqual(created);
 
     await repository.update(created.id, { name: `${NAME_PREFIX}b`, description: null });
-    expect(await repository.findById(created.id)).toEqual({ id: created.id, name: `${NAME_PREFIX}b`, description: null });
+    expect(await repository.findById(created.id)).toEqual({ id: created.id, name: `${NAME_PREFIX}b`, description: null, builtinKey: null });
 
     await repository.delete(created.id);
     expect(await repository.findById(created.id)).toBeNull();

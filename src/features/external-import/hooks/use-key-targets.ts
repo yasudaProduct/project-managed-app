@@ -2,15 +2,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getKeyTargets } from "../actions/key-mapping-actions";
-import type { KeyTargetDto } from "@/types/external-import";
+import type { ExternalKeyKind, KeyTargetDto } from "@/types/external-import";
 
-/** 利用者キーを対応づける先の候補（当システムの利用者） */
-export function useUserKeyTargets(enabled = true) {
+/** キーを対応づける先の候補（利用者キーは当システムの利用者、プロジェクトキーは WBS） */
+export function useKeyTargets(kind: ExternalKeyKind, enabled = true) {
   return useQuery({
-    queryKey: ["external-import", "key-targets", "USER"],
+    queryKey: ["external-import", "key-targets", kind],
     enabled,
     queryFn: async (): Promise<KeyTargetDto[]> => {
-      const result = await getKeyTargets("USER");
+      const result = await getKeyTargets(kind);
       if (!result.success) throw new Error(result.error);
       return result.data;
     },

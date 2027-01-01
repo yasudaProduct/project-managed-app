@@ -358,7 +358,6 @@ export class ImportJobApplicationService implements IImportJobApplicationService
     const result = await this.geppoImportService.executeImport({
       targetMonth: job.targetMonth,
       targetProjectNames: job.targetProjectIds,
-      updateMode: 'replace',
       dryRun: (job.options.dryRun as boolean) || false,
     })
 

@@ -6,10 +6,8 @@ import { WbsSyncApplicationService } from '@/applications/wbs-sync/wbs-sync-appl
 import { GeppoImportApplicationService } from '@/applications/geppo-import/geppo-import-application-service';
 import type { IExcelWbsRepository } from '@/applications/wbs-sync/iexcel-wbs-repository';
 import type { IGeppoRepository } from '@/applications/geppo/igeppo-repository';
-import type { IWorkRecordApplicationService } from '@/applications/work-record/work-record-application-service';
-import type { IProjectMappingService } from '@/applications/geppo-import/iproject-mapping-service';
-import type { IUserMappingService } from '@/applications/geppo-import/iuser-mapping-service';
-import type { ITaskMappingService } from '@/applications/geppo-import/itask-mapping-service';
+import type { IWorkRecordImportService } from '@/applications/external-import/work-record-import-service';
+import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository';
 import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
 import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
 import type { IPhaseRepository } from '@/applications/phase/iphase-repository';
@@ -166,10 +164,9 @@ describe('EVM 運用フロー結合テスト', () => {
     };
     geppoImportService = new GeppoImportApplicationService(
       geppoStub,
-      container.get<IWorkRecordApplicationService>(SYMBOL.IWorkRecordApplicationService),
-      container.get<IProjectMappingService>(SYMBOL.ProjectMappingService),
-      container.get<IUserMappingService>(SYMBOL.UserMappingService),
-      container.get<ITaskMappingService>(SYMBOL.TaskMappingService),
+      container.get<IWorkRecordImportService>(SYMBOL.IWorkRecordImportService),
+      container.get<IImportSourceRepository>(SYMBOL.IImportSourceRepository),
+      container.get<IWbsRepository>(SYMBOL.IWbsRepository),
     );
   });
 
@@ -517,7 +514,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-08',
-        updateMode: 'replace',
         dryRun: false,
       });
       expect(result.errorCount).toBe(0);
@@ -544,7 +540,6 @@ describe('EVM 運用フロー結合テスト', () => {
     it('同月を再取込してもACが二重計上されない（replaceの冪等性・正常系）', async () => {
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-08',
-        updateMode: 'replace',
         dryRun: false,
       });
       expect(result.deletedCount).toBe(2);
@@ -570,7 +565,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-10',
-        updateMode: 'replace',
         dryRun: false,
       });
       expect(result.createdCount).toBe(1);
@@ -613,7 +607,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       await geppoImportService.executeImport({
         targetMonth: '2025-06',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -636,7 +629,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       await geppoImportService.executeImport({
         targetMonth: '2025-09',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -646,7 +638,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-09',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -673,13 +664,11 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result1 = await geppoImportService.executeImport({
         targetMonth: '2025-11',
-        updateMode: 'replace',
         dryRun: false,
       });
       // 再取込（運用ではよくある）
       const result2 = await geppoImportService.executeImport({
         targetMonth: '2025-11',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -742,7 +731,6 @@ describe('EVM 運用フロー結合テスト', () => {
         const result = await geppoImportService.executeImport({
           targetMonth: '2025-07',
           targetProjectNames: [localIds.wbsName],
-          updateMode: 'replace',
           dryRun: false,
         });
 
@@ -760,7 +748,6 @@ describe('EVM 運用フロー結合テスト', () => {
       it('対象WBSを指定しないと、月報に載っているWBSすべてを置き換える', async () => {
         const result = await geppoImportService.executeImport({
           targetMonth: '2025-07',
-          updateMode: 'replace',
           dryRun: false,
         });
 
@@ -778,7 +765,6 @@ describe('EVM 運用フロー結合テスト', () => {
       it('対象WBSを指定しない取り込みを繰り返しても、実績は増えない', async () => {
         const result = await geppoImportService.executeImport({
           targetMonth: '2025-07',
-          updateMode: 'replace',
           dryRun: false,
         });
 
@@ -795,8 +781,8 @@ describe('EVM 運用フロー結合テスト', () => {
           makeGeppoRow({ GEPPO_YYYYMM: '202512', ROW_NO: 3, PROJECT_ID: undefined, day03: 5 }),
         ];
 
-        const first = await geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false });
-        const second = await geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false });
+        const first = await geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false });
+        const second = await geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false });
 
         expect(first.createdCount).toBe(1);
         expect(second.deletedCount).toBe(1);
@@ -812,7 +798,7 @@ describe('EVM 運用フロー結合テスト', () => {
         geppoRows = [makeGeppoRow({ MEMBER_ID: 'evmops-member', GEPPO_YYYYMM: '202512', WBS_NO: 'E3-0001', day10: 2 })];
 
         await expect(
-          geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false })
+          geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false })
         ).rejects.toThrow('evmops-member');
 
         const source = await global.prisma.importSource.findFirstOrThrow({ where: { builtinKey: 'GEPPO_MYSQL' } });
@@ -820,7 +806,7 @@ describe('EVM 運用フロー結合テスト', () => {
           data: { sourceId: source.id, kind: 'USER', externalKey: 'evmops-member', internalId: localIds.user1Id },
         });
         try {
-          const result = await geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false });
+          const result = await geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false });
 
           expect(result.createdCount).toBe(1);
           const record = await global.prisma.workRecord.findFirstOrThrow({
@@ -837,7 +823,6 @@ describe('EVM 運用フロー結合テスト', () => {
 
         const result = await geppoImportService.executeImport({
           targetMonth: '2025-07',
-          updateMode: 'replace',
           dryRun: true,
         });
 

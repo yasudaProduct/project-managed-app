@@ -46,9 +46,6 @@ export const SYMBOL = {
 
     // Geppo Import
     IGeppoImportApplicationService: Symbol.for('IGeppoImportApplicationService'),
-    ProjectMappingService: Symbol.for('ProjectMappingService'),
-    UserMappingService: Symbol.for('UserMappingService'),
-    TaskMappingService: Symbol.for('TaskMappingService'),
 
     // WBS Sync
     IExcelWbsRepository: Symbol.for('IExcelWbsRepository'),
@@ -143,6 +140,7 @@ export const SYMBOL = {
     // External Import（取り込み元に依存しないインポート）
     IKeyResolver: Symbol.for('IKeyResolver'),
     IScheduleImportService: Symbol.for('IScheduleImportService'),
+    IWorkRecordImportService: Symbol.for('IWorkRecordImportService'),
     IImportUploadProcessor: Symbol.for('IImportUploadProcessor'),
     IExternalImportApplicationService: Symbol.for('IExternalImportApplicationService'),
     IImportSettingsApplicationService: Symbol.for('IImportSettingsApplicationService'),
