@@ -130,7 +130,7 @@ describe('ImportJobRepository Integration Tests', () => {
   describe('findLastCompletedActualsImport - 月報の最終取り込み', () => {
     /** 指定した日時に終わったジョブを作る */
     const createFinishedJob = async (
-      options: { type?: 'WBS' | 'GEPPO'; targetProjectIds?: string[]; targetMonth?: string; status?: 'COMPLETED' | 'FAILED'; options?: Record<string, unknown> },
+      options: { type?: 'WBS' | 'GEPPO' | 'WORK_RECORD' | 'SCHEDULE'; targetProjectIds?: string[]; targetMonth?: string; status?: 'COMPLETED' | 'FAILED'; options?: Record<string, unknown> },
       completedAt: string
     ): Promise<void> => {
       const { status = 'COMPLETED', type = 'GEPPO', ...rest } = options;
@@ -153,6 +153,23 @@ describe('ImportJobRepository Integration Tests', () => {
 
       expect(job?.completedAt).toEqual(new Date('2026-11-02T00:00:00.000Z'));
       expect(job?.targetMonth).toBe('2026-11');
+    });
+
+    it('ファイルからの作業実績の取り込みも、その WBS を取り込んだものとして数える', async () => {
+      await createFinishedJob({ targetProjectIds: ['WBS-A'], targetMonth: '2026-10' }, '2026-11-01T00:00:00.000Z');
+      await createFinishedJob(
+        { type: 'WORK_RECORD', targetProjectIds: ['WBS-A', 'WBS-B'], options: { uploadId: 'up1', from: '2026-10-01', to: '2026-10-31' } },
+        '2026-11-02T00:00:00.000Z'
+      );
+      // 対象外：他の WBS の作業実績・スケジュールの取り込み
+      await createFinishedJob({ type: 'WORK_RECORD', targetProjectIds: ['WBS-B'] }, '2026-11-03T00:00:00.000Z');
+      await createFinishedJob({ type: 'SCHEDULE' }, '2026-11-04T00:00:00.000Z');
+
+      const job = await repository.findLastCompletedActualsImport('WBS-A');
+
+      expect(job?.type).toBe('WORK_RECORD');
+      expect(job?.completedAt).toEqual(new Date('2026-11-02T00:00:00.000Z'));
+      expect(job?.options).toMatchObject({ from: '2026-10-01', to: '2026-10-31' });
     });
 
     it('対象を指定していないジョブは、すべてのWBSを取り込んだものとして数える', async () => {

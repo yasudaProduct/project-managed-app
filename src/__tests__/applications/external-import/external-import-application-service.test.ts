@@ -124,6 +124,29 @@ describe('ExternalImportApplicationService', () => {
       expect(result).toEqual({ success: true, data: { jobId: 'job1' } });
     });
 
+    it('作業実績は、取り込む WBS の名前をジョブの対象に残す（データの鮮度で、その WBS の最後の取り込みとして示すため）', async () => {
+      processor.preview.mockResolvedValue(
+        preview({
+          target: 'WORK_RECORD',
+          sourceName: '勤怠システム',
+          fileName: 'work.csv',
+          workRecord: {
+            targetWbsNames: ['基幹刷新2027', '保守'], unmatchedProjects: [], unmatchedProjectRowCount: 0, outOfTargetRowCount: 0,
+            unmatchedTasks: [], unmatchedTaskRowCount: 0, zeroHourRowCount: 0,
+          },
+        })
+      );
+
+      await service.requestExecution(input);
+
+      expect(importJobService.createJob).toHaveBeenCalledWith({
+        type: 'WORK_RECORD',
+        targetProjectIds: ['基幹刷新2027', '保守'],
+        options: { uploadId: 'up1', from: '2027-01-06', to: '2027-01-08', digest, sourceId: 7, sourceName: '勤怠システム', fileName: 'work.csv' },
+        createdBy: 'u1',
+      });
+    });
+
     it('プレビューの後に内容が変わっていたら、ジョブを作らない', async () => {
       processor.preview.mockResolvedValue(preview({ digest: 'b'.repeat(64) }));
 
@@ -162,6 +185,12 @@ describe('ExternalImportApplicationService', () => {
       importJobService.getJob.mockResolvedValue({ id: 'job1', type: 'SCHEDULE', status: 'COMPLETED', result: { createdCount: 3 } } as never);
 
       expect(await service.getExecutionStatus('job1')).toEqual({ jobId: 'job1', status: 'COMPLETED', result: { createdCount: 3 }, errorMessage: null });
+    });
+
+    it('作業実績の取り込みのジョブも返す', async () => {
+      importJobService.getJob.mockResolvedValue({ id: 'job3', type: 'WORK_RECORD', status: 'RUNNING' } as never);
+
+      expect(await service.getExecutionStatus('job3')).toEqual({ jobId: 'job3', status: 'RUNNING', result: null, errorMessage: null });
     });
 
     it('失敗したジョブの理由を返す', async () => {

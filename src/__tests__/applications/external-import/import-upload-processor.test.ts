@@ -3,7 +3,8 @@ import type { IImportUploadRepository } from '@/applications/external-import/iim
 import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository';
 import type { ITabularFileParser } from '@/applications/external-import/itabular-file-parser';
 import type { IScheduleImportService, ScheduleImportPlan } from '@/applications/external-import/schedule-import-service';
-import type { ImportPlanSummary, MappingDefinition, TabularData } from '@/types/external-import';
+import type { IWorkRecordImportService, WorkRecordImportPlan } from '@/applications/external-import/work-record-import-service';
+import type { ImportPlanSummary, MappingDefinition, TabularData, WorkRecordPlanDetail } from '@/types/external-import';
 
 const definition: MappingDefinition = {
   readOptions: { delimiter: 'tab', encoding: 'sjis', headerRow: 1 },
@@ -47,11 +48,28 @@ const plan = (overrides: Partial<ImportPlanSummary> = {}): ScheduleImportPlan =>
   schedules: [{ userId: 'A0012', date: new Date('2027-01-06T00:00:00.000Z'), startTime: '', endTime: '', title: '定例会議', location: '', description: '' }],
 });
 
+const workRecordDetail: WorkRecordPlanDetail = {
+  targetWbsNames: ['基幹刷新2027'],
+  unmatchedProjects: [{ key: '社内業務', rowCount: 2 }],
+  unmatchedProjectRowCount: 2,
+  outOfTargetRowCount: 0,
+  unmatchedTasks: [{ key: '基幹刷新2027 / T-99', rowCount: 1 }],
+  unmatchedTaskRowCount: 1,
+  zeroHourRowCount: 0,
+};
+
+const workRecordPlan = (overrides: Partial<ImportPlanSummary> = {}): WorkRecordImportPlan => ({
+  summary: summary({ usersMode: 'IN_FILE', workRecord: workRecordDetail, ...overrides }),
+  scope: { from: new Date('2027-01-06T00:00:00.000Z'), to: new Date('2027-01-06T00:00:00.000Z'), userIds: ['A0012'], wbsIds: [10] },
+  workRecords: [{ userId: 'A0012', wbsId: 10, taskId: null, date: new Date('2027-01-06T00:00:00.000Z'), hours: 7.5 }],
+});
+
 describe('ImportUploadProcessor', () => {
   let uploadRepository: jest.Mocked<IImportUploadRepository>;
   let sourceRepository: jest.Mocked<Pick<IImportSourceRepository, 'findById' | 'findMappingDefinition'>>;
   let parser: jest.Mocked<ITabularFileParser>;
   let scheduleImportService: jest.Mocked<IScheduleImportService>;
+  let workRecordImportService: jest.Mocked<IWorkRecordImportService>;
   let processor: ImportUploadProcessor;
 
   const content = new Uint8Array([1, 2, 3]);
@@ -76,11 +94,16 @@ describe('ImportUploadProcessor', () => {
       plan: jest.fn().mockImplementation(async () => plan()),
       execute: jest.fn().mockResolvedValue({ deletedCount: 3, createdCount: 1 }),
     };
+    workRecordImportService = {
+      plan: jest.fn().mockImplementation(async () => workRecordPlan()),
+      execute: jest.fn().mockResolvedValue({ deletedCount: 5, createdCount: 1 }),
+    };
     processor = new ImportUploadProcessor(
       uploadRepository,
       sourceRepository as unknown as IImportSourceRepository,
       parser,
-      scheduleImportService
+      scheduleImportService,
+      workRecordImportService
     );
   });
 
@@ -180,6 +203,86 @@ describe('ImportUploadProcessor', () => {
       await processor.execute('up1', { from: '2027-01-06', to: '2027-01-06' });
 
       expect(scheduleImportService.execute).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('作業実績のファイル', () => {
+    beforeEach(() => {
+      uploadRepository.findById.mockResolvedValue({
+        id: 'up3', target: 'WORK_RECORD', sourceId: null, fileName: 'work.csv', content, contentHash: 'h', createdBy: 'u1',
+        createdAt: new Date('2027-01-01T00:00:00.000Z'), consumedAt: null,
+      });
+      parser.parse.mockReturnValue({
+        columns: ['userKey', 'date', 'projectKey', 'taskKey', 'hours'],
+        rows: [['A0012', '2027-01-06', '基幹刷新2027', 'T-1', '7.5']],
+        lineNumbers: [2],
+      });
+    });
+
+    it('標準形式の行にして、作業実績の取り込みの計画を立てる', async () => {
+      const preview = await processor.preview('up3', { from: '2027-01-06', to: '2027-01-06' });
+
+      expect(workRecordImportService.plan).toHaveBeenCalledWith({
+        records: [
+          { rowNumber: 2, values: { userKey: 'A0012', date: '2027-01-06', projectKey: '基幹刷新2027', taskKey: 'T-1', hours: '7.5' }, errors: [] },
+        ],
+        sourceId: null,
+        usersMode: 'IN_FILE',
+        period: { from: '2027-01-06', to: '2027-01-06' },
+      });
+      expect(scheduleImportService.plan).not.toHaveBeenCalled();
+      expect(preview).toMatchObject({ uploadId: 'up3', target: 'WORK_RECORD', sourceName: '標準形式どおり', workRecord: workRecordDetail });
+    });
+
+    it('送信元のマッピングは、作業実績のものを使う', async () => {
+      uploadRepository.findById.mockResolvedValue({
+        id: 'up3', target: 'WORK_RECORD', sourceId: 7, fileName: 'work.csv', content, contentHash: 'h', createdBy: 'u1',
+        createdAt: new Date('2027-01-01T00:00:00.000Z'), consumedAt: null,
+      });
+      sourceRepository.findMappingDefinition.mockResolvedValue({
+        readOptions: { delimiter: 'comma', encoding: 'utf8', headerRow: 1 },
+        scopeUsers: 'ALL',
+        columns: {
+          userKey: { kind: 'column', column: 'userKey' },
+          date: { kind: 'column', column: 'date', format: 'ymd_hyphen' },
+          projectKey: { kind: 'fixed', value: 'PJ-1' },
+          hours: { kind: 'column', column: 'hours', format: 'hour' },
+        },
+      });
+
+      await processor.preview('up3');
+
+      expect(sourceRepository.findMappingDefinition).toHaveBeenCalledWith(7, 'WORK_RECORD');
+      expect(workRecordImportService.plan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sourceId: 7,
+          usersMode: 'ALL',
+          records: [expect.objectContaining({ values: { userKey: 'A0012', date: '2027-01-06', projectKey: 'PJ-1', taskKey: '', hours: '7.5' } })],
+        })
+      );
+    });
+
+    it('書き込む内容か置き換える範囲が変われば、ダイジェストも変わる', async () => {
+      const first = await processor.preview('up3');
+      workRecordImportService.plan.mockResolvedValue({ ...workRecordPlan(), scope: { ...workRecordPlan().scope!, wbsIds: [10, 20] } });
+      const second = await processor.preview('up3');
+      workRecordImportService.plan.mockResolvedValue({ ...workRecordPlan(), workRecords: [{ ...workRecordPlan().workRecords[0], hours: 8 }] });
+      const third = await processor.preview('up3');
+
+      expect(new Set([first.digest, second.digest, third.digest]).size).toBe(3);
+    });
+
+    it('取り込むと、範囲を置き換え、WBS に対応しなかった行などの内訳を結果に残す', async () => {
+      const preview = await processor.preview('up3');
+
+      const result = await processor.execute('up3', { from: '2027-01-06', to: '2027-01-06' }, preview.digest);
+
+      expect(workRecordImportService.execute).toHaveBeenCalledTimes(1);
+      expect(scheduleImportService.execute).not.toHaveBeenCalled();
+      expect(uploadRepository.markConsumed).toHaveBeenCalledWith('up3');
+      expect(result).toMatchObject({
+        target: 'WORK_RECORD', fileName: 'work.csv', deletedCount: 5, createdCount: 1, workRecord: workRecordDetail,
+      });
     });
   });
 });

@@ -158,6 +158,23 @@ describe('DataFreshnessApplicationService', () => {
     expect(result.lastActualsImport).toEqual({
       completedAt: '2026-10-31T00:00:00.000Z',
       targetMonth: '2026-10',
+      period: null,
+    });
+  });
+
+  it('ファイルからの取り込みが最後なら、取り込んだ期間を返す', async () => {
+    importJobRepository.findLastCompletedActualsImport.mockResolvedValue({
+      type: 'WORK_RECORD',
+      completedAt: new Date('2026-11-02T03:00:00.000Z'),
+      options: { uploadId: 'up1', from: '2026-10-01', to: '2026-10-31', digest: 'x' },
+    } as never);
+
+    const result = await service.getDataFreshness(1, { now });
+
+    expect(result.lastActualsImport).toEqual({
+      completedAt: '2026-11-02T03:00:00.000Z',
+      targetMonth: null,
+      period: { from: '2026-10-01', to: '2026-10-31' },
     });
   });
 
