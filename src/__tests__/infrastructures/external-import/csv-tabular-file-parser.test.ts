@@ -92,4 +92,20 @@ describe('CsvTabularFileParser', () => {
       '見出しに同じ名前の列があります: a'
     );
   });
+
+  describe('detectReadOptions（見本のファイルから読み方を推定する）', () => {
+    it('UTF-8 として読めるカンマ区切りのファイル', () => {
+      expect(parser.detectReadOptions(utf8('社員番号,日付\nA0012,2027-01-06\n'))).toEqual({ delimiter: 'comma', encoding: 'utf8', headerRow: 1 });
+    });
+
+    it('UTF-8 として読めないファイルは Shift_JIS、タブの多い見出しはタブ区切りにする', () => {
+      const bytes = Uint8Array.from([0x8c, 0xc2, 0x90, 0x6c, 0xba, 0xb0, 0xc4, 0xde, 0x09, 0x8e, 0x81, 0x96, 0xbc, 0x0d, 0x0a]);
+
+      expect(parser.detectReadOptions(bytes)).toEqual({ delimiter: 'tab', encoding: 'sjis', headerRow: 1 });
+    });
+
+    it('値の中にカンマがあっても、タブの数が多ければタブ区切りにする', () => {
+      expect(parser.detectReadOptions(utf8('a\tb\tc,d\n1\t2\t3\n')).delimiter).toBe('tab');
+    });
+  });
 });

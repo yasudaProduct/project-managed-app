@@ -253,11 +253,58 @@ describe('MappingProfile', () => {
       const profile = MappingProfile.suggest('SCHEDULE', table, { delimiter: 'comma', encoding: 'utf8', headerRow: 1 });
 
       expect(profile.definition.columns).toEqual({
+        userKey: { kind: 'column', column: '社員番号' },
         date: { kind: 'column', column: '日付', format: 'ymd_slash' },
         startTime: { kind: 'column', column: '開始時刻', format: 'hm_compact' },
         title: { kind: 'column', column: '件名' },
       });
       expect(profile.definition.scopeUsers).toBe('IN_FILE');
+    });
+
+    it('よくある別の呼び名の列もつなぐ（全角・半角と前後の空白の違いは無視する）', () => {
+      const profile = MappingProfile.suggest('SCHEDULE', scheduleTable, { delimiter: 'tab', encoding: 'sjis', headerRow: 1 });
+
+      expect(profile.definition.columns).toEqual(scheduleDefinition.columns);
+    });
+
+    it('同じ列を2つの項目にはつながない', () => {
+      const table: TabularData = { columns: ['日付', '時間'], rows: [['2027-01-06', '7.5']] };
+      const profile = MappingProfile.suggest('WORK_RECORD', table, { delimiter: 'comma', encoding: 'utf8', headerRow: 1 });
+
+      expect(profile.definition.columns).toEqual({
+        date: { kind: 'column', column: '日付', format: 'ymd_hyphen' },
+        hours: { kind: 'column', column: '時間', format: 'hour' },
+      });
+    });
+  });
+
+  describe('withDetectedFormats', () => {
+    it('書式を決めていない日付・時刻・作業時間の列に、見本の値から推定した書式を入れる', () => {
+      const definition: MappingDefinition = {
+        ...scheduleDefinition,
+        columns: {
+          userKey: { kind: 'column', column: '個人ｺｰﾄﾞ' },
+          date: { kind: 'column', column: '年月日' },
+          startTime: { kind: 'column', column: '開始時間', format: 'hm_compact' },
+          location: { kind: 'constant', value: '本社' },
+        },
+      };
+      const profile = MappingProfile.create('SCHEDULE', definition).withDetectedFormats(scheduleTable);
+
+      expect(profile.definition.columns).toEqual({
+        userKey: { kind: 'column', column: '個人ｺｰﾄﾞ' },
+        date: { kind: 'column', column: '年月日', format: 'ymd_slash_dt' },
+        // 利用者が選んだ書式は変えない
+        startTime: { kind: 'column', column: '開始時間', format: 'hm_compact' },
+        location: { kind: 'constant', value: '本社' },
+      });
+    });
+
+    it('ファイルにない列の書式は、標準形式の書式にする', () => {
+      const definition: MappingDefinition = { ...scheduleDefinition, columns: { date: { kind: 'column', column: 'ない列' } } };
+      const profile = MappingProfile.create('SCHEDULE', definition).withDetectedFormats(scheduleTable);
+
+      expect(profile.definition.columns.date).toEqual({ kind: 'column', column: 'ない列', format: 'ymd_hyphen' });
     });
   });
 });
