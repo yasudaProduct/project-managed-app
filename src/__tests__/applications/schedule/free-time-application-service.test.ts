@@ -32,7 +32,8 @@ describe("FreeTimeApplicationService", () => {
       save: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
-      replaceAll: jest.fn(),
+      countInScope: jest.fn(),
+      replaceInScope: jest.fn(),
     };
 
     companyHolidayRepository = {

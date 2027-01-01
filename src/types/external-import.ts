@@ -6,6 +6,11 @@ export const ImportTargets = {
 
 export type ImportTarget = (typeof ImportTargets)[keyof typeof ImportTargets];
 
+export const IMPORT_TARGET_LABELS: Record<ImportTarget, string> = {
+  SCHEDULE: 'スケジュール',
+  WORK_RECORD: '作業実績',
+};
+
 /**
  * 取り込み範囲の対象者。
  * - IN_FILE: ファイルに載っている人だけを置き換える（載っていない人のデータには触れない）
@@ -53,6 +58,8 @@ export interface TabularData {
   columns: string[];
   /** 各行は columns と同じ並び */
   rows: string[][];
+  /** 各行の、ファイルの中の行番号（1始まり）。なければ見出しの行から数える */
+  lineNumbers?: number[];
 }
 
 /** 行の中の1つの値が読めなかったこと */
@@ -99,4 +106,90 @@ export interface StandardFieldDto {
 export interface ValueFormatDto {
   id: string;
   label: string;
+}
+
+/** 取り込み範囲の期間（両端を含む。YYYY-MM-DD） */
+export interface ImportPeriod {
+  from: string;
+  to: string;
+}
+
+/** 社内のデータに対応づかなかったキー */
+export interface UnmatchedKeyDto {
+  key: string;
+  rowCount: number;
+}
+
+/** 取り込みの計画の要約（プレビューに出す内容） */
+export interface ImportPlanSummary {
+  /** ファイルの行数（見出しを除く） */
+  totalRows: number;
+  /** ファイルの中の日付の最小〜最大（取り込みの対象になり得る行だけで数える） */
+  fileDateRange: ImportPeriod | null;
+  /** 取り込み範囲の期間。取り込める行がなく決められないときは null */
+  period: ImportPeriod | null;
+  usersMode: ScopeUsersMode;
+  /** 置き換えの対象になる、ファイルの中の利用者の数 */
+  targetUserCount: number;
+  /** 登録する件数 */
+  importCount: number;
+  /** 範囲の中にあり、置き換えで消える既存の件数 */
+  deleteCount: number;
+  /** 期間の外のため取り込まない行数 */
+  outOfPeriodCount: number;
+  /** 利用者が対応づかないため取り込まない行 */
+  unmatchedUsers: UnmatchedKeyDto[];
+  unmatchedRowCount: number;
+  /** 読めない値（先頭の一部） */
+  errors: RowError[];
+  /** 読めない値のある行数 */
+  errorCount: number;
+  sampleColumns: { key: string; label: string }[];
+  /** 登録する行の先頭の一部 */
+  sampleRows: Record<string, string>[];
+  canExecute: boolean;
+  /** 取り込めない理由 */
+  blockReason: string | null;
+}
+
+export interface ImportPreviewDto extends ImportPlanSummary {
+  uploadId: string;
+  target: ImportTarget;
+  sourceId: number | null;
+  sourceName: string;
+  fileName: string;
+  /** 計画の内容のダイジェスト。実行のときに、プレビューから変わっていないことを確かめる */
+  digest: string;
+}
+
+/** 取り込みの結果（ジョブに残す） */
+export interface ImportExecutionResult {
+  target: ImportTarget;
+  sourceId: number | null;
+  sourceName: string;
+  fileName: string;
+  period: ImportPeriod;
+  totalRows: number;
+  deletedCount: number;
+  createdCount: number;
+  outOfPeriodCount: number;
+  unmatchedRowCount: number;
+  unmatchedUsers: UnmatchedKeyDto[];
+  /** 実行したときのマッピングの内容 */
+  mapping: MappingDefinition;
+}
+
+/** 取り込むときに選ぶ送信元。id が null のものは「標準形式どおり」 */
+export interface ImportSourceOptionDto {
+  id: number | null;
+  name: string;
+  description: string | null;
+}
+
+/** 取り込みの実行の状況（画面が確認する） */
+export interface ImportExecutionStatusDto {
+  jobId: string;
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+  result: ImportExecutionResult | null;
+  errorMessage: string | null;
 }

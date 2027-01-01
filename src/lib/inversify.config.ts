@@ -137,6 +137,16 @@ import { GetEstimationAccuracyQuery } from "@/applications/estimation-accuracy/g
 
 // Prisma
 import { PrismaClient } from '@prisma/client';
+import { KeyResolver, type IKeyResolver } from '@/applications/external-import/key-resolver';
+import { ScheduleImportService, type IScheduleImportService } from '@/applications/external-import/schedule-import-service';
+import { ImportUploadProcessor, type IImportUploadProcessor } from '@/applications/external-import/import-upload-processor';
+import { ExternalImportApplicationService, type IExternalImportApplicationService } from '@/applications/external-import/external-import-application-service';
+import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository';
+import type { IImportUploadRepository } from '@/applications/external-import/iimport-upload-repository';
+import type { ITabularFileParser } from '@/applications/external-import/itabular-file-parser';
+import { ImportSourceRepository } from '@/infrastructures/external-import/import-source-repository';
+import { ImportUploadRepository } from '@/infrastructures/external-import/import-upload-repository';
+import { CsvTabularFileParser } from '@/infrastructures/external-import/csv-tabular-file-parser';
 import prisma from '@/lib/prisma/prisma';
 import { IMilestoneApplicationService, MilestoneApplicationService } from '@/applications/milestone/milestone-application-service';
 import { IMilestoneRepository } from '@/applications/milestone/imilestone-repository';
@@ -283,6 +293,15 @@ container.bind<IUserMappingService>(SYMBOL.UserMappingService).to(UserMappingSer
 container.bind<ITaskMappingService>(SYMBOL.TaskMappingService).to(TaskMappingService).inSingletonScope();
 
 // インフラストラクチャ
+// External Import（取り込み元に依存しないインポート）
+container.bind<IKeyResolver>(SYMBOL.IKeyResolver).to(KeyResolver).inSingletonScope();
+container.bind<IScheduleImportService>(SYMBOL.IScheduleImportService).to(ScheduleImportService).inSingletonScope();
+container.bind<IImportUploadProcessor>(SYMBOL.IImportUploadProcessor).to(ImportUploadProcessor).inSingletonScope();
+container.bind<IExternalImportApplicationService>(SYMBOL.IExternalImportApplicationService).to(ExternalImportApplicationService).inSingletonScope();
+container.bind<IImportSourceRepository>(SYMBOL.IImportSourceRepository).to(ImportSourceRepository).inSingletonScope();
+container.bind<IImportUploadRepository>(SYMBOL.IImportUploadRepository).to(ImportUploadRepository).inSingletonScope();
+container.bind<ITabularFileParser>(SYMBOL.ITabularFileParser).to(CsvTabularFileParser).inSingletonScope();
+
 container.bind<PrismaClient>(SYMBOL.PrismaClient).toConstantValue(prisma as unknown as PrismaClient);
 
 // ファクトリ

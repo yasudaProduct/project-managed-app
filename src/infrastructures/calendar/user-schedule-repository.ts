@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { inject, injectable } from 'inversify';
-import { IUserScheduleRepository } from '@/applications/calendar/iuser-schedule-repository';
+import type { IUserScheduleRepository, UserScheduleScope } from '@/applications/calendar/iuser-schedule-repository';
 import { UserSchedule } from '@/domains/calendar/assignee-working-calendar';
 import { SYMBOL } from '@/types/symbol';
 
@@ -124,12 +124,28 @@ export class UserScheduleRepository implements IUserScheduleRepository {
     });
   }
 
-  async replaceAll(schedules: Omit<UserSchedule, "id">[]): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      await tx.userSchedule.deleteMany({});
-      if (schedules.length === 0) return;
+  async countInScope(scope: UserScheduleScope): Promise<number> {
+    return this.prisma.userSchedule.count({ where: this.scopeWhere(scope) });
+  }
 
-      await tx.userSchedule.createMany({
+  async replaceInScope(
+    scope: UserScheduleScope,
+    schedules: Omit<UserSchedule, "id">[]
+  ): Promise<{ deletedCount: number; createdCount: number }> {
+    const userIds = scope.userIds ? new Set(scope.userIds) : null;
+    const isInScope = (schedule: Omit<UserSchedule, "id">) =>
+      schedule.date.getTime() >= scope.from.getTime() &&
+      schedule.date.getTime() <= scope.to.getTime() &&
+      (userIds === null || userIds.has(schedule.userId));
+    if (!schedules.every(isInScope)) {
+      throw new Error("範囲の外の予定は書き込めません");
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.userSchedule.deleteMany({ where: this.scopeWhere(scope) });
+      if (schedules.length === 0) return { deletedCount: deleted.count, createdCount: 0 };
+
+      const created = await tx.userSchedule.createMany({
         data: schedules.map((schedule) => ({
           userId: schedule.userId,
           date: schedule.date,
@@ -140,7 +156,15 @@ export class UserScheduleRepository implements IUserScheduleRepository {
           description: schedule.description,
         })),
       });
+      return { deletedCount: deleted.count, createdCount: created.count };
     });
+  }
+
+  private scopeWhere(scope: UserScheduleScope) {
+    return {
+      date: { gte: scope.from, lte: scope.to },
+      ...(scope.userIds ? { userId: { in: scope.userIds } } : {}),
+    };
   }
 
   private toDomain(schedule: {

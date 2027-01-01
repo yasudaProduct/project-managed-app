@@ -1,4 +1,7 @@
+import type { PrismaClient } from '@prisma/client';
 import { UserScheduleRepository } from '@/infrastructures/calendar/user-schedule-repository';
+// global.prisma は、このモジュールの読み込みで用意される
+import prisma from '@/lib/prisma/prisma';
 
 const USER_A = 'it-schedule-user-a';
 const USER_B = 'it-schedule-user-b';
@@ -18,7 +21,7 @@ describe('UserScheduleRepository Integration Tests（範囲の置き換え）', 
   };
 
   beforeAll(async () => {
-    repository = new UserScheduleRepository(global.prisma);
+    repository = new UserScheduleRepository(prisma as unknown as PrismaClient);
     for (const id of USER_IDS) {
       await global.prisma.users.upsert({
         where: { id },

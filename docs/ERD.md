@@ -427,6 +427,34 @@ erDiagram
   DateTime createdAt
   DateTime updatedAt
 }
+"import_sources" {
+  Int id PK
+  String name UK
+  String description "nullable"
+  DateTime createdAt
+  DateTime updatedAt
+}
+"import_mapping_profiles" {
+  Int id PK
+  Int sourceId FK
+  ImportTarget target
+  Json definition
+  String updatedBy "nullable"
+  DateTime createdAt
+  DateTime updatedAt
+}
+"import_uploads" {
+  String id PK
+  ImportTarget target
+  Int sourceId FK "nullable"
+  String fileName
+  Bytes content "nullable"
+  String contentHash
+  Int byteSize
+  String createdBy "nullable"
+  DateTime createdAt
+  DateTime consumedAt "nullable"
+}
 "user_sessions" }o--|| "users" : user
 "wbs" }o--|| "projects" : project
 "wbs_tag" }o--|| "wbs" : wbs
@@ -474,6 +502,8 @@ erDiagram
 "import_jobs" }o--o| "wbs" : wbs
 "import_job_progress" }o--|| "import_jobs" : job
 "wbs_import_schedules" |o--|| "wbs" : wbs
+"import_mapping_profiles" }o--|| "import_sources" : source
+"import_uploads" }o--o| "import_sources" : source
 ```
 
 ### `projects`
@@ -974,3 +1004,37 @@ erDiagram
   - `bufferProbabilityLowPct`: 
   - `createdAt`: 
   - `updatedAt`: 
+
+### `import_sources`
+
+**Properties**
+  - `id`: 
+  - `name`: 
+  - `description`: 
+  - `createdAt`: 
+  - `updatedAt`: 
+
+### `import_mapping_profiles`
+
+**Properties**
+  - `id`: 
+  - `sourceId`: 
+  - `target`: 
+  - `definition`: 
+  - `updatedBy`: 
+  - `createdAt`: 
+  - `updatedAt`: 
+
+### `import_uploads`
+
+**Properties**
+  - `id`: 
+  - `target`: 
+  - `sourceId`: 
+  - `fileName`: 
+  - `content`: 
+  - `contentHash`: 
+  - `byteSize`: 
+  - `createdBy`: 
+  - `createdAt`: 
+  - `consumedAt`: 

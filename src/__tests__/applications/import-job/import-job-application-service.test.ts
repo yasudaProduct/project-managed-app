@@ -451,7 +451,7 @@ describe('ImportJobApplicationService', () => {
       expect(importUploadProcessor.execute).toHaveBeenCalledWith('up1', { from: '2027-01-06', to: '2027-01-08' }, 'abc')
       const saved = store.get(job.id)!
       expect(saved.status).toBe('COMPLETED')
-      expect(saved.totalRecords).toBe(5)
+      expect(saved.processedRecords).toBe(5)
       expect(saved.successCount).toBe(3)
       expect(saved.result).toMatchObject({ createdCount: 3, deletedCount: 4, sourceName: 'グループウェア' })
       expect(notificationService.createNotification).toHaveBeenCalledWith(

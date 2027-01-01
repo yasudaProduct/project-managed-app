@@ -140,6 +140,15 @@ export const SYMBOL = {
     IPlanChangeRepository: Symbol.for('IPlanChangeRepository'),
     IPlanChangeApplicationService: Symbol.for('IPlanChangeApplicationService'),
 
+    // External Import（取り込み元に依存しないインポート）
+    IKeyResolver: Symbol.for('IKeyResolver'),
+    IScheduleImportService: Symbol.for('IScheduleImportService'),
+    IImportUploadProcessor: Symbol.for('IImportUploadProcessor'),
+    IExternalImportApplicationService: Symbol.for('IExternalImportApplicationService'),
+    IImportSourceRepository: Symbol.for('IImportSourceRepository'),
+    IImportUploadRepository: Symbol.for('IImportUploadRepository'),
+    ITabularFileParser: Symbol.for('ITabularFileParser'),
+
     // Infrastructure
     PrismaClient: Symbol.for('PrismaClient'),
 }

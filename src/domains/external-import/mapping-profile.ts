@@ -11,6 +11,7 @@ import type {
 } from '@/types/external-import';
 import { getStandardFields, type StandardField } from './standard-format';
 import { detectFormat, isFormattedType, isKnownFormat, parseValue, STANDARD_VALUE_FORMAT, typeName } from './value-format';
+import { ImportRuleError } from './import-rule-error';
 
 const STANDARD_READ_OPTIONS: ReadOptions = { delimiter: 'comma', encoding: 'utf8', headerRow: 1 };
 
@@ -33,14 +34,14 @@ export class MappingProfile {
   static create(target: ImportTarget, definition: MappingDefinition): MappingProfile {
     const fields = getStandardFields(target);
     if (!Number.isInteger(definition.readOptions.headerRow) || definition.readOptions.headerRow < 1) {
-      throw new Error('見出しの行は1以上で指定してください');
+      throw new ImportRuleError('見出しの行は1以上で指定してください');
     }
     for (const [key, mapping] of Object.entries(definition.columns)) {
       const field = fields.find((candidate) => candidate.key === key);
-      if (!field) throw new Error(`標準形式にない項目です: ${key}`);
+      if (!field) throw new ImportRuleError(`標準形式にない項目です: ${key}`);
       if (mapping.kind === 'column' && mapping.format !== undefined) {
         if (!isFormattedType(field.type) || !isKnownFormat(field.type, mapping.format)) {
-          throw new Error(`${field.label} では使えない書式です: ${mapping.format}`);
+          throw new ImportRuleError(`${field.label} では使えない書式です: ${mapping.format}`);
         }
       }
     }
@@ -95,15 +96,15 @@ export class MappingProfile {
   apply(table: TabularData): { records: StandardRecord[] } {
     const missingRequired = this.missingRequiredFields();
     if (missingRequired.length > 0) {
-      throw new Error(`必須の項目が対応づけられていません: ${missingRequired.map((field) => field.label).join('、')}`);
+      throw new ImportRuleError(`必須の項目が対応づけられていません: ${missingRequired.map((field) => field.label).join('、')}`);
     }
     const missingColumns = this.missingColumns(table).filter((column) => !this.isOptionalIdentityColumn(column));
     if (missingColumns.length > 0) {
-      throw new Error(`ファイルに次の列がありません: ${missingColumns.join('、')}`);
+      throw new ImportRuleError(`ファイルに次の列がありません: ${missingColumns.join('、')}`);
     }
 
     const records = table.rows.map((row, index): StandardRecord => {
-      const rowNumber = this.rowNumberOf(index);
+      const rowNumber = this.rowNumberOf(table, index);
       const values: Record<string, string> = {};
       const errors: RowError[] = [];
       for (const field of this.fields) {
@@ -133,12 +134,13 @@ export class MappingProfile {
       for (const field of this.fields) {
         cells[field.key] = this.convert(field, this.definition.columns[field.key], row, table);
       }
-      return { rowNumber: this.rowNumberOf(index), cells };
+      return { rowNumber: this.rowNumberOf(table, index), cells };
     });
   }
 
-  private rowNumberOf(index: number): number {
-    return this.definition.readOptions.headerRow + 1 + index;
+  /** ファイルの中の行番号。表が持っていればそれを使い、なければ見出しの行から数える */
+  private rowNumberOf(table: TabularData, index: number): number {
+    return table.lineNumbers?.[index] ?? this.definition.readOptions.headerRow + 1 + index;
   }
 
   /** 標準形式どおりのマッピングで、任意の項目の列か（ファイルになくてもよい） */

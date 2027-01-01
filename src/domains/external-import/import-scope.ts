@@ -1,10 +1,11 @@
 import type { ScopeUsersMode } from '@/types/external-import';
 import { parseValue } from './value-format';
+import { ImportRuleError } from './import-rule-error';
 
 /** YYYY-MM-DD（実在する日付）を、その暦の日付のUTC 0時のDateにする */
 function toUtcDate(value: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || parseValue('date', value, 'ymd_hyphen') === null) {
-    throw new Error('期間は YYYY-MM-DD 形式の実在する日付で指定してください');
+    throw new ImportRuleError('期間は YYYY-MM-DD 形式の実在する日付で指定してください');
   }
   return new Date(`${value}T00:00:00.000Z`);
 }
@@ -28,7 +29,7 @@ export class ImportScope {
     const fromDate = toUtcDate(args.from);
     const toDate = toUtcDate(args.to);
     if (fromDate.getTime() > toDate.getTime()) {
-      throw new Error('期間の開始日は終了日以前にしてください');
+      throw new ImportRuleError('期間の開始日は終了日以前にしてください');
     }
     return new ImportScope(args.from, args.to, args.usersMode, fromDate, toDate);
   }
