@@ -52,9 +52,11 @@ type PhaseFormProps = {
     seq: number;
   };
   wbsId?: number;
+  /** WBS工程の更新に成功したとき */
+  onUpdated?: () => void;
 };
 
-export function PhaseForm({ phase, wbsId }: PhaseFormProps) {
+export function PhaseForm({ phase, wbsId, onUpdated }: PhaseFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -115,6 +117,7 @@ export function PhaseForm({ phase, wbsId }: PhaseFormProps) {
               title: "更新しました。",
               description: "工程を更新しました。",
             });
+            onUpdated?.();
           } else {
             toast({
               title: "エラーが発生しました。",

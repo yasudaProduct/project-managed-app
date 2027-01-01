@@ -9,9 +9,10 @@ import {
 } from "@/features/phase/actions/wbs-phase-actions";
 
 const mockPush = jest.fn();
+const mockRefresh = jest.fn();
 
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush, refresh: jest.fn() }),
+  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
 }));
 
 jest.mock("@/features/phase/actions/wbs-phase-actions", () => ({
@@ -76,5 +77,55 @@ describe("WbsPhasePage", () => {
     await userEvent.click(screen.getByText("設計"));
 
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  const submitEdit = async () => {
+    await openMenu();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "編集" }));
+    await userEvent.click(await screen.findByRole("button", { name: "更新" }));
+    await waitFor(() => expect(updateWbsPhase).toHaveBeenCalled());
+  };
+
+  it("更新に成功したら、ダイアログを閉じて一覧を更新すること", async () => {
+    await submitEdit();
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    );
+    expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it("更新に失敗したら、入力を続けられるようにダイアログを閉じないこと", async () => {
+    (updateWbsPhase as jest.Mock).mockResolvedValue({
+      success: false,
+      error: "フェーズの更新に失敗しました。",
+    });
+
+    await submitEdit();
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "更新" })).toBeEnabled()
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("削除に成功したら、一覧を更新すること", async () => {
+    await openMenu();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "削除" }));
+
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+  });
+
+  it("削除に失敗したら、一覧を更新しないこと", async () => {
+    (deleteWbsPhase as jest.Mock).mockResolvedValue({
+      success: false,
+      error: "フェーズの削除に失敗しました。",
+    });
+
+    await openMenu();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "削除" }));
+
+    await waitFor(() => expect(deleteWbsPhase).toHaveBeenCalled());
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 });
