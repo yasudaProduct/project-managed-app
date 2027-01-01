@@ -1,5 +1,6 @@
 import { diffDependencies } from "@/features/gantt/utils/diff-dependencies";
-import type { Task, DependencyType } from "@/features/gantt/types";
+import type { Task } from "@/features/gantt/types";
+import type { DependencyType } from "@/types/task-dependency";
 
 type PredSpec = {
   taskId: string;

@@ -1,9 +1,10 @@
 import { injectable, inject } from 'inversify';
 import webpush from 'web-push';
 import { Notification } from '@/domains/notification/notification';
-import type { INotificationRepository, PushSubscriptionData } from '@/applications/notification/inotification-repository';
+import type { INotificationRepository } from '@/applications/notification/inotification-repository';
 import type { IPushNotificationService } from '@/applications/notification/ipush-notification-service';
 import { SYMBOL } from '@/types/symbol';
+import type { PushSubscriptionData } from '@/types/notification';
 
 export interface PushPayload {
   title: string;

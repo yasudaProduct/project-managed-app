@@ -41,3 +41,13 @@ export const getNotificationTypeDisplayName = (type: NotificationType): string =
             return '不明な通知';
     }
 }
+
+/** プッシュ通知の購読情報（ブラウザが送り、サーバーが保存する） */
+export interface PushSubscriptionData {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  userAgent?: string;
+}

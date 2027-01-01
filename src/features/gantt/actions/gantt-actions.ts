@@ -8,13 +8,13 @@ import { Milestone, WbsTask } from "@/types/wbs";
 import { IWbsApplicationService } from "@/applications/wbs/wbs-application-service";
 import { IMilestoneApplicationService } from "@/applications/milestone/milestone-application-service";
 import type { ITaskDependencyService } from "@/applications/task-dependency/task-dependency-service";
-import { DependencyType } from "@/features/gantt/types";
 import { statusColor } from "@/features/gantt/utils/task-format";
 import { ProgressMeasurementMethod } from "@/types/progress-measurement";
 import { ForecastCalculationMethod, toForecastMethodOption } from "@/types/forecast-calculation-method";
 import type { SteadyTaskForecastMode } from "@/types/scheduling-settings";
 import type { IProjectSettingsApplicationService } from "@/applications/project-settings/project-settings-application-service";
 import type { IForecastApplicationService } from "@/applications/forecast/forecast-application-service";
+import type { DependencyType } from "@/types/task-dependency";
 
 // フェーズ色用の固定パレット（seq/index順に決定的に割り当てる）
 const PHASE_COLOR_PALETTE = [

@@ -1,13 +1,11 @@
 import { useState, useCallback, useEffect } from "react";
-import type { Task, GanttPhase } from "../types";
+import type { Task, GanttPhase, AssigneeOption } from "../types";
 import {
   getGanttTasks,
   getPhases,
   getAssigneeOptions,
 } from "@/features/gantt/actions/gantt-actions";
 import { calculateCriticalPath } from "../utils/critical-path";
-
-export type AssigneeOption = { id: number; name: string };
 
 /**
  * ガントのデータ層（タスク・フェーズ・担当者の取得と保持）を担う hook。

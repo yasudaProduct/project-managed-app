@@ -21,22 +21,12 @@ import { Badge } from "@/components/ui/badge";
 import { AnalyticsFilter } from "./analytics-filter";
 import { getCoefficients } from "@/app/wbs/analytics/actions";
 import { Loader2 } from "lucide-react";
-import type { PhaseTemplate } from "@/types/phase";
+import type { PhaseTemplate, PhaseCoefficient } from "@/types/phase";
 
 type WbsItem = {
     id: number;
     name: string;
     projectId: string;
-};
-
-type PhaseCoefficient = {
-    templateId: number | null;
-    phaseName: string;
-    phaseCode: string;
-    totalHours: number;
-    coefficient: number | null;
-    wbsCount: number;
-    isBase: boolean;
 };
 
 type Props = {

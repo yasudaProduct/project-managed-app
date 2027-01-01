@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { pushNotificationManager, type PushSubscriptionData } from '@/lib/push-notification';
+import { pushNotificationManager } from '@/lib/push-notification';
 import { useNotificationPreferences } from './use-notification-preferences';
+import type { PushSubscriptionData } from '@/types/notification';
 
 interface PushNotificationStatus {
   isSupported: boolean;

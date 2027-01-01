@@ -1,9 +1,7 @@
-import type { Task } from "../types";
+import type { Task, AssigneeOption } from "../types";
 import { Button } from "@/components/ui/button";
 import { Link2, Trash2, X } from "lucide-react";
 import { toDateInputValue, fromDateInputValue } from "../utils/date-input";
-
-export type AssigneeOption = { id: number; name: string };
 
 interface InlineTaskEditPanelProps {
   /** 編集対象タスク */

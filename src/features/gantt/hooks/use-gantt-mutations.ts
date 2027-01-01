@@ -1,5 +1,5 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
-import type { Task, GanttPhase, DependencyType, Dependency } from "../types";
+import type { Task, GanttPhase, Dependency } from "../types";
 import {
   createTask,
   updateTask,
@@ -18,6 +18,7 @@ import type { CreateDependencyInput } from "../utils/diff-dependencies";
 import { parseDbId } from "../utils/task-id";
 import { toErrorMessage } from "../utils/to-error-message";
 import { toast } from "@/hooks/use-toast";
+import type { DependencyType } from "@/types/task-dependency";
 
 export type UseGanttMutationsParams = {
   wbsId: number;

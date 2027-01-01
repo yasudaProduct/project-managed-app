@@ -14,7 +14,6 @@ import {
   GanttPhase,
   GroupBy,
   TaskSortBy,
-  DependencyType,
   TaskBarVariant,
 } from "../types";
 import { groupTasksByType } from "../utils/group-tasks";
@@ -55,6 +54,7 @@ import {
   Save,
   X,
 } from "lucide-react";
+import type { DependencyType } from "@/types/task-dependency";
 
 // タスクリスト幅の最小・最大（px）
 const TASK_LIST_MIN_WIDTH = 240;

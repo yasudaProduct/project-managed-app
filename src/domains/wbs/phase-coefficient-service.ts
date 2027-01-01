@@ -1,19 +1,11 @@
+import type { PhaseCoefficient } from '@/types/phase';
+
 export type PhaseHoursInput = {
     templateId: number | null;
     phaseName: string;
     phaseCode: string;
     totalHours: number;
     wbsCount: number;
-};
-
-export type PhaseCoefficient = {
-    templateId: number | null;
-    phaseName: string;
-    phaseCode: string;
-    totalHours: number;
-    coefficient: number | null;
-    wbsCount: number;
-    isBase: boolean;
 };
 
 export class PhaseCoefficientService {

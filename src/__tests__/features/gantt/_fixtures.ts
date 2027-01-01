@@ -3,8 +3,8 @@ import type {
   GanttPhase,
   GanttStyle,
   Dependency,
-  DependencyType,
 } from "@/features/gantt/types";
+import type { DependencyType } from "@/types/task-dependency";
 
 /** テスト用の Task を生成する（必要なフィールドだけ上書き） */
 export function makeTask(p: Partial<Task> & { id: string }): Task {

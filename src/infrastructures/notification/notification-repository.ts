@@ -6,9 +6,9 @@ import {
   INotificationRepository,
   NotificationFilter,
   NotificationListOptions,
-  NotificationListResult,
-  PushSubscriptionData
+  NotificationListResult
 } from '@/applications/notification/inotification-repository';
+import type { PushSubscriptionData } from '@/types/notification';
 
 @injectable()
 export class NotificationRepository implements INotificationRepository {
