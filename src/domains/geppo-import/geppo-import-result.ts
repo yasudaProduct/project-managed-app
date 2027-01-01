@@ -6,7 +6,6 @@ export interface GeppoImportOptions {
   projectIds?: string[]      // 対象プロジェクトID（空の場合は全プロジェクト）
   targetProjectNames?: string[]  // インポート対象のprojects.name（複数選択可能）
   dryRun: boolean           // ドライラン実行フラグ
-  updateMode: 'merge' | 'replace'  // merge: 既存データを更新、replace: 月単位で置換
 }
 
 export interface GeppoImportRecord {

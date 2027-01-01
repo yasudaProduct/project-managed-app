@@ -1,11 +1,27 @@
 import prisma from "@/lib/prisma/prisma";
 import { injectable} from 'inversify'
-import { WorkRecord } from '@/domains/work-record/work-record'
+import type { Prisma } from '@prisma/client'
 import type {
   IWorkRecordRepository,
   DailyWorkHours,
+  ImportedWorkRecord,
+  WorkRecordScope,
 } from '@/applications/work-record/iwork-record-repository'
 import type { WorkRecordDetail } from '@/types/work-record'
+
+/**
+ * 範囲（期間 × 人 × WBS）の条件。
+ * WBS は、AC集計（wbs-evm-repository）と同じ「wbsId で直接紐づく OR タスク経由で紐づく」で特定する。
+ * wbsId で直接紐づくものだけにすると、wbsId 列ができる前の実績（タスクにだけ紐づく）が
+ * 置き換えで消えず、取り込み直したあとに AC へ二重に計上される。
+ */
+function scopeWhere(scope: WorkRecordScope): Prisma.WorkRecordWhereInput {
+  return {
+    ...(scope.userIds === null ? {} : { userId: { in: scope.userIds } }),
+    date: { gte: scope.from, lte: scope.to },
+    OR: [{ wbsId: { in: scope.wbsIds } }, { task: { wbsId: { in: scope.wbsIds } } }],
+  }
+}
 
 @injectable()
 export class WorkRecordRepository implements IWorkRecordRepository {
@@ -42,75 +58,6 @@ export class WorkRecordRepository implements IWorkRecordRepository {
       date: workRecord.date,
       hoursWorked: Number(workRecord.hours_worked),
     }))
-  }
-
-  async bulkCreate(workRecords: WorkRecord[]): Promise<void> {
-    try {
-      const data = workRecords.map(wr => ({
-        userId: wr.userId!,
-        taskId: wr.taskId,
-        wbsId: wr.wbsId,
-        date: wr.startDate!,
-        hours_worked: wr.manHours!
-      }))
-
-      await prisma.workRecord.createMany({
-        data,
-        skipDuplicates: true
-      })
-    } catch (error) {
-      console.error('Failed to bulk create work records:', error)
-      throw new Error('作業実績の一括作成に失敗しました')
-    }
-  }
-
-  async bulkUpsert(workRecords: WorkRecord[]): Promise<{ created: number; updated: number }> {
-    try {
-      let created = 0
-      let updated = 0
-
-      for (const wr of workRecords) {
-        const userId = wr.userId!
-        const data = {
-          userId,
-          taskId: wr.taskId,
-          wbsId: wr.wbsId,
-          date: wr.startDate!,
-          hours_worked: wr.manHours!,
-          updatedAt: new Date()
-        }
-
-        const existing = await prisma.workRecord.findFirst({
-          where: {
-            userId,
-            date: wr.startDate!,
-            taskId: wr.taskId,
-            wbsId: wr.wbsId
-          }
-        })
-
-        if (existing) {
-          await prisma.workRecord.update({
-            where: { id: existing.id },
-            data: {
-              hours_worked: wr.manHours!,
-              updatedAt: new Date()
-            }
-          })
-          updated++
-        } else {
-          await prisma.workRecord.create({
-            data
-          })
-          created++
-        }
-      }
-
-      return { created, updated }
-    } catch (error) {
-      console.error('Failed to bulk upsert work records:', error)
-      throw new Error('作業実績の一括更新に失敗しました')
-    }
   }
 
   async findDailyHoursByUsers(
@@ -155,34 +102,35 @@ export class WorkRecordRepository implements IWorkRecordRepository {
     return lastDates
   }
 
-  async deleteByUserAndDateRange(
-    userIds: string[],
-    startDate: Date,
-    endDate: Date,
-    wbsIds: number[]
-  ): Promise<number> {
-    try {
-      const result = await prisma.workRecord.deleteMany({
-        where: {
-          userId: { in: userIds },
-          date: {
-            gte: startDate,
-            lte: endDate
-          },
-          // AC集計（wbs-evm-repository）と同じ「タスク経由 OR wbsId直接紐付け」で対象を
-          // 特定する。wbsId直付けのみだと、wbsId列追加以前の旧実績（taskIdのみ）が
-          // replaceで消えず、再取込後にACへ二重計上される。
-          OR: [
-            { wbsId: { in: wbsIds } },
-            { task: { wbsId: { in: wbsIds } } }
-          ]
-        }
-      })
-      return result.count
-    } catch (error) {
-      console.error('Failed to delete work records by user and date range:', error)
-      throw new Error('作業実績の削除に失敗しました')
-    }
+  async countInScope(scope: WorkRecordScope): Promise<number> {
+    return prisma.workRecord.count({ where: scopeWhere(scope) })
   }
 
+  async replaceInScope(
+    scope: WorkRecordScope,
+    workRecords: ImportedWorkRecord[]
+  ): Promise<{ deletedCount: number; createdCount: number }> {
+    const isOutside = (workRecord: ImportedWorkRecord) =>
+      workRecord.date.getTime() < scope.from.getTime() ||
+      workRecord.date.getTime() > scope.to.getTime() ||
+      !scope.wbsIds.includes(workRecord.wbsId) ||
+      (scope.userIds !== null && !scope.userIds.includes(workRecord.userId))
+    if (workRecords.some(isOutside)) {
+      throw new Error('範囲の外の作業実績は書き込めません')
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const deleted = await tx.workRecord.deleteMany({ where: scopeWhere(scope) })
+      const created = await tx.workRecord.createMany({
+        data: workRecords.map((workRecord) => ({
+          userId: workRecord.userId,
+          wbsId: workRecord.wbsId,
+          taskId: workRecord.taskId,
+          date: workRecord.date,
+          hours_worked: workRecord.hours,
+        })),
+      })
+      return { deletedCount: deleted.count, createdCount: created.count }
+    })
+  }
 }

@@ -25,8 +25,25 @@ export interface IUserScheduleRepository {
 
   delete(id: number): Promise<void>;
 
+  /** 範囲の中の予定の件数 */
+  countInScope(scope: UserScheduleScope): Promise<number>;
+
   /**
-   * 既存の全ユーザースケジュールを削除し、渡されたスケジュールで置き換える
+   * 範囲の中の予定を、渡された予定で置き換える（削除と作成を1つのトランザクションで行う）。
+   * 範囲の外の予定には触れない。範囲の外の予定が渡されたら、何も書き換えずに例外にする
    */
-  replaceAll(schedules: Omit<UserSchedule, "id">[]): Promise<void>;
+  replaceInScope(
+    scope: UserScheduleScope,
+    schedules: Omit<UserSchedule, "id">[]
+  ): Promise<{ deletedCount: number; createdCount: number }>;
+}
+
+/** 予定を置き換える範囲 */
+export interface UserScheduleScope {
+  /** 期間の開始日（UTC の0時。この日を含む） */
+  from: Date;
+  /** 期間の終了日（UTC の0時。この日を含む） */
+  to: Date;
+  /** 対象の利用者。null は全員 */
+  userIds: string[] | null;
 }

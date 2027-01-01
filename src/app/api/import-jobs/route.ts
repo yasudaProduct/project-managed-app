@@ -4,6 +4,9 @@ import { container } from '@/lib/inversify.config'
 import { SYMBOL } from '@/types/symbol'
 import { IImportJobApplicationService } from '@/applications/import-job/import-job-application-service'
 import type { IWbsApplicationService } from '@/applications/wbs/wbs-application-service'
+// 認証を戻すときに使う（下の POST のコメントを参照）
+// import type { IImportSourceTokenService } from '@/applications/external-import/import-source-token-service'
+// import { GEPPO_MYSQL_SOURCE_KEY } from '@/types/external-import'
 import { createApiResponse, createApiError, createImportResponse } from '@/lib/api-response'
 
 function formatJob(job: Awaited<ReturnType<IImportJobApplicationService['getJob']>>, wbsMap: Map<number, string>) {
@@ -96,8 +99,25 @@ const createImportJobSchema = z.object({
   options: z.record(z.string(), z.unknown()).optional(),
 })
 
+/**
+ * POST /api/import-jobs - 月報のデータベースからの取り込みを実行する
+ * 認証はしない（下のコメントを参照）。アプリをネットワークで保護すること
+ */
 export async function POST(request: NextRequest) {
   try {
+    // 認証しない。このアプリは社内のネットワークでだけ使うため（2027-01 の判断）。
+    // 送信元「月報（MySQL）」の API トークンでの認証を実装したが、使っていない。
+    // この API は実績を置き換えるので、社外から届くようにする場合は、下のコメントと、
+    // ファイルの先頭の import 2行のコメントを外して、認証を戻すこと
+    // （テスト src/__tests__/app/api/import-jobs/route.test.ts と、インポート設定の一覧の「API トークン」の列も戻す）。
+    //
+    // const tokenService = container.get<IImportSourceTokenService>(SYMBOL.IImportSourceTokenService)
+    // const source = await tokenService.authenticate(request.headers.get('Authorization'))
+    // if (!source) return createApiError('認証に失敗しました', 401)
+    // if (source.builtinKey !== GEPPO_MYSQL_SOURCE_KEY) {
+    //   return createApiError('このトークンでは、月報のデータベースからの取り込みは実行できません（送信元「月報（MySQL）」のトークンを使ってください）', 403)
+    // }
+
     const parsed = createImportJobSchema.safeParse(await request.json())
     if (!parsed.success) {
       return createApiError('リクエストが不正です', 400, parsed.error.flatten().fieldErrors)

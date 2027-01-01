@@ -19,6 +19,7 @@
     "test:e2e:headed": "playwright test --headed",
     "mysql:setup": "scripts/setup-mysql.sh",
     "mysql:seed": "tsx scripts/seed-mysql.ts",
+    "geppo:migrate-user-keys": "tsx scripts/migrate-geppo-user-keys.ts",
     "mysql:start": "docker compose -f docker/mysql/compose.mysql.yml up -d",
     "mysql:stop": "docker compose -f docker/mysql/compose.mysql.yml down",
     "mysql:logs": "docker compose -f docker/mysql/compose.mysql.yml logs -f"

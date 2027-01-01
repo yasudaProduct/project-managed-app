@@ -25,7 +25,7 @@ const FEATURES = [
   "auth", "notification", "system-settings", "user", "project", "phase", "assignee", "milestone", "assignee-gantt",
   "plan-change", "buffer", "import-job", "import-schedule",
   "project-settings", "standing-work", "data-freshness", "progress-review", "task-delay", "evm",
-  "task", "gantt", "task-scheduling", "wbs",
+  "task", "gantt", "task-scheduling", "wbs", "external-import",
 ];
 
 const eslintConfig = [

@@ -4,6 +4,7 @@ import type { IGeppoImportApplicationService } from '@/applications/geppo-import
 import type { IWbsSyncApplicationService } from '@/applications/wbs-sync/iwbs-sync-application-service'
 import type { INotificationService } from '@/applications/notification/inotification-service'
 import type { IWbsApplicationService } from '@/applications/wbs/wbs-application-service'
+import type { IImportUploadProcessor } from '@/applications/external-import/import-upload-processor'
 import type { SyncResult } from '@/domains/wbs-sync/excel-wbs'
 import { ImportJob, ImportJobOptions } from '@/domains/import-job/import-job'
 import { ImportJobStatuses } from '@/domains/import-job/import-job-enums'
@@ -52,6 +53,7 @@ describe('ImportJobApplicationService', () => {
   let wbsSyncService: jest.Mocked<IWbsSyncApplicationService>
   let notificationService: jest.Mocked<INotificationService>
   let wbsApplicationService: jest.Mocked<IWbsApplicationService>
+  let importUploadProcessor: jest.Mocked<IImportUploadProcessor>
   let service: ImportJobApplicationService
 
   const seedJob = (
@@ -145,12 +147,30 @@ describe('ImportJobApplicationService', () => {
       getAssignees: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<IWbsApplicationService>
 
+    importUploadProcessor = {
+      preview: jest.fn(),
+      execute: jest.fn().mockResolvedValue({
+        target: 'SCHEDULE',
+        sourceName: 'グループウェア',
+        fileName: 'userSchedule.txt',
+        period: { from: '2027-01-06', to: '2027-01-08' },
+        totalRows: 5,
+        deletedCount: 4,
+        createdCount: 3,
+        outOfPeriodCount: 1,
+        unmatchedRowCount: 1,
+        unmatchedUsers: [{ key: 'Z9999', rowCount: 1 }],
+        mapping: { readOptions: { delimiter: 'tab', encoding: 'sjis', headerRow: 1 }, columns: {}, scopeUsers: 'IN_FILE' },
+      }),
+    }
+
     service = new ImportJobApplicationService(
       importJobRepository,
       geppoImportService,
       wbsSyncService,
       notificationService,
       wbsApplicationService,
+      importUploadProcessor,
     )
   })
 
@@ -413,6 +433,114 @@ describe('ImportJobApplicationService', () => {
 
       expect(statusOf(job.id)).toBe(ImportJobStatuses.COMPLETED)
       expect(statusOf(waiting.id)).toBe(ImportJobStatuses.COMPLETED)
+    })
+  })
+
+  describe('executeJobAsync - ファイルから受け取った取り込み', () => {
+    const createScheduleJob = () =>
+      service.createJob({
+        type: 'SCHEDULE',
+        options: { uploadId: 'up1', from: '2027-01-06', to: '2027-01-08', digest: 'abc' },
+        createdBy: 'user-1',
+      })
+
+    it('プレビューで確認した期間とダイジェストで取り込み、結果を残してジョブを完了にする', async () => {
+      const job = await createScheduleJob()
+      await flushBackground()
+
+      expect(importUploadProcessor.execute).toHaveBeenCalledWith('up1', { from: '2027-01-06', to: '2027-01-08' }, 'abc')
+      const saved = store.get(job.id)!
+      expect(saved.status).toBe('COMPLETED')
+      expect(saved.processedRecords).toBe(5)
+      expect(saved.successCount).toBe(3)
+      expect(saved.result).toMatchObject({ createdCount: 3, deletedCount: 4, sourceName: 'グループウェア' })
+      expect(notificationService.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          title: 'インポートジョブが完了しました',
+          message: 'スケジュールの取り込み（グループウェア）が完了しました。登録: 3件、削除: 4件',
+        })
+      )
+    })
+
+    it('取り込みが失敗したら、ジョブを失敗にして理由を残す', async () => {
+      importUploadProcessor.execute.mockRejectedValue(new Error('プレビューの後に、データか設定が変わりました。プレビューからやり直してください'))
+
+      const job = await createScheduleJob()
+      await flushBackground()
+
+      const saved = store.get(job.id)!
+      expect(saved.status).toBe('FAILED')
+      expect(saved.errorDetails).toMatchObject({ message: 'プレビューの後に、データか設定が変わりました。プレビューからやり直してください' })
+      expect(notificationService.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'インポートジョブが失敗しました', message: 'スケジュールの取り込みが失敗しました。' })
+      )
+    })
+  })
+
+  describe('executeJobAsync - ファイルから受け取った作業実績の取り込み', () => {
+    beforeEach(() => {
+      importUploadProcessor.execute.mockResolvedValue({
+        target: 'WORK_RECORD',
+        sourceId: 3,
+        sourceName: '勤怠システム',
+        fileName: 'work.csv',
+        period: { from: '2027-01-01', to: '2027-01-31' },
+        totalRows: 12,
+        deletedCount: 6,
+        createdCount: 8,
+        outOfPeriodCount: 1,
+        unmatchedRowCount: 0,
+        unmatchedUsers: [],
+        mapping: { readOptions: { delimiter: 'comma', encoding: 'utf8', headerRow: 1 }, columns: {}, scopeUsers: 'IN_FILE' },
+        workRecord: {
+          targetWbsNames: ['基幹刷新2027'], unmatchedProjects: [{ key: '社内業務', rowCount: 3 }], unmatchedProjectRowCount: 3,
+          outOfTargetRowCount: 0, unmatchedTasks: [{ key: '基幹刷新2027 / T-99', rowCount: 2 }], unmatchedTaskRowCount: 2, zeroHourRowCount: 0,
+        },
+      })
+    })
+
+    const createWorkRecordJob = () =>
+      service.createJob({
+        type: 'WORK_RECORD',
+        targetProjectIds: ['基幹刷新2027'],
+        options: { uploadId: 'up9', from: '2027-01-01', to: '2027-01-31', digest: 'def' },
+        createdBy: 'user-1',
+      })
+
+    it('プレビューで確認した内容で取り込み、取り込まなかった行の内訳を進捗に残す', async () => {
+      const job = await createWorkRecordJob()
+      await flushBackground()
+
+      expect(importUploadProcessor.execute).toHaveBeenCalledWith('up9', { from: '2027-01-01', to: '2027-01-31' }, 'def')
+      const saved = store.get(job.id)!
+      expect(saved.status).toBe('COMPLETED')
+      expect(saved.successCount).toBe(8)
+      expect(importJobRepository.addProgress).toHaveBeenCalledWith(
+        job.id,
+        expect.objectContaining({
+          message: '登録: 8件、削除: 6件、取り込まなかった行: 4件（WBS に対応しない 3 ／ 期間の外 1）、タスクが見つからず WBS にだけ紐づけた行: 2件',
+        })
+      )
+      expect(notificationService.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          title: 'インポートジョブが完了しました',
+          message: '作業実績の取り込み（勤怠システム）が完了しました。登録: 8件、削除: 6件',
+        })
+      )
+    })
+
+    it('取り込みが失敗したら、ジョブを失敗にして通知する', async () => {
+      importUploadProcessor.execute.mockRejectedValue(new Error('利用者が対応づかない行があります（E-1）'))
+
+      const job = await createWorkRecordJob()
+      await flushBackground()
+
+      expect(store.get(job.id)!.status).toBe('FAILED')
+      expect(notificationService.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'インポートジョブが失敗しました', message: '作業実績の取り込みが失敗しました。' })
+      )
     })
   })
 

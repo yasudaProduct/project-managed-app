@@ -45,9 +45,6 @@ export const SYMBOL = {
 
     // Geppo Import
     IGeppoImportApplicationService: Symbol.for('IGeppoImportApplicationService'),
-    ProjectMappingService: Symbol.for('ProjectMappingService'),
-    UserMappingService: Symbol.for('UserMappingService'),
-    TaskMappingService: Symbol.for('TaskMappingService'),
 
     // WBS Sync
     IExcelWbsRepository: Symbol.for('IExcelWbsRepository'),
@@ -138,6 +135,20 @@ export const SYMBOL = {
     IBufferOperationApplicationService: Symbol.for('IBufferOperationApplicationService'),
     IPlanChangeRepository: Symbol.for('IPlanChangeRepository'),
     IPlanChangeApplicationService: Symbol.for('IPlanChangeApplicationService'),
+
+    // External Import（取り込み元に依存しないインポート）
+    IKeyResolver: Symbol.for('IKeyResolver'),
+    IScheduleImportService: Symbol.for('IScheduleImportService'),
+    IWorkRecordImportService: Symbol.for('IWorkRecordImportService'),
+    IImportSourceTokenService: Symbol.for('IImportSourceTokenService'),
+    IImportUploadProcessor: Symbol.for('IImportUploadProcessor'),
+    IExternalImportApplicationService: Symbol.for('IExternalImportApplicationService'),
+    IImportSettingsApplicationService: Symbol.for('IImportSettingsApplicationService'),
+    IImportSourceRepository: Symbol.for('IImportSourceRepository'),
+    IImportUploadRepository: Symbol.for('IImportUploadRepository'),
+    ITabularFileParser: Symbol.for('ITabularFileParser'),
+    IExternalKeyMappingRepository: Symbol.for('IExternalKeyMappingRepository'),
+    IKeyMappingApplicationService: Symbol.for('IKeyMappingApplicationService'),
 
     // Infrastructure
     PrismaClient: Symbol.for('PrismaClient'),

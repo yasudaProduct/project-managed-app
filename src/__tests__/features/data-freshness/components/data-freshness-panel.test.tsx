@@ -5,7 +5,7 @@ import { DataFreshnessPanel } from "@/features/data-freshness/components/data-fr
 import type { DataFreshnessDto } from "@/applications/data-freshness/data-freshness-application-service";
 
 const makeFreshness = (overrides: Partial<DataFreshnessDto> = {}): DataFreshnessDto => ({
-  lastActualsImport: { completedAt: "2026-10-31T00:00:00.000Z", targetMonth: "2026-10" },
+  lastActualsImport: { completedAt: "2026-10-31T00:00:00.000Z", targetMonth: "2026-10", period: null },
   entryCheck: {
     windowStart: "2026-10-19T00:00:00.000Z",
     windowEnd: "2026-10-30T00:00:00.000Z",
@@ -72,12 +72,28 @@ describe("DataFreshnessPanel", () => {
     render(
       <DataFreshnessPanel
         freshness={makeFreshness({
-          lastActualsImport: { completedAt: "2026-10-31T00:00:00.000Z", targetMonth: null },
+          lastActualsImport: { completedAt: "2026-10-31T00:00:00.000Z", targetMonth: null, period: null },
         })}
       />
     );
 
     expect(screen.getByText(/月報の取り込み: .+（全期間）/)).toBeInTheDocument();
+  });
+
+  it("ファイルからの取り込みが最後なら、取り込んだ期間を表示する", () => {
+    render(
+      <DataFreshnessPanel
+        freshness={makeFreshness({
+          lastActualsImport: {
+            completedAt: "2026-11-02T03:00:00.000Z",
+            targetMonth: null,
+            period: { from: "2026-10-01", to: "2026-10-31" },
+          },
+        })}
+      />
+    );
+
+    expect(screen.getByText(/月報の取り込み: .*（ファイル 2026\/10\/01〜2026\/10\/31）/)).toBeInTheDocument();
   });
 
   it("月報を取り込んだ履歴がなければその旨を表示する", () => {

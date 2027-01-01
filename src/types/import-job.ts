@@ -3,6 +3,10 @@ import type { WbsSyncMode } from './wbs-sync-mode';
 export const ImportJobTypes = {
   WBS: 'WBS',
   GEPPO: 'GEPPO',
+  /** ファイルで受け取ったスケジュール */
+  SCHEDULE: 'SCHEDULE',
+  /** ファイルで受け取った作業実績 */
+  WORK_RECORD: 'WORK_RECORD',
 } as const;
 
 export type ImportJobType = (typeof ImportJobTypes)[keyof typeof ImportJobTypes];

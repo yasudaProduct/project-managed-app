@@ -87,10 +87,12 @@ const COUNT_LABELS: Array<{ key: keyof ImportJobCounts; label: string }> = [
 ];
 
 /** 種別（WBSのインポートはモードも示す） */
-const typeLabel = (job: Job) =>
-  job.type === "WBS"
-    ? `WBS${job.syncMode ? `（${WBS_IMPORT_MODE_LABELS[job.syncMode]}）` : ""}`
-    : "月報";
+const typeLabel = (job: Job) => {
+  if (job.type === "WBS") return `WBS${job.syncMode ? `（${WBS_IMPORT_MODE_LABELS[job.syncMode]}）` : ""}`;
+  if (job.type === "SCHEDULE") return "スケジュール";
+  if (job.type === "WORK_RECORD") return "作業実績（ファイル）";
+  return "月報";
+};
 
 /** 一覧に示す進み具合。WBSのインポートは、完了後に内容の要約を示す */
 const progressText = (job: Job) => {

@@ -811,7 +811,7 @@ enum CompanyHolidayType {
 // インポートジョブ管理
 model ImportJob {
   id               String                @id @default(cuid())
-  type             ImportJobType         // WBS or GEPPO
+  type             ImportJobType         // WBS / GEPPO / SCHEDULE
   status           ImportJobStatus       @default(PENDING)
   targetMonth      String?               // Geppo用
   targetProjectIds String[]              // 対象プロジェクトID配列
@@ -843,6 +843,8 @@ model ImportJob {
 enum ImportJobType {
   WBS
   GEPPO
+  SCHEDULE // ファイルで受け取ったスケジュール
+  WORK_RECORD // ファイルで受け取った作業実績
 }
 
 // インポートジョブステータス
@@ -910,4 +912,87 @@ model SystemSettings {
   updatedAt               DateTime @updatedAt @db.Timestamptz
 
   @@map("system_settings")
+}
+
+// 外部からの取り込みの対象
+enum ImportTarget {
+  SCHEDULE    // スケジュール
+  WORK_RECORD // 作業実績
+}
+
+// 送信元（データを渡してくる外部システム）
+model ImportSource {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  builtinKey  String?  @unique // 当システムが使う送信元の印（GEPPO_MYSQL: 月報のデータベースからの取り込み）。削除できない
+  // API トークン。トークンそのものは保存せず、SHA-256 のハッシュだけを持つ
+  tokenHash     String?   @unique
+  tokenIssuedAt DateTime? @db.Timestamptz
+  tokenIssuedBy String?
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  mappingProfiles ImportMappingProfile[]
+  keyMappings     ExternalKeyMapping[]
+  uploads         ImportUpload[]
+
+  @@map("import_sources")
+}
+
+// マッピング（送信元のファイルを標準形式に読み替える設定）。送信元 × 対象ごとに1つ
+model ImportMappingProfile {
+  id         Int          @id @default(autoincrement())
+  sourceId   Int
+  target     ImportTarget
+  definition Json         // 読み取りの設定・列の対応・範囲の対象者（MappingDefinition）
+  updatedBy  String?      // 最後に保存したユーザーID
+  createdAt  DateTime     @default(now()) @db.Timestamptz
+  updatedAt  DateTime     @updatedAt @db.Timestamptz
+
+  source ImportSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, target])
+  @@map("import_mapping_profiles")
+}
+
+// 受け取ったファイル（プレビューから実行までの間だけ内容を保管する）
+model ImportUpload {
+  id          String       @id @default(cuid())
+  target      ImportTarget
+  sourceId    Int?         // NULL は標準形式どおり
+  fileName    String
+  content     Bytes?       // 取り込みが終わったら NULL にする
+  contentHash String       // 内容の SHA-256
+  byteSize    Int
+  createdBy   String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz
+  consumedAt  DateTime?    @db.Timestamptz // 取り込みが終わった時刻
+
+  source ImportSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("import_uploads")
+}
+
+enum ExternalKeyKind {
+  USER    // 利用者キー → ユーザー
+  PROJECT // プロジェクトキー → WBS
+}
+
+// キーの対応表（外部システムのキーを、社内のIDに対応づける）。送信元ごとに持つ
+model ExternalKeyMapping {
+  id          Int             @id @default(autoincrement())
+  sourceId    Int
+  kind        ExternalKeyKind
+  externalKey String          // 外部システムでのキー
+  internalId  String          // 対応づく先（USER はユーザーID、PROJECT は WBS のID）
+  updatedBy   String?
+  createdAt   DateTime        @default(now()) @db.Timestamptz
+  updatedAt   DateTime        @updatedAt @db.Timestamptz
+
+  source ImportSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, kind, externalKey])
+  @@map("external_key_mappings")
 }

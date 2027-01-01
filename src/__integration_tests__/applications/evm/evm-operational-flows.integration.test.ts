@@ -6,10 +6,8 @@ import { WbsSyncApplicationService } from '@/applications/wbs-sync/wbs-sync-appl
 import { GeppoImportApplicationService } from '@/applications/geppo-import/geppo-import-application-service';
 import type { IExcelWbsRepository } from '@/applications/wbs-sync/iexcel-wbs-repository';
 import type { IGeppoRepository } from '@/applications/geppo/igeppo-repository';
-import type { IWorkRecordApplicationService } from '@/applications/work-record/work-record-application-service';
-import type { IProjectMappingService } from '@/applications/geppo-import/iproject-mapping-service';
-import type { IUserMappingService } from '@/applications/geppo-import/iuser-mapping-service';
-import type { ITaskMappingService } from '@/applications/geppo-import/itask-mapping-service';
+import type { IWorkRecordImportService } from '@/applications/external-import/work-record-import-service';
+import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository';
 import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
 import type { ISyncLogRepository } from '@/applications/wbs-sync/isync-log-repository';
 import type { IPhaseRepository } from '@/applications/phase/iphase-repository';
@@ -166,10 +164,9 @@ describe('EVM 運用フロー結合テスト', () => {
     };
     geppoImportService = new GeppoImportApplicationService(
       geppoStub,
-      container.get<IWorkRecordApplicationService>(SYMBOL.IWorkRecordApplicationService),
-      container.get<IProjectMappingService>(SYMBOL.ProjectMappingService),
-      container.get<IUserMappingService>(SYMBOL.UserMappingService),
-      container.get<ITaskMappingService>(SYMBOL.TaskMappingService),
+      container.get<IWorkRecordImportService>(SYMBOL.IWorkRecordImportService),
+      container.get<IImportSourceRepository>(SYMBOL.IImportSourceRepository),
+      container.get<IWbsRepository>(SYMBOL.IWbsRepository),
     );
   });
 
@@ -517,7 +514,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-08',
-        updateMode: 'replace',
         dryRun: false,
       });
       expect(result.errorCount).toBe(0);
@@ -544,7 +540,6 @@ describe('EVM 運用フロー結合テスト', () => {
     it('同月を再取込してもACが二重計上されない（replaceの冪等性・正常系）', async () => {
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-08',
-        updateMode: 'replace',
         dryRun: false,
       });
       expect(result.deletedCount).toBe(2);
@@ -570,7 +565,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-10',
-        updateMode: 'replace',
         dryRun: false,
       });
       expect(result.createdCount).toBe(1);
@@ -613,7 +607,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       await geppoImportService.executeImport({
         targetMonth: '2025-06',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -636,7 +629,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       await geppoImportService.executeImport({
         targetMonth: '2025-09',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -646,7 +638,6 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result = await geppoImportService.executeImport({
         targetMonth: '2025-09',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -673,13 +664,11 @@ describe('EVM 運用フロー結合テスト', () => {
       ];
       const result1 = await geppoImportService.executeImport({
         targetMonth: '2025-11',
-        updateMode: 'replace',
         dryRun: false,
       });
       // 再取込（運用ではよくある）
       const result2 = await geppoImportService.executeImport({
         targetMonth: '2025-11',
-        updateMode: 'replace',
         dryRun: false,
       });
 
@@ -697,6 +686,150 @@ describe('EVM 運用フロー結合テスト', () => {
         },
       });
       expect(rolled).toHaveLength(0);
+    });
+
+    // ------------------------------------------------------------------
+    // 以下は、取り込みの載せ替え（docs/plans/import-standard-format-and-mapping.md）の前後で
+    // 結果が変わらないことを確かめるテスト
+    // ------------------------------------------------------------------
+
+    describe('対象WBSの指定', () => {
+      let otherWbsId = 0;
+      const otherWbsName = `${localIds.wbsName}-OTHER`;
+      const findJuly = (wbsId: number) =>
+        global.prisma.workRecord.findMany({
+          where: {
+            userId: localIds.user1Id,
+            wbsId,
+            date: { gte: new Date('2025-07-01T00:00:00Z'), lte: new Date('2025-07-31T00:00:00Z') },
+          },
+          orderBy: { date: 'asc' },
+        });
+
+      beforeAll(async () => {
+        const otherWbs = await global.prisma.wbs.create({
+          data: { name: otherWbsName, projectId: testIds.projectId },
+        });
+        otherWbsId = otherWbs.id;
+      });
+
+      afterAll(async () => {
+        await global.prisma.workRecord.deleteMany({ where: { wbsId: otherWbsId } });
+        await global.prisma.wbs.delete({ where: { id: otherWbsId } });
+      });
+
+      it('対象WBSを指定すると、そのWBSの行だけを取り込み、ほかのWBSの実績には触れない', async () => {
+        // ほかのWBSに、すでに取り込んである7月の実績
+        await global.prisma.workRecord.create({
+          data: { userId: localIds.user1Id, wbsId: otherWbsId, date: new Date('2025-07-01T00:00:00Z'), hours_worked: 4 },
+        });
+        geppoRows = [
+          makeGeppoRow({ GEPPO_YYYYMM: '202507', WBS_NO: 'E3-0001', day01: 2 }),
+          makeGeppoRow({ GEPPO_YYYYMM: '202507', ROW_NO: 2, PROJECT_ID: otherWbsName, day02: 5 }),
+        ];
+
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          targetProjectNames: [localIds.wbsName],
+          dryRun: false,
+        });
+
+        expect(result.createdCount).toBe(1);
+        expect(result.deletedCount).toBe(0);
+        expect((await findJuly(testIds.wbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-01', 2],
+        ]);
+        // ほかのWBSは、元の実績（7/1 4h）のまま。月報の 7/2 5h は取り込まれない
+        expect((await findJuly(otherWbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-01', 4],
+        ]);
+      });
+
+      it('対象WBSを指定しないと、月報に載っているWBSすべてを置き換える', async () => {
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          dryRun: false,
+        });
+
+        // 対象WBSの 7/1 2h と、ほかのWBSの 7/1 4h が消え、月報の内容になる
+        expect(result.deletedCount).toBe(2);
+        expect(result.createdCount).toBe(2);
+        expect((await findJuly(testIds.wbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-01', 2],
+        ]);
+        expect((await findJuly(otherWbsId)).map((r) => [r.date.toISOString().slice(0, 10), Number(r.hours_worked)])).toEqual([
+          ['2025-07-02', 5],
+        ]);
+      });
+
+      it('対象WBSを指定しない取り込みを繰り返しても、実績は増えない', async () => {
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          dryRun: false,
+        });
+
+        expect(result.deletedCount).toBe(2);
+        expect(result.createdCount).toBe(2);
+        expect(await findJuly(testIds.wbsId)).toHaveLength(1);
+        expect(await findJuly(otherWbsId)).toHaveLength(1);
+      });
+
+      it('WBS に対応しない行（案件外の作業など）は取り込まず、繰り返しても実績が増えない', async () => {
+        geppoRows = [
+          makeGeppoRow({ GEPPO_YYYYMM: '202512', WBS_NO: 'E3-0001', day01: 1 }),
+          makeGeppoRow({ GEPPO_YYYYMM: '202512', ROW_NO: 2, PROJECT_ID: 'NO-SUCH-WBS', day02: 3 }),
+          makeGeppoRow({ GEPPO_YYYYMM: '202512', ROW_NO: 3, PROJECT_ID: undefined, day03: 5 }),
+        ];
+
+        const first = await geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false });
+        const second = await geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false });
+
+        expect(first.createdCount).toBe(1);
+        expect(second.deletedCount).toBe(1);
+        expect(second.createdCount).toBe(1);
+        const december = await global.prisma.workRecord.findMany({
+          where: { userId: localIds.user1Id, date: { gte: new Date('2025-12-01T00:00:00Z'), lte: new Date('2025-12-31T00:00:00Z') } },
+        });
+        expect(december.map((r) => [r.wbsId, Number(r.hours_worked)])).toEqual([[testIds.wbsId, 1]]);
+      });
+
+      it('MEMBER_ID がユーザーIDと違う人は、キーの対応表に登録すると取り込める（メールアドレスの前方一致では対応づけない）', async () => {
+        // 'evmops-member' は、利用者のメールアドレス（evmops-member-001@example.com）の前方に一致する
+        geppoRows = [makeGeppoRow({ MEMBER_ID: 'evmops-member', GEPPO_YYYYMM: '202512', WBS_NO: 'E3-0001', day10: 2 })];
+
+        await expect(
+          geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false })
+        ).rejects.toThrow('evmops-member');
+
+        const source = await global.prisma.importSource.findFirstOrThrow({ where: { builtinKey: 'GEPPO_MYSQL' } });
+        await global.prisma.externalKeyMapping.create({
+          data: { sourceId: source.id, kind: 'USER', externalKey: 'evmops-member', internalId: localIds.user1Id },
+        });
+        try {
+          const result = await geppoImportService.executeImport({ targetMonth: '2025-12', dryRun: false });
+
+          expect(result.createdCount).toBe(1);
+          const record = await global.prisma.workRecord.findFirstOrThrow({
+            where: { userId: localIds.user1Id, date: new Date('2025-12-10T00:00:00Z') },
+          });
+          expect(Number(record.hours_worked)).toBe(2);
+        } finally {
+          await global.prisma.externalKeyMapping.deleteMany({ where: { sourceId: source.id, externalKey: 'evmops-member' } });
+        }
+      });
+
+      it('ドライランでは、件数だけを返し、何も書き込まない', async () => {
+        geppoRows = [makeGeppoRow({ GEPPO_YYYYMM: '202507', WBS_NO: 'E3-0001', day01: 2, day03: 6 })];
+
+        const result = await geppoImportService.executeImport({
+          targetMonth: '2025-07',
+          dryRun: true,
+        });
+
+        expect(result.createdCount).toBe(2);
+        expect(result.deletedCount).toBe(0);
+        expect(await findJuly(testIds.wbsId)).toHaveLength(1);
+      });
     });
   });
 });
