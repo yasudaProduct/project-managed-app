@@ -32,12 +32,14 @@ describe('POST /api/import-jobs', () => {
     createJob: jest.fn(),
   }
 
-  const mockTokenService = {
-    authenticate: jest.fn(),
-  }
-  const geppoSource = { id: 4, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL' }
+  // この API は認証しない（このアプリは社内のネットワークでだけ使うため。2027-01 の判断）。
+  // 認証を戻すときは、route.ts のコメントと一緒に、下のコメントアウトしたモックとテストを戻す。
+  // const mockTokenService = {
+  //   authenticate: jest.fn(),
+  // }
+  // const geppoSource = { id: 4, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL' }
 
-  const makeRequest = (body: unknown, authorization: string | null = 'Bearer pmi_geppo') =>
+  const makeRequest = (body: unknown, authorization: string | null = null) =>
     ({
       json: async () => body,
       headers: { get: (name: string) => (name.toLowerCase() === 'authorization' ? authorization : null) },
@@ -46,13 +48,18 @@ describe('POST /api/import-jobs', () => {
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {})
     ;(container.get as jest.Mock).mockReset()
-    ;(container.get as jest.Mock).mockImplementation((symbol: symbol) =>
-      symbol === SYMBOL.IImportSourceTokenService ? mockTokenService : mockImportJobService
-    )
-    mockTokenService.authenticate.mockReset()
-    mockTokenService.authenticate.mockImplementation(async (header: string | null) =>
-      header === 'Bearer pmi_geppo' ? geppoSource : header === 'Bearer pmi_other' ? { id: 7, name: '勤怠システム', description: null, builtinKey: null } : null
-    )
+    // 取り込みのジョブのサービスだけを返す。トークンのサービスを取りに来たら、テストを失敗させる
+    ;(container.get as jest.Mock).mockImplementation((symbol: symbol) => {
+      if (symbol !== SYMBOL.IImportJobApplicationService) throw new Error('この API は、トークンを確かめない')
+      return mockImportJobService
+    })
+    // ;(container.get as jest.Mock).mockImplementation((symbol: symbol) =>
+    //   symbol === SYMBOL.IImportSourceTokenService ? mockTokenService : mockImportJobService
+    // )
+    // mockTokenService.authenticate.mockReset()
+    // mockTokenService.authenticate.mockImplementation(async (header: string | null) =>
+    //   header === 'Bearer pmi_geppo' ? geppoSource : header === 'Bearer pmi_other' ? { id: 7, name: '勤怠システム', description: null, builtinKey: null } : null
+    // )
     mockImportJobService.createJob.mockReset()
     mockImportJobService.createJob.mockImplementation(async (options) =>
       Object.assign(ImportJob.create(options), { id: 'job-1' })
@@ -76,19 +83,30 @@ describe('POST /api/import-jobs', () => {
     expect(options).toEqual(expect.objectContaining({ type: 'GEPPO', targetMonth: '2026-09' }))
   })
 
-  it.each([null, 'Bearer pmi_wrong'])('トークンがない・誤っている（%s）ときは 401 を返し、ジョブを作成しない', async (authorization) => {
-    const response = await POST(makeRequest({ type: 'GEPPO', targetMonth: '2026-09' }, authorization))
+  it.each([null, 'Bearer pmi_anything'])(
+    'Authorization ヘッダーがなくても、何が入っていても（%s）、ジョブを作成する（社内でだけ使うため、認証しない）',
+    async (authorization) => {
+      const response = await POST(makeRequest({ type: 'GEPPO', targetMonth: '2026-09' }, authorization))
 
-    expect(response.status).toBe(401)
-    expect(mockImportJobService.createJob).not.toHaveBeenCalled()
-  })
+      expect(response.status).toBe(201)
+      expect(mockImportJobService.createJob).toHaveBeenCalledTimes(1)
+    }
+  )
 
-  it('月報（MySQL）以外の送信元のトークンでは 403 を返し、ジョブを作成しない', async () => {
-    const response = await POST(makeRequest({ type: 'GEPPO', targetMonth: '2026-09' }, 'Bearer pmi_other'))
-
-    expect(response.status).toBe(403)
-    expect(mockImportJobService.createJob).not.toHaveBeenCalled()
-  })
+  // 認証していたときのテスト。認証を戻すときに、上のテストと入れ替える
+  // it.each([null, 'Bearer pmi_wrong'])('トークンがない・誤っている（%s）ときは 401 を返し、ジョブを作成しない', async (authorization) => {
+  //   const response = await POST(makeRequest({ type: 'GEPPO', targetMonth: '2026-09' }, authorization))
+  //
+  //   expect(response.status).toBe(401)
+  //   expect(mockImportJobService.createJob).not.toHaveBeenCalled()
+  // })
+  //
+  // it('月報（MySQL）以外の送信元のトークンでは 403 を返し、ジョブを作成しない', async () => {
+  //   const response = await POST(makeRequest({ type: 'GEPPO', targetMonth: '2026-09' }, 'Bearer pmi_other'))
+  //
+  //   expect(response.status).toBe(403)
+  //   expect(mockImportJobService.createJob).not.toHaveBeenCalled()
+  // })
 
   it('type=WBS は 400 を返し、ジョブを作成しない（WBSは画面でプレビューを確認してから取り込む）', async () => {
     const response = await POST(
