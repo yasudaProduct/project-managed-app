@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>取り込み元に依存しないインポート：構成図</title>
+<style>
+  :root {
+    --bg: #f7f7f4;
+    --card: #ffffff;
+    --ink: #1e2430;
+    --muted: #5f6b7c;
+    --line: #cfd5de;
+    --arrow: #6b7686;
+    --ext: #3f5688;      --ext-bg: #e8edf7;
+    --conf: #8a5a12;     --conf-bg: #fbf1dc;
+    --core: #1f6b64;     --core-bg: #e0f0ee;   --core-wrap: #f0f8f7;
+    --store: #55506f;    --store-bg: #eceaf4;
+    --warn: #b23a25;     --warn-bg: #fbe9e5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171b;
+      --card: #1c2026;
+      --ink: #e7e9ee;
+      --muted: #a0a9b8;
+      --line: #39414f;
+      --arrow: #8b96a8;
+      --ext: #a9bdf0;    --ext-bg: #212b42;
+      --conf: #ecc276;   --conf-bg: #3a2f18;
+      --core: #7fd0c7;   --core-bg: #1a3734;   --core-wrap: #162523;
+      --store: #c3bde6;  --store-bg: #2a2740;
+      --warn: #f09a88;   --warn-bg: #3f211c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+    line-height: 1.7;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 72px; }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .01em; }
+  .lead { color: var(--muted); margin: 0 0 36px; font-size: 14.5px; }
+  section { margin-top: 44px; }
+  h2 { font-size: 18px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; }
+  h2 .no { font-size: 13px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .fig {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+    overflow-x: auto;
+  }
+  .fig svg { display: block; width: 100%; min-width: 900px; height: auto; }
+  .notes { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+  .notes li { padding-left: 16px; position: relative; }
+  .notes li::before { content: ""; position: absolute; left: 2px; top: .75em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .notes b { font-weight: 650; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; display: inline-block; }
+  .legend .ext { background: var(--ext-bg); border-color: var(--ext); }
+  .legend .conf { background: var(--conf-bg); border-color: var(--conf); border-style: dashed; }
+  .legend .core { background: var(--core-bg); border-color: var(--core); }
+  .legend .store { background: var(--store-bg); border-color: var(--store); }
+  .legend .warn { background: var(--warn-bg); border-color: var(--warn); }
+
+  /* SVG */
+  svg text { fill: var(--ink); font-family: inherit; }
+  .t { font-size: 14.5px; font-weight: 650; }
+  .s { font-size: 12px; fill: var(--muted); }
+  .col { font-size: 12.5px; font-weight: 650; fill: var(--muted); letter-spacing: .06em; }
+  .b { stroke-width: 1.5; }
+  .b.ext { fill: var(--ext-bg); stroke: var(--ext); }
+  .b.conf { fill: var(--conf-bg); stroke: var(--conf); stroke-dasharray: 6 4; }
+  .b.core { fill: var(--core-bg); stroke: var(--core); }
+  .b.store { fill: var(--store-bg); stroke: var(--store); }
+  .b.plain { fill: var(--card); stroke: var(--line); }
+  .b.wrap { fill: var(--core-wrap); stroke: var(--core); stroke-width: 2; }
+  .tw { fill: var(--warn); font-size: 12px; font-weight: 600; }
+  .tc { fill: var(--core); }
+  .a { fill: none; stroke: var(--arrow); stroke-width: 1.6; }
+  .a.dash { stroke-dasharray: 5 4; }
+  .ah { fill: var(--arrow); }
+  .divider { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 5; }
+
+  /* Layers */
+  .layers { display: grid; grid-template-columns: 1fr auto 1.5fr auto 1fr; align-items: center; gap: 10px; min-width: 900px; }
+  .layer { border: 1.5px solid; border-radius: 12px; padding: 14px 16px 16px; }
+  .layer h3 { margin: 0 0 2px; font-size: 15px; }
+  .layer .path { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-bottom: 10px; }
+  .layer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; }
+  .layer li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; line-height: 1.5; }
+  .layer.ui { background: var(--ext-bg); border-color: var(--ext); }
+  .layer.app { background: var(--core-wrap); border-color: var(--core); }
+  .layer.dom { background: var(--core-bg); border-color: var(--core); margin-top: 12px; }
+  .layer.inf { background: var(--store-bg); border-color: var(--store); }
+  .dep { text-align: center; font-size: 12.5px; color: var(--muted); white-space: nowrap; line-height: 1.4; }
+  .dep .arw { font-size: 22px; color: var(--arrow); display: block; line-height: 1; }
+  .inner-dep { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 10px; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>取り込み元に依存しないインポート：構成図</h1>
+  <p class="lead">月報（作業実績）とスケジュールのインポートを、特定の外部システムに固定しない形に作り替える構想の図です。検討中の案であり、確定した設計ではありません。</p>
+
+  <!-- ============ 1. 現状 ============ -->
+  <section>
+    <h2><span class="no">図1</span>現状：取り込み元ごとに経路が分かれている</h2>
+    <p class="sub">取得から書き込みまでが対象ごとに別々で、外部システムの形がコードに書かれています。</p>
+    <div class="legend">
+      <span><i class="ext"></i>外部システム</span>
+      <span><i class="store"></i>保存先</span>
+      <span><i class="warn"></i>コードに固定されているもの・問題</span>
+    </div>
+    <div class="fig">
+      <svg viewBox="0 0 1240 300" role="img" aria-label="現状の構成。月報とスケジュールが別々の経路で取り込まれる">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="ah"/>
+          </marker>
+        </defs>
+
+        <!-- 月報 -->
+        <text x="20" y="24" class="col">月報（作業実績）</text>
+        <rect x="20" y="36" width="200" height="86" rx="10" class="b ext"/>
+        <text x="120" y="74" text-anchor="middle" class="t">Geppo の MySQL</text>
+        <text x="120" y="96" text-anchor="middle" class="s">geppo テーブル</text>
+
+        <rect x="290" y="36" width="250" height="86" rx="10" class="b plain"/>
+        <text x="415" y="66" text-anchor="middle" class="t">取得</text>
+        <text x="415" y="88" text-anchor="middle" class="tw">列名が固定</text>
+        <text x="415" y="107" text-anchor="middle" class="tw">DAY01〜31 の横持ちが固定</text>
+
+        <rect x="610" y="36" width="320" height="86" rx="10" class="b plain"/>
+        <text x="770" y="66" text-anchor="middle" class="t">取り込みの処理（月報専用）</text>
+        <text x="770" y="88" text-anchor="middle" class="tw">キーの規則が固定（WBS名＝PROJECT_ID など）</text>
+        <text x="770" y="107" text-anchor="middle" class="s">月単位で置き換え</text>
+
+        <rect x="1010" y="36" width="210" height="86" rx="10" class="b store"/>
+        <text x="1115" y="74" text-anchor="middle" class="t">WorkRecord</text>
+        <text x="1115" y="96" text-anchor="middle" class="s">作業実績</text>
+
+        <path d="M220,79 L288,79" class="a" marker-end="url(#ah)"/>
+        <path d="M540,79 L608,79" class="a" marker-end="url(#ah)"/>
+        <path d="M930,79 L1008,79" class="a" marker-end="url(#ah)"/>
+
+        <line x1="20" y1="150" x2="1220" y2="150" class="divider"/>
+
+        <!-- スケジュール -->
+        <text x="20" y="184" class="col">スケジュール</text>
+        <rect x="20" y="196" width="200" height="86" rx="10" class="b ext"/>
+        <text x="120" y="234" text-anchor="middle" class="t">TSV ファイル</text>
+        <text x="120" y="256" text-anchor="middle" class="s">グループウェアの出力</text>
+
+        <rect x="290" y="196" width="250" height="86" rx="10" class="b plain"/>
+        <text x="415" y="226" text-anchor="middle" class="t">画面で読み取り</text>
+        <text x="415" y="248" text-anchor="middle" class="tw">見出し（半角カナ）が固定</text>
+        <text x="415" y="267" text-anchor="middle" class="tw">Shift_JIS・タブ区切りが固定</text>
+
+        <rect x="610" y="196" width="320" height="86" rx="10" class="b plain"/>
+        <text x="770" y="226" text-anchor="middle" class="t">取り込みの処理（スケジュール専用）</text>
+        <text x="770" y="248" text-anchor="middle" class="tw">不正な行は黙って捨てる</text>
+        <text x="770" y="267" text-anchor="middle" class="tw">全員分を全件削除して入れ直す</text>
+
+        <rect x="1010" y="196" width="210" height="86" rx="10" class="b store"/>
+        <text x="1115" y="234" text-anchor="middle" class="t">UserSchedule</text>
+        <text x="1115" y="256" text-anchor="middle" class="s">スケジュール</text>
+
+        <path d="M220,239 L288,239" class="a" marker-end="url(#ah)"/>
+        <path d="M540,239 L608,239" class="a" marker-end="url(#ah)"/>
+        <path d="M930,239 L1008,239" class="a" marker-end="url(#ah)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ============ 2. 変更後 ============ -->
+  <section>
+    <h2><span class="no">図2</span>変更後：入口は3つ、本体は1本</h2>
+    <p class="sub">どの入口も「標準形式の行」を作るところで終わります。そこから先は共通の処理です。</p>
+    <div class="legend">
+      <span><i class="ext"></i>入口</span>
+      <span><i class="conf"></i>利用者が設定するもの（取り込み元が増えたときに増えるのはここだけ）</span>
+      <span><i class="core"></i>共通の処理</span>
+      <span><i class="store"></i>保存先</span>
+    </div>
+    <div class="fig">
+      <svg viewBox="0 0 1240 482" role="img" aria-label="変更後の構成。3つの入口が標準形式の行に合流し、共通の本体を通って保存される">
+        <!-- 列見出し -->
+        <text x="115" y="24" text-anchor="middle" class="col">入口</text>
+        <text x="370" y="24" text-anchor="middle" class="col">変換</text>
+        <text x="605" y="24" text-anchor="middle" class="col">合流点</text>
+        <text x="850" y="24" text-anchor="middle" class="col">本体（共通・1本）</text>
+        <text x="1115" y="24" text-anchor="middle" class="col">保存先</text>
+
+        <!-- 入口 -->
+        <rect x="20" y="70" width="190" height="62" rx="10" class="b ext"/>
+        <text x="115" y="97" text-anchor="middle" class="t">画面でアップロード</text>
+        <text x="115" y="117" text-anchor="middle" class="s">CSV / TSV</text>
+
+        <rect x="20" y="152" width="190" height="62" rx="10" class="b ext"/>
+        <text x="115" y="179" text-anchor="middle" class="t">API で送信</text>
+        <text x="115" y="199" text-anchor="middle" class="s">CSV / TSV・トークン認証</text>
+
+        <rect x="20" y="352" width="190" height="62" rx="10" class="b ext"/>
+        <text x="115" y="379" text-anchor="middle" class="t">Geppo の MySQL</text>
+        <text x="115" y="399" text-anchor="middle" class="s">既存の取り込み（残す）</text>
+
+        <!-- 変換 -->
+        <rect x="270" y="102" width="200" height="80" rx="10" class="b conf"/>
+        <text x="370" y="134" text-anchor="middle" class="t">マッピング</text>
+        <text x="370" y="155" text-anchor="middle" class="s">送信元ごとの列の読み替え</text>
+
+        <rect x="270" y="226" width="200" height="66" rx="10" class="b plain"/>
+        <text x="370" y="254" text-anchor="middle" class="t" style="font-size:13.5px">受け取ったデータの保管</text>
+        <text x="370" y="274" text-anchor="middle" class="s">プレビューから実行まで</text>
+
+        <rect x="270" y="343" width="200" height="80" rx="10" class="b plain"/>
+        <text x="370" y="375" text-anchor="middle" class="t">専用の変換（固定）</text>
+        <text x="370" y="396" text-anchor="middle" class="s">DAY01〜31 の展開はここ</text>
+
+        <!-- 合流点 -->
+        <rect x="530" y="60" width="150" height="72" rx="10" class="b conf"/>
+        <text x="605" y="90" text-anchor="middle" class="t">キーの対応表</text>
+        <text x="605" y="111" text-anchor="middle" class="s">外部のキー → 社内のID</text>
+
+        <rect x="530" y="200" width="150" height="100" rx="10" class="b core"/>
+        <text x="605" y="240" text-anchor="middle" class="t tc">標準形式の行</text>
+        <text x="605" y="262" text-anchor="middle" class="s">当システムが</text>
+        <text x="605" y="279" text-anchor="middle" class="s">定める形</text>
+
+        <!-- 本体 -->
+        <rect x="750" y="44" width="200" height="420" rx="14" class="b wrap"/>
+        <g>
+          <rect x="765" y="64" width="170" height="52" rx="8" class="b core"/>
+          <text x="850" y="95" text-anchor="middle" class="t">① キーの解決</text>
+          <rect x="765" y="140" width="170" height="52" rx="8" class="b core"/>
+          <text x="850" y="171" text-anchor="middle" class="t">② 検証</text>
+          <rect x="765" y="216" width="170" height="52" rx="8" class="b core"/>
+          <text x="850" y="247" text-anchor="middle" class="t">③ プレビュー</text>
+          <rect x="765" y="292" width="170" height="64" rx="8" class="b core"/>
+          <text x="850" y="320" text-anchor="middle" class="t">④ 範囲を置き換えて</text>
+          <text x="850" y="341" text-anchor="middle" class="t">書き込み</text>
+          <rect x="765" y="380" width="170" height="52" rx="8" class="b core"/>
+          <text x="850" y="411" text-anchor="middle" class="t">⑤ 記録</text>
+          <path d="M850,116 L850,138" class="a" marker-end="url(#ah)"/>
+          <path d="M850,192 L850,214" class="a" marker-end="url(#ah)"/>
+          <path d="M850,268 L850,290" class="a" marker-end="url(#ah)"/>
+          <path d="M850,356 L850,378" class="a" marker-end="url(#ah)"/>
+        </g>
+        <text x="850" y="453" text-anchor="middle" class="s">不正な行があれば書き込まない</text>
+
+        <!-- 保存先 -->
+        <rect x="1010" y="196" width="210" height="62" rx="10" class="b store"/>
+        <text x="1115" y="223" text-anchor="middle" class="t">WorkRecord</text>
+        <text x="1115" y="243" text-anchor="middle" class="s">作業実績</text>
+
+        <rect x="1010" y="284" width="210" height="62" rx="10" class="b store"/>
+        <text x="1115" y="311" text-anchor="middle" class="t">UserSchedule</text>
+        <text x="1115" y="331" text-anchor="middle" class="s">スケジュール</text>
+
+        <rect x="1010" y="376" width="210" height="62" rx="10" class="b store"/>
+        <text x="1115" y="403" text-anchor="middle" class="t">ImportJob</text>
+        <text x="1115" y="423" text-anchor="middle" class="s">実行の記録</text>
+
+        <!-- 矢印：入口 → 変換 -->
+        <path d="M210,101 C240,101 240,128 268,128" class="a" marker-end="url(#ah)"/>
+        <path d="M210,183 C240,183 240,156 268,156" class="a" marker-end="url(#ah)"/>
+        <path d="M210,383 L268,383" class="a" marker-end="url(#ah)"/>
+        <!-- マッピング ↔ 保管 -->
+        <path d="M370,182 L370,224" class="a dash" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <!-- 変換 → 標準形式 -->
+        <path d="M470,142 C500,142 500,232 528,232" class="a" marker-end="url(#ah)"/>
+        <path d="M470,383 C500,383 500,268 528,268" class="a" marker-end="url(#ah)"/>
+        <!-- 対応表 → ① / 標準形式 → ① -->
+        <path d="M680,90 L763,90" class="a" marker-end="url(#ah)"/>
+        <path d="M680,250 C725,250 715,104 763,104" class="a" marker-end="url(#ah)"/>
+        <!-- 本体 → 保存先 -->
+        <path d="M935,318 C975,318 970,227 1008,227" class="a" marker-end="url(#ah)"/>
+        <path d="M935,330 C975,330 975,315 1008,315" class="a" marker-end="url(#ah)"/>
+        <path d="M935,406 L1008,406" class="a" marker-end="url(#ah)"/>
+      </svg>
+    </div>
+    <ul class="notes">
+      <li><b>入口ごとの違いは「標準形式の行を作るまで」です。</b>書き込みや削除の処理は、入口の側には持たせません。</li>
+      <li><b>取り込み元が増えても、増えるのは設定だけです。</b>破線の2つ（マッピングとキーの対応表）を利用者が登録します。</li>
+      <li><b>標準形式どおりの CSV は「読み替えなし」のマッピングとして扱います。</b>経路は分けません。</li>
+      <li><b>書き込みは「宣言した範囲の置き換え」に統一します。</b>範囲の外のデータには触れず、同じファイルを2回送っても結果は同じになります。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 3. レイヤー ============ -->
+  <section>
+    <h2><span class="no">図3</span>レイヤーの配置</h2>
+    <p class="sub">依存は外側から内側への一方向です（<code>docs/04-architecture-principles.md</code> の依存ルール）。</p>
+    <div class="fig">
+      <div class="layers">
+        <div class="layer ui">
+          <h3>UI</h3>
+          <div class="path">src/app, src/features</div>
+          <ul>
+            <li>マッピングの設定画面</li>
+            <li>アップロードとプレビュー</li>
+            <li>データを受け取る API</li>
+          </ul>
+        </div>
+        <div class="dep"><span class="arw">→</span>呼び出す</div>
+        <div class="layer app">
+          <h3>Application</h3>
+          <div class="path">src/applications</div>
+          <ul>
+            <li>取り込みの本体（キーの解決・検証・プレビュー・実行）</li>
+            <li>リポジトリのインターフェース</li>
+          </ul>
+          <div class="inner-dep">↓ 使う</div>
+          <div class="layer dom">
+            <h3>Domain</h3>
+            <div class="path">src/domains</div>
+            <ul>
+              <li>標準形式の行</li>
+              <li>マッピング（表 → 標準形式の行）</li>
+              <li>取り込み範囲</li>
+            </ul>
+          </div>
+        </div>
+        <div class="dep"><span class="arw">←</span>インターフェースを<br>実装する</div>
+        <div class="layer inf">
+          <h3>Infrastructure</h3>
+          <div class="path">src/infrastructures</div>
+          <ul>
+            <li>CSV の読み取り</li>
+            <li>リポジトリ（マッピング・キーの対応表・受け取ったデータ）</li>
+            <li>Geppo の MySQL → 標準形式への変換</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>マッピングの変換は Domain に置きます。</b>副作用がないので、入力と期待する出力をそろえたテストを先に書けます。</li>
+      <li><b>MySQL への依存は Infrastructure の1か所に閉じます。</b>本体からは、他の入口と同じ「標準形式の行」にしか見えません。</li>
+    </ul>
+  </section>
+
+  <footer>
+    詳細は <code>docs/plans/import-standard-format-and-mapping.md</code>（4章・11章）を参照。
+  </footer>
+</main>
+</body>
+</html>
