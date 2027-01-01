@@ -62,11 +62,29 @@ describe('ImportSettingsApplicationService', () => {
   it('送信元の一覧を、対象ごとのマッピングの有無と更新者の名前つきで返す', async () => {
     expect(await service.listSources()).toEqual([
       {
-        id: 7, name: 'グループウェア', description: '現行のTSV',
+        id: 7, name: 'グループウェア', description: '現行のTSV', isBuiltin: false,
         mappings: [{ target: 'SCHEDULE', updatedAt: '2027-01-01T03:00:00.000Z', updatedByName: '山田 太郎' }],
       },
-      { id: 8, name: '勤怠システム', description: null, mappings: [] },
+      { id: 8, name: '勤怠システム', description: null, isBuiltin: false, mappings: [] },
     ]);
+  });
+
+  it('当システムが使う送信元（月報のデータベース）は、一覧でそれと分かるようにする', async () => {
+    sourceRepository.findAllWithMappings.mockResolvedValue([
+      { id: 1, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL', mappings: [] },
+    ]);
+
+    expect(await service.listSources()).toEqual([{ id: 1, name: '月報（MySQL）', description: null, isBuiltin: true, mappings: [] }]);
+  });
+
+  it('当システムが使う送信元は削除できない（名前は変えられる）', async () => {
+    sourceRepository.findById.mockResolvedValue({ id: 1, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL' });
+
+    expect(await service.deleteSource(1)).toEqual({
+      success: false, error: 'この送信元は、月報のデータベースからの取り込みで使うため、削除できません',
+    });
+    expect(sourceRepository.delete).not.toHaveBeenCalled();
+    expect(await service.updateSource(1, { name: '月報', description: '' })).toEqual({ success: true, data: undefined });
   });
 
   describe('送信元の登録', () => {

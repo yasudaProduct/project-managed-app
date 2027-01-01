@@ -2,7 +2,9 @@ import { KeyMappingApplicationService } from '@/applications/external-import/key
 import type { IExternalKeyMappingRepository } from '@/applications/external-import/iexternal-key-mapping-repository';
 import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository';
 import type { IUserRepository } from '@/applications/user/iuser-repository';
+import type { IWbsRepository } from '@/applications/wbs/iwbs-repository';
 import { User } from '@/domains/user/user';
+import type { Wbs } from '@/domains/wbs/wbs';
 
 describe('KeyMappingApplicationService', () => {
   let keyMappingRepository: jest.Mocked<IExternalKeyMappingRepository>;
@@ -27,11 +29,47 @@ describe('KeyMappingApplicationService', () => {
         User.createFromDb({ id: 'A0034', name: '佐藤 花子', email: 'sato@example.com', displayName: '佐藤', costPerHour: 3000 }),
       ]),
     } as unknown as IUserRepository;
+    const wbsRepository = {
+      findAll: jest.fn().mockResolvedValue([
+        { id: 10, name: 'PROJ-A' },
+        { id: 20, name: 'PROJ-B' },
+      ] as unknown as Wbs[]),
+    } as unknown as IWbsRepository;
     service = new KeyMappingApplicationService(
       keyMappingRepository,
       sourceRepository as unknown as IImportSourceRepository,
-      userRepository
+      userRepository,
+      wbsRepository
     );
+  });
+
+  describe('プロジェクトキー（WBS への対応）', () => {
+    it('対応づける先の候補（WBS）を返す', async () => {
+      expect(await service.listTargets('PROJECT')).toEqual([{ id: '10', name: 'PROJ-A' }, { id: '20', name: 'PROJ-B' }]);
+    });
+
+    it('プロジェクトキーを WBS に対応づける', async () => {
+      const result = await service.save({ sourceId: 7, kind: 'PROJECT', externalKey: 'P-001', internalId: '20', userId: 'A0012' });
+
+      expect(result).toEqual({ success: true, data: undefined });
+      expect(keyMappingRepository.save).toHaveBeenCalledWith({ sourceId: 7, kind: 'PROJECT', externalKey: 'P-001', internalId: '20', updatedBy: 'A0012' });
+    });
+
+    it('ない WBS には対応づけない', async () => {
+      expect(await service.save({ sourceId: 7, kind: 'PROJECT', externalKey: 'P-001', internalId: '999', userId: 'A0012' })).toEqual({
+        success: false, error: '対応づける先の WBS が見つかりません',
+      });
+    });
+
+    it('一覧では、対応づく先の WBS の名前を返す', async () => {
+      keyMappingRepository.findBySource.mockResolvedValue([
+        { id: 3, sourceId: 7, kind: 'PROJECT', externalKey: 'P-001', internalId: '20', updatedBy: null, updatedAt: new Date('2027-01-01T05:00:00.000Z') },
+      ]);
+
+      expect(await service.list(7)).toEqual([
+        { id: 3, kind: 'PROJECT', externalKey: 'P-001', internalId: '20', internalName: 'PROJ-B', updatedAt: '2027-01-01T05:00:00.000Z', updatedByName: null },
+      ]);
+    });
   });
 
   it('送信元のキーの対応を、対応づく先と更新者の名前つきで返す（先がいなくなっていれば名前は null）', async () => {

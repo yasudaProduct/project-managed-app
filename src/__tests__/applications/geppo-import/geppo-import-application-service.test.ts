@@ -1,27 +1,17 @@
 import { GeppoImportApplicationService } from '@/applications/geppo-import/geppo-import-application-service'
 import type { IGeppoRepository } from '@/applications/geppo/igeppo-repository'
-import type { IWorkRecordApplicationService } from '@/applications/work-record/work-record-application-service'
-import type { IProjectMappingService } from '@/applications/geppo-import/iproject-mapping-service'
-import type { IUserMappingService } from '@/applications/geppo-import/iuser-mapping-service'
-import type { ITaskMappingService } from '@/applications/geppo-import/itask-mapping-service'
+import type { IWorkRecordImportService, WorkRecordImportPlan } from '@/applications/external-import/work-record-import-service'
+import type { IImportSourceRepository } from '@/applications/external-import/iimport-source-repository'
+import type { IWbsRepository } from '@/applications/wbs/iwbs-repository'
 import type { Geppo } from '@/domains/geppo/types'
+import type { Wbs } from '@/domains/wbs/wbs'
 
 /**
- * Geppoインポートの運用信頼性バグ（docs/reports/evm-operational-reliability-investigation.md
- * バグ2・バグ3）に対するユニットテスト。
- *
- * - バグ2: replaceの削除対象ユーザーは「対象geppo行のマッピング成功メンバー全員」。
- *   変換後WorkRecord(>0h)を持つユーザーに限定すると、全日0時間に訂正した月の
- *   旧実績が削除されず残り続ける。
- * - バグ3: 月の実日数を超える日（30日月のday31等）は取り込まずエラー計上する。
- *   Date.UTCの繰り上がりで翌月1日の実績になると、月範囲replaceの削除対象外で
- *   再取込のたびに増殖する。
- *
- * エンドツーエンドの再現は evm-operational-flows.integration.test.ts を参照。
+ * 月報（Geppo）の MySQL 取り込み。取得 → 標準形式への変換 → 共通の取り込み本体、の受け渡しを確かめる。
+ * 行の判定（WBS・利用者・タスクの対応づけ、置き換えの範囲）は work-record-import-service.test.ts、
+ * 日ごとの展開は geppo-standard-row-converter.test.ts、
+ * 実DBを通した結果は evm-operational-flows.integration.test.ts を参照。
  */
-
-const WBS_NAME = 'PROJ-A'
-const WBS_ID = 10
 
 /** 全31日を0で初期化した geppo 行を作る */
 const makeGeppo = (overrides: Partial<Geppo>): Geppo => {
@@ -32,26 +22,41 @@ const makeGeppo = (overrides: Partial<Geppo>): Geppo => {
     MEMBER_ID: 'member-1',
     GEPPO_YYYYMM: '202509',
     ROW_NO: 1,
-    PROJECT_ID: WBS_NAME,
+    PROJECT_ID: 'PROJ-A',
     WBS_NO: 'A1-0001',
     ...days,
     ...overrides,
   } as Geppo
 }
 
+const makePlan = (overrides: Partial<WorkRecordImportPlan['summary']> = {}): WorkRecordImportPlan => ({
+  scope: { from: new Date('2025-09-01T00:00:00.000Z'), to: new Date('2025-09-30T00:00:00.000Z'), userIds: ['u1'], wbsIds: [10] },
+  workRecords: [
+    { userId: 'u1', wbsId: 10, taskId: 100, date: new Date('2025-09-01T00:00:00.000Z'), hours: 8 },
+    { userId: 'u1', wbsId: 10, taskId: 100, date: new Date('2025-09-02T00:00:00.000Z'), hours: 6 },
+  ],
+  summary: {
+    totalRows: 2,
+    importCount: 2,
+    canExecute: true,
+    blockReason: null,
+    workRecord: { unmatchedProjectRowCount: 4 },
+    ...overrides,
+  } as WorkRecordImportPlan['summary'],
+})
+
 describe('GeppoImportApplicationService', () => {
   let geppoRepository: jest.Mocked<IGeppoRepository>
-  let workRecordService: jest.Mocked<IWorkRecordApplicationService>
-  let projectMappingService: jest.Mocked<IProjectMappingService>
-  let userMappingService: jest.Mocked<IUserMappingService>
-  let taskMappingService: jest.Mocked<ITaskMappingService>
+  let workRecordImportService: jest.Mocked<IWorkRecordImportService>
+  let sourceRepository: jest.Mocked<Pick<IImportSourceRepository, 'findByBuiltinKey'>>
+  let wbsRepository: jest.Mocked<Pick<IWbsRepository, 'findAll'>>
   let service: GeppoImportApplicationService
 
   // テストごとに差し替えるスタブデータ
   let geppoRows: Geppo[] = []
 
   beforeEach(() => {
-    geppoRows = []
+    geppoRows = [makeGeppo({ day01: 8, day02: 6 })]
 
     geppoRepository = {
       searchWorkEntries: jest.fn().mockImplementation(async () => ({
@@ -65,186 +70,134 @@ describe('GeppoImportApplicationService', () => {
       })),
       testConnection: jest.fn().mockResolvedValue(true),
     }
-
-    workRecordService = {
-      getWorkRecords: jest.fn(),
-      bulkCreate: jest.fn().mockResolvedValue(undefined),
-      bulkUpsert: jest.fn().mockResolvedValue({ created: 0, updated: 0 }),
-      deleteByUserAndDateRange: jest.fn().mockResolvedValue(0),
+    workRecordImportService = {
+      plan: jest.fn().mockResolvedValue(makePlan()),
+      execute: jest.fn().mockResolvedValue({ deletedCount: 3, createdCount: 2 }),
     }
-
-    projectMappingService = {
-      // wbs.name 完全一致マッピングのスタブ（PROJ-A → wbsId=10）
-      createProjectMap: jest
-        .fn()
-        .mockImplementation(async (ids: string[]) =>
-          new Map(
-            ids.filter((id) => id === WBS_NAME).map((id) => [id, String(WBS_ID)])
-          )
-        ),
-      filterGeppoByTargetProjects: jest
-        .fn()
-        .mockImplementation(async (records: Geppo[]) => records),
-      getAvailableProjectsForImport: jest.fn(),
-      validateProjectMapping: jest.fn().mockResolvedValue({
-        totalProjects: 1,
-        mappedCount: 1,
-        unmappedCount: 0,
-        mappedProjects: [WBS_NAME],
-        unmappedProjects: [],
-        mappingRate: 1,
-      }),
+    sourceRepository = {
+      findByBuiltinKey: jest.fn().mockResolvedValue({ id: 5, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL' }),
     }
-
-    userMappingService = {
-      createUserMap: jest
-        .fn()
-        .mockImplementation(async (memberIds: string[]) =>
-          new Map(memberIds.map((m) => [m, `user-${m}`]))
-        ),
-      validateUserMapping: jest
-        .fn()
-        .mockImplementation(async (memberIds: string[]) => ({
-          totalUsers: memberIds.length,
-          mappedUsers: memberIds.length,
-          unmappedUsers: [],
-          mappingRate: 1,
-        })),
-    }
-
-    taskMappingService = {
-      createTaskMap: jest.fn().mockResolvedValue(new Map<string, number>()),
-      validateTaskMapping: jest.fn().mockResolvedValue({
-        totalTasks: 0,
-        mappedTasks: 0,
-        unmappedTasks: [],
-        mappingRate: 1,
-      }),
+    wbsRepository = {
+      findAll: jest.fn().mockResolvedValue([
+        { id: 10, name: 'PROJ-A' },
+        { id: 20, name: 'PROJ-B' },
+      ] as unknown as Wbs[]),
     }
 
     service = new GeppoImportApplicationService(
       geppoRepository,
-      workRecordService,
-      projectMappingService,
-      userMappingService,
-      taskMappingService
+      workRecordImportService,
+      sourceRepository as unknown as IImportSourceRepository,
+      wbsRepository as unknown as IWbsRepository
     )
   })
 
-  describe('replaceモードの削除対象ユーザー（バグ2）', () => {
-    it('全日0時間へ訂正したユーザーも削除対象になり、当月の旧実績が削除される', async () => {
-      geppoRows = [makeGeppo({ GEPPO_YYYYMM: '202509' /* 全日0 */ })]
-      workRecordService.deleteByUserAndDateRange.mockResolvedValue(1)
+  it('月報の行を標準形式に変換し、月報の送信元のキーの対応表を使って、共通の取り込み本体に渡す', async () => {
+    await service.executeImport({ targetMonth: '2025-09', dryRun: false })
 
-      const result = await service.executeImport({
-        targetMonth: '2025-09',
-        updateMode: 'replace',
-        dryRun: false,
-      })
-
-      expect(workRecordService.deleteByUserAndDateRange).toHaveBeenCalledWith(
-        ['user-member-1'],
-        new Date('2025-09-01T00:00:00.000Z'),
-        new Date('2025-09-30T00:00:00.000Z'),
-        [WBS_ID]
-      )
-      expect(result.deletedCount).toBe(1)
-      expect(result.createdCount).toBe(0)
-    })
-
-    it('実績ありユーザーと全日0時間ユーザーが混在しても、マッピング成功メンバー全員が削除対象になる', async () => {
-      geppoRows = [
-        makeGeppo({ MEMBER_ID: 'member-1', day01: 4 }),
-        makeGeppo({ MEMBER_ID: 'member-2', ROW_NO: 2 /* 全日0 */ }),
-      ]
-
-      await service.executeImport({
-        targetMonth: '2025-09',
-        updateMode: 'replace',
-        dryRun: false,
-      })
-
-      expect(workRecordService.deleteByUserAndDateRange).toHaveBeenCalledTimes(1)
-      const [userIds] = workRecordService.deleteByUserAndDateRange.mock.calls[0]
-      expect(userIds).toHaveLength(2)
-      expect(userIds).toEqual(
-        expect.arrayContaining(['user-member-1', 'user-member-2'])
-      )
-    })
-
-    it('全期間取込（targetMonthなし）の削除範囲は対象geppo行の月範囲（先頭月の初日〜最終月の末日）になる', async () => {
-      // 端の月（5月）が全日0時間でも削除範囲に含まれること
-      geppoRows = [
-        makeGeppo({ GEPPO_YYYYMM: '202505' /* 全日0 */ }),
-        makeGeppo({ GEPPO_YYYYMM: '202507', ROW_NO: 2, day10: 3 }),
-      ]
-
-      await service.executeImport({
-        updateMode: 'replace',
-        dryRun: false,
-      })
-
-      expect(workRecordService.deleteByUserAndDateRange).toHaveBeenCalledWith(
-        ['user-member-1'],
-        new Date('2025-05-01T00:00:00.000Z'),
-        new Date('2025-07-31T00:00:00.000Z'),
-        [WBS_ID]
-      )
+    expect(sourceRepository.findByBuiltinKey).toHaveBeenCalledWith('GEPPO_MYSQL')
+    expect(workRecordImportService.plan).toHaveBeenCalledWith({
+      records: [
+        { rowNumber: 1, values: { userKey: 'member-1', date: '2025-09-01', projectKey: 'PROJ-A', taskKey: 'A1-0001', hours: '8' }, errors: [] },
+        { rowNumber: 1, values: { userKey: 'member-1', date: '2025-09-02', projectKey: 'PROJ-A', taskKey: 'A1-0001', hours: '6' }, errors: [] },
+      ],
+      sourceId: 5,
+      usersMode: 'IN_FILE',
+      period: { from: '2025-09-01', to: '2025-09-30' },
+      targetWbsIds: undefined,
+      defaultPeriodUnit: 'month',
     })
   })
 
-  describe('日次展開と月の実日数（バグ3）', () => {
-    it('30日月のday31はエラー計上でスキップされ、翌月1日のレコードは作られない', async () => {
-      geppoRows = [makeGeppo({ GEPPO_YYYYMM: '202511', day30: 2, day31: 5 })]
+  it('対象月を指定すると、その月の月報だけを取得し、その月の初日〜末日を置き換える', async () => {
+    await service.executeImport({ targetMonth: '2025-06', dryRun: false })
 
-      const result = await service.executeImport({
-        targetMonth: '2025-11',
-        updateMode: 'replace',
-        dryRun: false,
-      })
+    const [filters] = geppoRepository.searchWorkEntries.mock.calls[0]
+    expect(filters.dateFrom?.toISOString()).toBe('2025-06-01T00:00:00.000Z')
+    expect(filters.dateTo?.toISOString()).toBe('2025-06-30T00:00:00.000Z')
+    expect(workRecordImportService.plan).toHaveBeenCalledWith(
+      expect.objectContaining({ period: { from: '2025-06-01', to: '2025-06-30' } })
+    )
+  })
 
-      expect(result.errorCount).toBe(1)
-      expect(result.errors[0].errorType).toBe('INVALID_DATA')
-      expect(result.errors[0].memberId).toBe('member-1')
+  it('対象月を指定しなければ、全期間を取得し、置き換える期間は月単位で決めさせる', async () => {
+    await service.executeImport({ dryRun: false })
 
-      // 有効日（11/30）のみ作成され、12/1へのロールオーバーは発生しない
-      expect(result.createdCount).toBe(1)
-      const created = workRecordService.bulkCreate.mock.calls[0][0]
-      expect(created).toHaveLength(1)
-      expect(created[0].startDate!.toISOString()).toBe('2025-11-30T00:00:00.000Z')
+    expect(geppoRepository.searchWorkEntries.mock.calls[0][0]).toEqual({})
+    expect(workRecordImportService.plan).toHaveBeenCalledWith(
+      expect.objectContaining({ period: undefined, defaultPeriodUnit: 'month' })
+    )
+  })
+
+  it('対象の WBS（名前で指定）を、WBS のIDにして渡す', async () => {
+    await service.executeImport({ targetMonth: '2025-09', targetProjectNames: ['PROJ-B', 'NO-SUCH-WBS'], dryRun: false })
+
+    expect(workRecordImportService.plan).toHaveBeenCalledWith(expect.objectContaining({ targetWbsIds: [20] }))
+  })
+
+  it('取り込みの結果を、ジョブに記録する件数にして返す', async () => {
+    const result = await service.executeImport({ targetMonth: '2025-09', dryRun: false })
+
+    expect(workRecordImportService.execute).toHaveBeenCalledTimes(1)
+    expect(result).toMatchObject({
+      totalGeppoRecords: 1,
+      totalWorkRecords: 2,
+      successCount: 2,
+      errorCount: 0,
+      skippedCount: 4,
+      createdCount: 2,
+      updatedCount: 0,
+      deletedCount: 3,
+      errors: [],
     })
+  })
 
-    it('2月29日は閏年のみ有効（非閏年はエラー計上でスキップ）', async () => {
-      geppoRows = [makeGeppo({ GEPPO_YYYYMM: '202402', day29: 1 })]
-      const leap = await service.executeImport({
-        targetMonth: '2024-02',
-        updateMode: 'replace',
-        dryRun: true,
-      })
-      expect(leap.errorCount).toBe(0)
-      expect(leap.totalWorkRecords).toBe(1)
+  it('ドライランでは、書き込まずに、登録する件数を返す', async () => {
+    const result = await service.executeImport({ targetMonth: '2025-09', dryRun: true })
 
-      geppoRows = [makeGeppo({ GEPPO_YYYYMM: '202502', day29: 1 })]
-      const nonLeap = await service.executeImport({
-        targetMonth: '2025-02',
-        updateMode: 'replace',
-        dryRun: true,
-      })
-      expect(nonLeap.errorCount).toBe(1)
-      expect(nonLeap.totalWorkRecords).toBe(0)
-    })
+    expect(workRecordImportService.execute).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ createdCount: 2, deletedCount: 0, totalWorkRecords: 2 })
+    expect(result.importedRecords).toEqual([
+      { memberId: 'u1', date: new Date('2025-09-01T00:00:00.000Z'), hoursWorked: 8 },
+      { memberId: 'u1', date: new Date('2025-09-02T00:00:00.000Z'), hoursWorked: 6 },
+    ])
+  })
 
-    it('validateImportDataのexpectedWorkRecordsは実日数超の日を件数に含めない', async () => {
-      geppoRows = [makeGeppo({ GEPPO_YYYYMM: '202511', day01: 1, day31: 5 })]
+  it('存在しない日（30日までの月の31日）の作業時間は、エラーとして数え、取り込みは続ける', async () => {
+    geppoRows = [makeGeppo({ GEPPO_YYYYMM: '202511', day30: 4, day31: 5 })]
 
-      const validation = await service.validateImportData({
-        targetMonth: '2025-11',
-        updateMode: 'replace',
-        dryRun: false,
-      })
+    const result = await service.executeImport({ targetMonth: '2025-11', dryRun: false })
 
-      expect(validation.isValid).toBe(true)
-      expect(validation.statistics.expectedWorkRecords).toBe(1)
-    })
+    expect(result.errorCount).toBe(1)
+    expect(result.errors[0].message).toContain('存在しない日（31日）')
+    expect(workRecordImportService.execute).toHaveBeenCalledTimes(1)
+  })
+
+  it('取り込めない計画（利用者が対応づかない など）は、理由を示して中止する', async () => {
+    workRecordImportService.plan.mockResolvedValue(
+      makePlan({ canExecute: false, blockReason: '利用者が対応づかない行があります（member-9）' })
+    )
+
+    await expect(service.executeImport({ targetMonth: '2025-09', dryRun: false })).rejects.toThrow(
+      '利用者が対応づかない行があります（member-9）'
+    )
+    expect(workRecordImportService.execute).not.toHaveBeenCalled()
+  })
+
+  it('月報のデータがなければ、中止する', async () => {
+    geppoRows = []
+
+    await expect(service.executeImport({ targetMonth: '2025-08', dryRun: false })).rejects.toThrow(
+      '対象月 2025-08 のGeppoデータが見つかりません'
+    )
+    expect(workRecordImportService.plan).not.toHaveBeenCalled()
+  })
+
+  it('月報の送信元がなければ、キーの対応表を使わずに取り込む', async () => {
+    sourceRepository.findByBuiltinKey.mockResolvedValue(null)
+
+    await service.executeImport({ targetMonth: '2025-09', dryRun: false })
+
+    expect(workRecordImportService.plan).toHaveBeenCalledWith(expect.objectContaining({ sourceId: null }))
   })
 })

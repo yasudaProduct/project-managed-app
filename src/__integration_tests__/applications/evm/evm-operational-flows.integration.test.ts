@@ -788,6 +788,50 @@ describe('EVM 運用フロー結合テスト', () => {
         expect(await findJuly(otherWbsId)).toHaveLength(1);
       });
 
+      it('WBS に対応しない行（案件外の作業など）は取り込まず、繰り返しても実績が増えない', async () => {
+        geppoRows = [
+          makeGeppoRow({ GEPPO_YYYYMM: '202512', WBS_NO: 'E3-0001', day01: 1 }),
+          makeGeppoRow({ GEPPO_YYYYMM: '202512', ROW_NO: 2, PROJECT_ID: 'NO-SUCH-WBS', day02: 3 }),
+          makeGeppoRow({ GEPPO_YYYYMM: '202512', ROW_NO: 3, PROJECT_ID: undefined, day03: 5 }),
+        ];
+
+        const first = await geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false });
+        const second = await geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false });
+
+        expect(first.createdCount).toBe(1);
+        expect(second.deletedCount).toBe(1);
+        expect(second.createdCount).toBe(1);
+        const december = await global.prisma.workRecord.findMany({
+          where: { userId: localIds.user1Id, date: { gte: new Date('2025-12-01T00:00:00Z'), lte: new Date('2025-12-31T00:00:00Z') } },
+        });
+        expect(december.map((r) => [r.wbsId, Number(r.hours_worked)])).toEqual([[testIds.wbsId, 1]]);
+      });
+
+      it('MEMBER_ID がユーザーIDと違う人は、キーの対応表に登録すると取り込める（メールアドレスの前方一致では対応づけない）', async () => {
+        // 'evmops-member' は、利用者のメールアドレス（evmops-member-001@example.com）の前方に一致する
+        geppoRows = [makeGeppoRow({ MEMBER_ID: 'evmops-member', GEPPO_YYYYMM: '202512', WBS_NO: 'E3-0001', day10: 2 })];
+
+        await expect(
+          geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false })
+        ).rejects.toThrow('evmops-member');
+
+        const source = await global.prisma.importSource.findFirstOrThrow({ where: { builtinKey: 'GEPPO_MYSQL' } });
+        await global.prisma.externalKeyMapping.create({
+          data: { sourceId: source.id, kind: 'USER', externalKey: 'evmops-member', internalId: localIds.user1Id },
+        });
+        try {
+          const result = await geppoImportService.executeImport({ targetMonth: '2025-12', updateMode: 'replace', dryRun: false });
+
+          expect(result.createdCount).toBe(1);
+          const record = await global.prisma.workRecord.findFirstOrThrow({
+            where: { userId: localIds.user1Id, date: new Date('2025-12-10T00:00:00Z') },
+          });
+          expect(Number(record.hours_worked)).toBe(2);
+        } finally {
+          await global.prisma.externalKeyMapping.deleteMany({ where: { sourceId: source.id, externalKey: 'evmops-member' } });
+        }
+      });
+
       it('ドライランでは、件数だけを返し、何も書き込まない', async () => {
         geppoRows = [makeGeppoRow({ GEPPO_YYYYMM: '202507', WBS_NO: 'E3-0001', day01: 2, day03: 6 })];
 

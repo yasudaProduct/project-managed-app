@@ -8,11 +8,10 @@ describe("WorkRecordApplicationService", () => {
   beforeEach(() => {
     workRecordRepository = {
       findAll: jest.fn(),
-      bulkCreate: jest.fn(),
-      bulkUpsert: jest.fn(),
       findDailyHoursByUsers: jest.fn(),
       findLastRecordDateByUsers: jest.fn(),
-      deleteByUserAndDateRange: jest.fn(),
+      countInScope: jest.fn(),
+      replaceInScope: jest.fn(),
     };
 
     service = new WorkRecordApplicationService(workRecordRepository);

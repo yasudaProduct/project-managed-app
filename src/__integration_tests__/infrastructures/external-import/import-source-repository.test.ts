@@ -69,6 +69,13 @@ describe('ImportSourceRepository Integration Tests', () => {
     expect(listed?.mappings[0].updatedAt.toISOString()).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
+  it('月報のデータベースからの取り込みで使う送信元が、はじめから登録されている', async () => {
+    const source = await repository.findByBuiltinKey('GEPPO_MYSQL');
+
+    expect(source).toMatchObject({ builtinKey: 'GEPPO_MYSQL' });
+    expect(await repository.findByBuiltinKey('NO_SUCH_KEY')).toBeNull();
+  });
+
   it('送信元を削除すると、そのマッピングも消える', async () => {
     const source = await repository.create({ name: `${NAME_PREFIX}cascade`, description: null });
     await repository.saveMappingDefinition(source.id, 'SCHEDULE', definition, null);
