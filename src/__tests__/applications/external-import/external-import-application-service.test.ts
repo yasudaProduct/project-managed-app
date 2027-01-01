@@ -164,6 +164,63 @@ describe('ExternalImportApplicationService', () => {
     });
   });
 
+  describe('submit（API で受け取ったファイル）', () => {
+    const input = { target: 'SCHEDULE' as const, sourceId: 7, fileName: 'userSchedule.txt', content: new Uint8Array([1, 2]), period, dryRun: false };
+
+    it('検証に通れば、そのまま取り込みのジョブを作る', async () => {
+      const result = await service.submit(input);
+
+      expect(uploadRepository.create).toHaveBeenCalledWith(expect.objectContaining({ target: 'SCHEDULE', sourceId: 7, createdBy: null }));
+      // 指定された期間で計画を立てる
+      expect(processor.preview).toHaveBeenCalledWith('up1', period);
+      expect(importJobService.createJob).toHaveBeenCalledWith({
+        type: 'SCHEDULE',
+        options: { uploadId: 'up1', from: '2027-01-06', to: '2027-01-08', digest, sourceId: 7, sourceName: 'グループウェア', fileName: 'userSchedule.txt', via: 'api' },
+      });
+      expect(result).toEqual({ status: 'accepted', jobId: 'job1', preview: preview() });
+      expect(uploadRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it('検証に通らなければ、ジョブを作らず、受け取ったファイルも残さない', async () => {
+      const blocked = preview({ canExecute: false, blockReason: '読めない値のある行が 2 件あります。ファイルかマッピングを直してください', errorCount: 2 });
+      processor.preview.mockResolvedValue(blocked);
+
+      const result = await service.submit(input);
+
+      expect(result).toEqual({ status: 'rejected', reason: '読めない値のある行が 2 件あります。ファイルかマッピングを直してください', preview: blocked });
+      expect(importJobService.createJob).not.toHaveBeenCalled();
+      expect(uploadRepository.delete).toHaveBeenCalledWith('up1');
+    });
+
+    it('dryRun なら、検証の結果だけを返し、ジョブを作らず、受け取ったファイルも残さない', async () => {
+      const result = await service.submit({ ...input, dryRun: true });
+
+      expect(result).toEqual({ status: 'validated', preview: preview() });
+      expect(importJobService.createJob).not.toHaveBeenCalled();
+      expect(uploadRepository.delete).toHaveBeenCalledWith('up1');
+    });
+
+    it('読めないファイル（マッピングがない など）は、理由を返す', async () => {
+      processor.preview.mockRejectedValue(new ImportRuleError('送信元「グループウェア」には、スケジュールのマッピングがありません'));
+
+      expect(await service.submit(input)).toEqual({
+        status: 'rejected', reason: '送信元「グループウェア」には、スケジュールのマッピングがありません', preview: null,
+      });
+      expect(uploadRepository.delete).toHaveBeenCalledWith('up1');
+    });
+
+    it('空のファイルは受け取らない', async () => {
+      expect(await service.submit({ ...input, content: new Uint8Array() })).toEqual({ status: 'rejected', reason: 'ファイルが空です', preview: null });
+      expect(uploadRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('予期しない障害は、そのまま伝える', async () => {
+      processor.preview.mockRejectedValue(new Error('connection refused'));
+
+      await expect(service.submit(input)).rejects.toThrow('connection refused');
+    });
+  });
+
   describe('discard（取り込まずにやめる）', () => {
     it('まだ取り込んでいないファイルを消す', async () => {
       await service.discard('up1');

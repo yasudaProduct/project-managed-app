@@ -62,11 +62,24 @@ describe('ImportSettingsApplicationService', () => {
   it('送信元の一覧を、対象ごとのマッピングの有無と更新者の名前つきで返す', async () => {
     expect(await service.listSources()).toEqual([
       {
-        id: 7, name: 'グループウェア', description: '現行のTSV', isBuiltin: false,
+        id: 7, name: 'グループウェア', description: '現行のTSV', isBuiltin: false, token: null,
         mappings: [{ target: 'SCHEDULE', updatedAt: '2027-01-01T03:00:00.000Z', updatedByName: '山田 太郎' }],
       },
-      { id: 8, name: '勤怠システム', description: null, isBuiltin: false, mappings: [] },
+      { id: 8, name: '勤怠システム', description: null, isBuiltin: false, token: null, mappings: [] },
     ]);
+  });
+
+  it('API トークンを発行済みの送信元は、発行した日時と人を返す（トークンそのものは返さない）', async () => {
+    sourceRepository.findAllWithMappings.mockResolvedValue([
+      {
+        id: 8, name: '勤怠システム', description: null, builtinKey: null, mappings: [],
+        token: { issuedAt: new Date('2027-01-02T04:00:00.000Z'), issuedBy: 'u1' },
+      },
+    ]);
+
+    const [item] = await service.listSources();
+
+    expect(item.token).toEqual({ issuedAt: '2027-01-02T04:00:00.000Z', issuedByName: '山田 太郎' });
   });
 
   it('当システムが使う送信元（月報のデータベース）は、一覧でそれと分かるようにする', async () => {
@@ -74,7 +87,7 @@ describe('ImportSettingsApplicationService', () => {
       { id: 1, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL', mappings: [] },
     ]);
 
-    expect(await service.listSources()).toEqual([{ id: 1, name: '月報（MySQL）', description: null, isBuiltin: true, mappings: [] }]);
+    expect(await service.listSources()).toEqual([{ id: 1, name: '月報（MySQL）', description: null, isBuiltin: true, token: null, mappings: [] }]);
   });
 
   it('当システムが使う送信元は削除できない（名前は変えられる）', async () => {

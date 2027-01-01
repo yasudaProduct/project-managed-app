@@ -84,4 +84,32 @@ describe('ImportSourceRepository Integration Tests', () => {
 
     expect(await global.prisma.importMappingProfile.count({ where: { sourceId: source.id } })).toBe(0);
   });
+
+  describe('API トークン', () => {
+    it('トークンのハッシュを保存し、ハッシュから送信元を引ける。一覧には発行した日時と人だけを返す', async () => {
+      const source = await repository.create({ name: `${NAME_PREFIX}token`, description: null });
+      expect(await repository.findByTokenHash('hash-1')).toBeNull();
+
+      await repository.saveToken(source.id, { hash: 'hash-1', issuedBy: null });
+
+      expect(await repository.findByTokenHash('hash-1')).toEqual(source);
+      const listed = (await repository.findAllWithMappings()).find((item) => item.id === source.id);
+      expect(listed?.token?.issuedBy).toBeNull();
+      expect(listed?.token?.issuedAt).toBeInstanceOf(Date);
+      expect(JSON.stringify(listed)).not.toContain('hash-1');
+    });
+
+    it('発行し直すと、前のハッシュでは引けなくなる。無効にすると、どのハッシュでも引けない', async () => {
+      const source = await repository.create({ name: `${NAME_PREFIX}token2`, description: null });
+      await repository.saveToken(source.id, { hash: 'hash-old', issuedBy: null });
+
+      await repository.saveToken(source.id, { hash: 'hash-new', issuedBy: null });
+      expect(await repository.findByTokenHash('hash-old')).toBeNull();
+      expect((await repository.findByTokenHash('hash-new'))?.id).toBe(source.id);
+
+      await repository.saveToken(source.id, null);
+      expect(await repository.findByTokenHash('hash-new')).toBeNull();
+      expect((await repository.findAllWithMappings()).find((item) => item.id === source.id)?.token).toBeNull();
+    });
+  });
 });
