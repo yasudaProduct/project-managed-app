@@ -113,8 +113,8 @@ describe('GeppoImportApplicationService', () => {
     await service.executeImport({ targetMonth: '2025-06', dryRun: false })
 
     const [filters] = geppoRepository.searchWorkEntries.mock.calls[0]
-    expect(filters.dateFrom?.toISOString()).toBe('2025-06-01T00:00:00.000Z')
-    expect(filters.dateTo?.toISOString()).toBe('2025-06-30T00:00:00.000Z')
+    expect((filters.dateFrom as Date | undefined)?.toISOString()).toBe('2025-06-01T00:00:00.000Z')
+    expect((filters.dateTo as Date | undefined)?.toISOString()).toBe('2025-06-30T00:00:00.000Z')
     expect(workRecordImportService.plan).toHaveBeenCalledWith(
       expect.objectContaining({ period: { from: '2025-06-01', to: '2025-06-30' } })
     )

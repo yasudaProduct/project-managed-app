@@ -46,6 +46,9 @@ describe('ImportSettingsApplicationService', () => {
       update: jest.fn().mockResolvedValue(undefined),
       delete: jest.fn().mockResolvedValue(undefined),
       saveMappingDefinition: jest.fn().mockResolvedValue(undefined),
+      findByBuiltinKey: jest.fn(),
+      findByTokenHash: jest.fn(),
+      saveToken: jest.fn(),
     };
     parser = {
       parse: jest.fn().mockReturnValue(table),
@@ -84,7 +87,7 @@ describe('ImportSettingsApplicationService', () => {
 
   it('当システムが使う送信元（月報のデータベース）は、一覧でそれと分かるようにする', async () => {
     sourceRepository.findAllWithMappings.mockResolvedValue([
-      { id: 1, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL', mappings: [] },
+      { id: 1, name: '月報（MySQL）', description: null, builtinKey: 'GEPPO_MYSQL', token: null, mappings: [] },
     ]);
 
     expect(await service.listSources()).toEqual([{ id: 1, name: '月報（MySQL）', description: null, isBuiltin: true, token: null, mappings: [] }]);
@@ -109,7 +112,7 @@ describe('ImportSettingsApplicationService', () => {
     });
 
     it('同じ名前の送信元があれば登録しない', async () => {
-      sourceRepository.findByName.mockResolvedValue({ id: 7, name: 'グループウェア', description: null });
+      sourceRepository.findByName.mockResolvedValue({ id: 7, name: 'グループウェア', description: null, builtinKey: null });
 
       expect(await service.createSource({ name: 'グループウェア', description: '' })).toEqual({
         success: false, error: '同じ名前の送信元があります',
@@ -118,7 +121,7 @@ describe('ImportSettingsApplicationService', () => {
     });
 
     it('名前を変えるとき、自分自身の名前とは重複にしない', async () => {
-      sourceRepository.findByName.mockResolvedValue({ id: 7, name: 'グループウェア', description: null });
+      sourceRepository.findByName.mockResolvedValue({ id: 7, name: 'グループウェア', description: null, builtinKey: null });
 
       expect(await service.updateSource(7, { name: 'グループウェア', description: '説明を変える' })).toEqual({ success: true, data: undefined });
       expect(sourceRepository.update).toHaveBeenCalledWith(7, { name: 'グループウェア', description: '説明を変える' });

@@ -95,7 +95,8 @@ describe('ImportSourceRepository Integration Tests', () => {
       expect(await repository.findByTokenHash('hash-1')).toEqual(source);
       const listed = (await repository.findAllWithMappings()).find((item) => item.id === source.id);
       expect(listed?.token?.issuedBy).toBeNull();
-      expect(listed?.token?.issuedAt).toBeInstanceOf(Date);
+      // instanceof は使わない。テストを1プロセスで実行すると（CI）、Prisma が返す Date はテストのコードと別の実行コンテキストのものになる
+      expect(Object.prototype.toString.call(listed?.token?.issuedAt)).toBe('[object Date]');
       expect(JSON.stringify(listed)).not.toContain('hash-1');
     });
 

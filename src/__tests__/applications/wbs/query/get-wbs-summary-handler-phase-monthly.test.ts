@@ -85,7 +85,8 @@ describe('GetWbsSummaryHandler monthlyPhaseSummary (server-side pre-aggregation)
       save: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
-      replaceAll: jest.fn(),
+      countInScope: jest.fn(),
+      replaceInScope: jest.fn(),
     } as IUserScheduleRepository;
     assigneeRepo = {
       findById: jest.fn().mockResolvedValue(null),

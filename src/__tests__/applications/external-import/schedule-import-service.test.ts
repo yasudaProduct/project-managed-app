@@ -30,6 +30,8 @@ describe('ScheduleImportService', () => {
           ['A0034', { id: 'A0034', name: '佐藤 花子' }],
         ])
       ),
+      resolveProjects: jest.fn(),
+      resolveTasks: jest.fn(),
     };
     service = new ScheduleImportService(userScheduleRepository as unknown as IUserScheduleRepository, keyResolver);
   });
