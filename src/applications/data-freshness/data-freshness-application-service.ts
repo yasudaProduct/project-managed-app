@@ -27,10 +27,15 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** データの鮮度（Server Action 経由でクライアントへ渡すため日付は ISO 文字列） */
 export type DataFreshnessDto = {
-  /** 月報（実績）を最後に取り込んだ日時と対象月（全期間なら null）。取り込んだことがなければ null */
+  /**
+   * 月報（実績）を最後に取り込んだ日時。取り込んだことがなければ null。
+   * - targetMonth: 月報のデータベースからの取り込みの対象月（全期間なら null）
+   * - period: ファイルからの取り込みの期間（YYYY-MM-DD）。データベースからの取り込みなら null
+   */
   lastActualsImport: {
     completedAt: string;
     targetMonth: string | null;
+    period: { from: string; to: string } | null;
   } | null;
   entryCheck: {
     windowStart: string | null;
@@ -112,14 +117,18 @@ export class DataFreshnessApplicationService implements IDataFreshnessApplicatio
     };
   }
 
-  /** 月報のジョブは、対象を WBS 名（Geppo の PROJECT_ID）で持つ */
+  /** 実績の取り込みのジョブは、対象を WBS 名で持つ（月報のデータベースは PROJECT_ID、ファイルは取り込んだ WBS の名前） */
   private async findLastActualsImport(wbsId: number): Promise<DataFreshnessDto['lastActualsImport']> {
     const wbs = await this.wbsRepository.findById(wbsId);
     if (!wbs) return null;
     const job = await this.importJobRepository.findLastCompletedActualsImport(wbs.name);
-    return job?.completedAt
-      ? { completedAt: job.completedAt.toISOString(), targetMonth: job.targetMonth ?? null }
-      : null;
+    if (!job?.completedAt) return null;
+    const { from, to } = job.options ?? {};
+    return {
+      completedAt: job.completedAt.toISOString(),
+      targetMonth: job.targetMonth ?? null,
+      period: job.type === 'WORK_RECORD' && typeof from === 'string' && typeof to === 'string' ? { from, to } : null,
+    };
   }
 
   private async checkWorkEntries(

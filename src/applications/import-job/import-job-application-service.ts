@@ -14,6 +14,7 @@ import { NotificationChannel } from '@/domains/notification/notification-channel
 import type { IWbsApplicationService } from '@/applications/wbs/wbs-application-service'
 import type { IImportUploadProcessor } from '@/applications/external-import/import-upload-processor'
 import type { ImportJobStartResult } from '@/types/import-job'
+import type { ImportExecutionResult } from '@/types/external-import'
 
 export interface IImportJobApplicationService {
   createJob(options: ImportJobOptions & { createdBy?: string }): Promise<ImportJob>
@@ -311,7 +312,7 @@ export class ImportJobApplicationService implements IImportJobApplicationService
         await this.executeGeppoImport(jobId, job)
       } else if (job.type === 'WBS') {
         await this.executeWbsImport(jobId, job)
-      } else if (job.type === 'SCHEDULE') {
+      } else if (job.type === 'SCHEDULE' || job.type === 'WORK_RECORD') {
         await this.executeUploadImport(jobId, job)
       } else {
         throw new Error(`サポートされていないジョブタイプです: ${job.type}`)
@@ -341,12 +342,22 @@ export class ImportJobApplicationService implements IImportJobApplicationService
     )
 
     await this.updateJobProgress(jobId, result.totalRows, result.createdCount, 0)
-    await this.addProgress(jobId, {
-      message: `登録: ${result.createdCount}件、削除: ${result.deletedCount}件、取り込まなかった行: ${result.unmatchedRowCount + result.outOfPeriodCount}件`,
-      level: 'info',
-    })
+    await this.addProgress(jobId, { message: this.describeUploadResult(result), level: 'info' })
     await this.completeJob(jobId, { ...result })
     await this.sendJobNotification(jobId, 'COMPLETED')
+  }
+
+  /** ファイルの取り込みの結果の要約（進捗に残す） */
+  private describeUploadResult(result: ImportExecutionResult): string {
+    const counts = `登録: ${result.createdCount}件、削除: ${result.deletedCount}件`
+    const detail = result.workRecord
+    if (!detail) {
+      return `${counts}、取り込まなかった行: ${result.unmatchedRowCount + result.outOfPeriodCount}件`
+    }
+    // 作業実績では、利用者が対応づかない行があれば取り込み自体を中止するので、取り込まなかった行には含まれない
+    const skipped = detail.unmatchedProjectRowCount + result.outOfPeriodCount
+    const taskNote = detail.unmatchedTaskRowCount > 0 ? `、タスクが見つからず WBS にだけ紐づけた行: ${detail.unmatchedTaskRowCount}件` : ''
+    return `${counts}、取り込まなかった行: ${skipped}件（WBS に対応しない ${detail.unmatchedProjectRowCount} ／ 期間の外 ${result.outOfPeriodCount}）${taskNote}`
   }
 
   private async executeGeppoImport(jobId: string, job: ImportJob): Promise<void> {
@@ -460,11 +471,12 @@ export class ImportJobApplicationService implements IImportJobApplicationService
         message = isSuccess
           ? `${wbsName}のインポートが完了しました。`
           : `${wbsName}のインポートが失敗しました。`
-      } else if (job.type === 'SCHEDULE') {
+      } else if (job.type === 'SCHEDULE' || job.type === 'WORK_RECORD') {
+        const label = job.type === 'SCHEDULE' ? 'スケジュール' : '作業実績'
         const result = job.result as { sourceName?: string; createdCount?: number; deletedCount?: number } | undefined
         message = isSuccess
-          ? `スケジュールの取り込み（${result?.sourceName ?? ''}）が完了しました。登録: ${result?.createdCount ?? 0}件、削除: ${result?.deletedCount ?? 0}件`
-          : 'スケジュールの取り込みが失敗しました。'
+          ? `${label}の取り込み（${result?.sourceName ?? ''}）が完了しました。登録: ${result?.createdCount ?? 0}件、削除: ${result?.deletedCount ?? 0}件`
+          : `${label}の取り込みが失敗しました。`
       }
 
       for (const userId of sendUserIds) {

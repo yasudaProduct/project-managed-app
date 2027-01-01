@@ -20,8 +20,9 @@ import type { IImportUploadRepository } from './iimport-upload-repository';
 import type { IImportUploadProcessor } from './import-upload-processor';
 import { ImportRuleError } from '@/domains/external-import/import-rule-error';
 
-const JOB_TYPE_BY_TARGET: Partial<Record<ImportTarget, ImportJobType>> = {
+const JOB_TYPE_BY_TARGET: Record<ImportTarget, ImportJobType> = {
   SCHEDULE: 'SCHEDULE',
+  WORK_RECORD: 'WORK_RECORD',
 };
 
 export interface IExternalImportApplicationService {
@@ -140,10 +141,11 @@ export class ExternalImportApplicationService implements IExternalImportApplicat
     if (!preview.canExecute) throw new ImportRuleError(preview.blockReason ?? '取り込めません');
 
     const type = JOB_TYPE_BY_TARGET[preview.target];
-    if (!type) throw new ImportRuleError('この対象の取り込みには、まだ対応していません');
 
     const job = await this.importJobService.createJob({
       type,
+      // 作業実績は、取り込む WBS の名前を対象に残す。データの鮮度で、その WBS を最後に取り込んだ日時として示す
+      ...(preview.workRecord ? { targetProjectIds: preview.workRecord.targetWbsNames } : {}),
       options: {
         uploadId: input.uploadId,
         from: input.period.from,

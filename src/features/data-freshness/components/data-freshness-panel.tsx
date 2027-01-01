@@ -18,6 +18,12 @@ type DataFreshnessPanelProps = {
 
 const shortDate = (iso: string) => formatDate(new Date(iso), "M/D(曜)");
 
+/** 最後の取り込みが対象にした期間（月報のデータベースは対象月、ファイルは取り込んだ期間） */
+const describeImportTarget = ({ targetMonth, period }: NonNullable<DataFreshnessDto["lastActualsImport"]>) => {
+  if (period) return `ファイル ${period.from.replaceAll("-", "/")}〜${period.to.replaceAll("-", "/")}`;
+  return targetMonth ? `${targetMonth}分` : "全期間";
+};
+
 /**
  * データの鮮度（この数字は信用できるか）。
  * 月報の最終取り込み、実績（月報）の入力漏れ、タスクデータの不備を示す。
@@ -46,7 +52,7 @@ export function DataFreshnessPanel({ freshness }: DataFreshnessPanelProps) {
         <p className="text-gray-700">
           月報の取り込み:{" "}
           {lastActualsImport
-            ? `${formatDate(new Date(lastActualsImport.completedAt), "YYYY/MM/DD HH:mm:ss")}（${lastActualsImport.targetMonth ? `${lastActualsImport.targetMonth}分` : "全期間"}）`
+            ? `${formatDate(new Date(lastActualsImport.completedAt), "YYYY/MM/DD HH:mm:ss")}（${describeImportTarget(lastActualsImport)}）`
             : "履歴なし"}
         </p>
 

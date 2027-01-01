@@ -195,6 +195,8 @@ export interface ImportExecutionResult {
   unmatchedUsers: UnmatchedKeyDto[];
   /** 実行したときのマッピングの内容 */
   mapping: MappingDefinition;
+  /** 作業実績の取り込みの内訳（作業実績のときだけ） */
+  workRecord?: WorkRecordPlanDetail;
 }
 
 /** 取り込むときに選ぶ送信元。id が null のものは「標準形式どおり」 */

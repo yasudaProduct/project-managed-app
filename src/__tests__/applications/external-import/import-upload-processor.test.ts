@@ -245,7 +245,7 @@ describe('ImportUploadProcessor', () => {
         columns: {
           userKey: { kind: 'column', column: 'userKey' },
           date: { kind: 'column', column: 'date', format: 'ymd_hyphen' },
-          projectKey: { kind: 'fixed', value: 'PJ-1' },
+          projectKey: { kind: 'constant', value: 'PJ-1' },
           hours: { kind: 'column', column: 'hours', format: 'hour' },
         },
       });

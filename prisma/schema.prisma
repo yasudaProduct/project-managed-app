@@ -844,6 +844,7 @@ enum ImportJobType {
   WBS
   GEPPO
   SCHEDULE // ファイルで受け取ったスケジュール
+  WORK_RECORD // ファイルで受け取った作業実績
 }
 
 // インポートジョブステータス

@@ -149,10 +149,15 @@ export class ImportJobRepository implements IImportJobRepository {
     })
     const job = await prisma.importJob.findFirst({
       where: {
-        type: 'GEPPO',
+        // 月報のデータベースからの取り込みと、ファイルからの作業実績の取り込み
+        type: { in: ['GEPPO', 'WORK_RECORD'] },
         status: 'COMPLETED',
         id: { notIn: dryRunJobs.map(({ id }) => id) },
-        OR: [{ targetProjectIds: { has: wbsName } }, { targetProjectIds: { isEmpty: true } }],
+        OR: [
+          { targetProjectIds: { has: wbsName } },
+          // 対象を指定しない月報（データベース）の取り込みは、すべての WBS を取り込む
+          { type: 'GEPPO', targetProjectIds: { isEmpty: true } },
+        ],
       },
       orderBy: { completedAt: { sort: 'desc', nulls: 'last' } },
     })

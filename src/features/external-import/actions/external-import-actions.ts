@@ -25,7 +25,7 @@ const INVALID_INPUT = { success: false, error: "入力値が不正です。" } a
 /** 取り込んだ結果を表示するページ */
 const PATHS_BY_TARGET: Record<ImportTarget, string[]> = {
   SCHEDULE: ["/schedule"],
-  WORK_RECORD: [],
+  WORK_RECORD: ["/work-records"],
 };
 
 function getService(): IExternalImportApplicationService {

@@ -90,6 +90,7 @@ const COUNT_LABELS: Array<{ key: keyof ImportJobCounts; label: string }> = [
 const typeLabel = (job: Job) => {
   if (job.type === "WBS") return `WBS${job.syncMode ? `（${WBS_IMPORT_MODE_LABELS[job.syncMode]}）` : ""}`;
   if (job.type === "SCHEDULE") return "スケジュール";
+  if (job.type === "WORK_RECORD") return "作業実績（ファイル）";
   return "月報";
 };
 

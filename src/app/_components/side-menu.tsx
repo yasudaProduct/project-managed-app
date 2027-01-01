@@ -123,6 +123,13 @@ export function SideMenu() {
               月報
             </Link>
             <Link
+              href="/work-records/import"
+              className="flex items-center gap-2 hover:bg-accent hover:text-accent-foreground px-2 py-1 rounded-md transition-colors"
+            >
+              <Calendar className="h-4 w-4" />
+              作業実績取込
+            </Link>
+            <Link
               href="/schedule/"
               className="flex items-center gap-2 hover:bg-accent hover:text-accent-foreground px-2 py-1 rounded-md transition-colors"
             >

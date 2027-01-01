@@ -13,6 +13,7 @@ const USER_C = 'it-wr-import-c';
 const USERS = [USER_A, USER_B, USER_C];
 const WBS_NAME = 'it-wr-import-wbs';
 const SOURCE_NAME = 'it-wr-import-source';
+const PROJECT_NAME = 'it-wr-import-project';
 const utc = (date: string) => new Date(`${date}T00:00:00.000Z`);
 
 /**
@@ -22,13 +23,20 @@ const utc = (date: string) => new Date(`${date}T00:00:00.000Z`);
 describe('作業実績のファイルの取り込み Integration Tests', () => {
   let processor: IImportUploadProcessor;
   let uploadRepository: IImportUploadRepository;
-  let projectId = '';
   let wbsId = 0;
   let taskId = 0;
   let sourceId = 0;
 
   const cleanupRecords = () => global.prisma.workRecord.deleteMany({ where: { userId: { in: USERS } } });
   const cleanupSource = () => global.prisma.importSource.deleteMany({ where: { name: SOURCE_NAME } });
+  /** プロジェクトと、その WBS・フェーズ・タスクを消す（外部キーの順に） */
+  const cleanupProject = async () => {
+    const wbsFilter = { wbs: { project: { name: PROJECT_NAME } } };
+    await global.prisma.wbsTask.deleteMany({ where: wbsFilter });
+    await global.prisma.wbsPhase.deleteMany({ where: wbsFilter });
+    await global.prisma.wbs.deleteMany({ where: { project: { name: PROJECT_NAME } } });
+    await global.prisma.projects.deleteMany({ where: { name: PROJECT_NAME } });
+  };
   const findRecords = () =>
     global.prisma.workRecord
       .findMany({ where: { userId: { in: USERS } }, orderBy: [{ userId: 'asc' }, { date: 'asc' }, { id: 'asc' }] })
@@ -57,15 +65,14 @@ describe('作業実績のファイルの取り込み Integration Tests', () => {
     uploadRepository = container.get<IImportUploadRepository>(SYMBOL.IImportUploadRepository);
     await cleanupRecords();
     await cleanupSource();
-    await global.prisma.projects.deleteMany({ where: { name: 'it-wr-import-project' } });
+    await cleanupProject();
     for (const id of USERS) {
       await global.prisma.users.upsert({ where: { id }, update: {}, create: { id, email: `${id}@example.com`, name: id, displayName: id } });
     }
     const project = await global.prisma.projects.create({
-      data: { name: 'it-wr-import-project', status: 'ACTIVE', startDate: utc('2027-01-01'), endDate: utc('2027-12-31') },
+      data: { name: PROJECT_NAME, status: 'ACTIVE', startDate: utc('2027-01-01'), endDate: utc('2027-12-31') },
     });
-    projectId = project.id;
-    wbsId = (await global.prisma.wbs.create({ data: { name: WBS_NAME, projectId } })).id;
+    wbsId = (await global.prisma.wbs.create({ data: { name: WBS_NAME, projectId: project.id } })).id;
     const phase = await global.prisma.wbsPhase.create({ data: { wbsId, name: 'phase', code: 'P', seq: 1 } });
     taskId = (await global.prisma.wbsTask.create({ data: { taskNo: 'T-1', wbsId, phaseId: phase.id, name: 'task', status: 'IN_PROGRESS' } })).id;
   });
@@ -89,7 +96,7 @@ describe('作業実績のファイルの取り込み Integration Tests', () => {
     await cleanupRecords();
     await cleanupSource();
     await global.prisma.importUpload.deleteMany({ where: { createdBy: USER_A } });
-    await global.prisma.projects.delete({ where: { id: projectId } }).catch(() => { });
+    await cleanupProject();
     await global.prisma.users.deleteMany({ where: { id: { in: USERS } } }).catch(() => { });
   });
 
