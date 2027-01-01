@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { WbsImportChangesDto, WbsImportPreviewDto } from "@/types/wbs-import";
 import type { WbsSyncMode } from "@/types/wbs-sync-mode";
-import { WBS_IMPORT_MODE_LABELS } from "@/utils/wbs-import-labels";
+import { WBS_IMPORT_MODE_LABELS } from "../utils/wbs-import-labels";
 import { ConfirmedWbsImportForm } from "./confirmed-wbs-import-form";
 import {
   DeletionWarnings,

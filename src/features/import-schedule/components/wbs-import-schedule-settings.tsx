@@ -21,7 +21,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { updateWbsImportSchedule } from "@/features/import-schedule/actions/wbs-import-schedule-actions";
 import { IMPORT_SCHEDULE_PRESETS, type WbsImportScheduleDto } from "@/types/import-schedule";
-import { getImportScheduleLabel } from "@/utils/import-schedule-labels";
+import { getImportScheduleLabel } from "../utils/import-schedule-labels";
 import { formatDate } from "@/utils/date-util";
 
 const formSchema = z.object({

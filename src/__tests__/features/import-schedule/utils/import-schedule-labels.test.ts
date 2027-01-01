@@ -1,4 +1,4 @@
-import { getImportScheduleLabel } from "@/utils/import-schedule-labels";
+import { getImportScheduleLabel } from "@/features/import-schedule/utils/import-schedule-labels";
 
 describe("import-schedule-labels", () => {
   describe("getImportScheduleLabel", () => {
